@@ -48,6 +48,7 @@ from auto_ontology.ingestion_service.history import (
     record_run_start,
 )
 from auto_ontology.ingestion_service.pii import run_pii_propagation_in_thread
+from auto_ontology.ingestion_service.intervals import SEMANTIC_INTERVAL_HOURS
 from auto_ontology.ingestion_service.rules import replay_rules_in_thread
 from auto_ontology.ingestion_service.scheduler import IntervalScheduler
 from auto_ontology.semantic.cancellation import clear_cancel, request_cancel
@@ -58,7 +59,7 @@ logger = logging.getLogger(__name__)
 
 # Cadence measured from the end of the previous run rather than a fixed
 # wall-clock time.
-SEMANTIC_INTERVAL = timedelta(hours=24)
+SEMANTIC_INTERVAL = timedelta(hours=SEMANTIC_INTERVAL_HOURS)
 
 # Appended when a pass compiles nothing. The count is tables that *needed*
 # compiling (``compile_semantic_layer`` works from the tables with no Term yet),

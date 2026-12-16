@@ -47,7 +47,7 @@ def test_returns_empty_pair_when_extraction_yields_nothing() -> None:
     ):
         _assert_empty_pair(ingest_catalog(connector))
 
-    extract.assert_called_once_with(connector)
+    extract.assert_called_once_with(connector, query_hours=None)
     write.assert_not_called()
 
 

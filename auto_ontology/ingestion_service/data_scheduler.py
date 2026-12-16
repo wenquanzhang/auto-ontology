@@ -26,6 +26,7 @@ from auto_ontology.connectors.registry import (
 )
 from auto_ontology.infra.feature_flags import is_flag_enabled
 from auto_ontology.ingestion_service.ingest import run_ingest
+from auto_ontology.ingestion_service.intervals import INGEST_INTERVAL_HOURS
 from auto_ontology.ingestion_service.rules import replay_rules_in_thread
 from auto_ontology.ingestion_service.scheduler import IntervalScheduler
 
@@ -33,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 # Cadence measured from the end of the previous run rather than a fixed
 # wall-clock time.
-INGEST_INTERVAL = timedelta(hours=24)
+INGEST_INTERVAL = timedelta(hours=INGEST_INTERVAL_HOURS)
 
 
 class DataScheduler(IntervalScheduler):

@@ -25,6 +25,7 @@ from auto_ontology.infra.feature_flags import (
     PII_DETECTION_ENABLED_KEY,
     is_flag_enabled,
 )
+from auto_ontology.ingestion_service.intervals import QUERY_WINDOW_HOURS
 from auto_ontology.ingestion_service.rules import replay_rules
 from auto_ontology.ingestion_service.pii import run_pii_propagation
 from auto_ontology.pii_detection.service import detect_and_tag_pii
@@ -104,7 +105,9 @@ def run_ingest(connector: SQLDatabase) -> None:
     logger.info("Data ingestion started for database %s", database_name)
 
     with _shared_connection(connector):
-        tables_df, columns_df = ingest_catalog(connector)
+        tables_df, columns_df = ingest_catalog(
+            connector, query_hours=QUERY_WINDOW_HOURS
+        )
 
     if is_flag_enabled(PII_DETECTION_ENABLED_KEY):
         _run_pii_detection(columns_df, database_name)

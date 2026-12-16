@@ -68,7 +68,7 @@ def _stub_ingest(monkeypatch: pytest.MonkeyPatch) -> None:
     import auto_ontology.ingestion_service.ingest as mod
 
     monkeypatch.setattr(mod, "get_embed_params", lambda: {})
-    monkeypatch.setattr(mod, "ingest_catalog", lambda c: ([1, 2, 3], [1, 2]))
+    monkeypatch.setattr(mod, "ingest_catalog", lambda c, **_kw: ([1, 2, 3], [1, 2]))
     monkeypatch.setattr(mod, "is_flag_enabled", lambda key: True)
     monkeypatch.setattr(mod, "detect_and_tag_pii", lambda columns: None)
     monkeypatch.setattr(mod, "run_pii_propagation", lambda label: None)
@@ -109,7 +109,7 @@ def test_run_ingest_logs_no_success_when_extraction_raises(
 ) -> None:
     import auto_ontology.ingestion_service.ingest as mod
 
-    def _boom(connector: Any) -> Any:
+    def _boom(connector: Any, **_kw: Any) -> Any:
         raise RuntimeError("catalog extraction failed")
 
     monkeypatch.setattr(mod, "ingest_catalog", _boom)
@@ -127,7 +127,7 @@ def test_run_ingest_tags_persisted_columns_before_embedding(
 
     order: list[str] = []
 
-    def ingest(_connector: Any) -> tuple[list[int], list[int]]:
+    def ingest(_connector: Any, **_kw: Any) -> tuple[list[int], list[int]]:
         order.append("catalog")
         return [1], [2]
 

@@ -31,7 +31,9 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 logger = logging.getLogger(__name__)
 
 
-def ingest_catalog(connector: "SQLDatabase") -> tuple[pd.DataFrame, pd.DataFrame]:
+def ingest_catalog(
+    connector: "SQLDatabase", *, query_hours: int | None = None
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Extract *connector*'s catalog, write it to the store, return what landed.
 
     The returned ``(tables_df, columns_df)`` pair is concatenated across every
@@ -47,7 +49,7 @@ def ingest_catalog(connector: "SQLDatabase") -> tuple[pd.DataFrame, pd.DataFrame
     if connector is None:
         return empty
 
-    data = extract_tabular_db_data(connector)
+    data = extract_tabular_db_data(connector, query_hours=query_hours)
     if not data:
         return empty
 

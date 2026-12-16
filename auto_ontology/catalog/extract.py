@@ -80,7 +80,7 @@ def _validate_relation_column_coverage(
     )
 
 
-def create_dataframe(connector: "SQLDatabase"):
+def create_dataframe(connector: "SQLDatabase", *, query_hours: int | None = None):
     """Extract raw schema DataFrames from any SQLDatabase connector.
 
     The connector's optional ``table_filter`` (set from the connection's
@@ -92,7 +92,8 @@ def create_dataframe(connector: "SQLDatabase"):
     tables = connector.get_tables()
     columns = connector.get_columns()
     views = connector.get_views()
-    queries = connector.get_queries()
+    queries = (connector.get_queries() if query_hours is None
+               else connector.get_queries(hours=query_hours))
     pks = connector.get_pks()
     fks = connector.get_fks()
     tables, columns, views = table_filter.apply(
@@ -105,9 +106,13 @@ def create_dataframe(connector: "SQLDatabase"):
     return tables, columns, views, queries, pks, fks
 
 
-def data_for_populate_tabular(connector: "SQLDatabase") -> dict[str, Any]:
+def data_for_populate_tabular(
+    connector: "SQLDatabase", *, query_hours: int | None = None
+) -> dict[str, Any]:
     """Build the ``data`` dict ``populate_tabular_data()`` expects."""
-    tables, columns, views, queries, pks, fks = create_dataframe(connector)
+    tables, columns, views, queries, pks, fks = create_dataframe(
+        connector, query_hours=query_hours
+    )
     tables = normalize_tables(tables)
     columns = normalize_columns(columns)
     data = {
@@ -173,7 +178,9 @@ def _of_listed_relations(
     return partitions.loc[keep].reset_index(drop=True)
 
 
-def extract_tabular_db_data(connector: "SQLDatabase | None" = None) -> dict[str, Any]:
+def extract_tabular_db_data(
+    connector: "SQLDatabase | None" = None, *, query_hours: int | None = None
+) -> dict[str, Any]:
     """Step 1 — pull schema entities from the relational DB into a data dict.
 
     Returns a data dict with keys ``database_name``, ``tables``, ``columns``,
@@ -182,4 +189,4 @@ def extract_tabular_db_data(connector: "SQLDatabase | None" = None) -> dict[str,
     """
     if connector is None:
         return {}
-    return data_for_populate_tabular(connector)
+    return data_for_populate_tabular(connector, query_hours=query_hours)
