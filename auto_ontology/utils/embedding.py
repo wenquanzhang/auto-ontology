@@ -62,10 +62,24 @@ _DASHSCOPE_HOST = "dashscope.aliyuncs.com"
 _DASHSCOPE_DIMENSIONS = 2048
 _DASHSCOPE_BATCH_SIZE = 10
 _DASHSCOPE_MAX_CONCURRENT = 8
+# Bailian caps input at 33000 *tokens*. Its endpoint ignores NVIDIA's
+# ``truncate: END`` field, so a text dense in multibyte characters can still be
+# rejected with a 400 even well under 33000 characters. Truncate on our side
+# at a conservative character budget; only the handful of very long
+# table texts (those listing hundreds of columns) are affected.
+_DASHSCOPE_MAX_CHARS = 16000
 
 
 def _is_dashscope(endpoint: str) -> bool:
     return _DASHSCOPE_HOST in endpoint
+
+
+def _fit_input(text: str, params: EmbedParams, prefix: str) -> str:
+    """Trim a text to the provider's limits before it goes on the wire."""
+    text = prefix + _no_inline_images(text)
+    if _is_dashscope(params.embed_invoke_url) and len(text) > _DASHSCOPE_MAX_CHARS:
+        return text[:_DASHSCOPE_MAX_CHARS]
+    return text
 
 # Per-request retries inside the client, for 408/409/429/5xx and dropped
 # connections. They back off for seconds; the chunk-level retry below is the
@@ -293,7 +307,7 @@ def embed_texts(
     def _embed_batch(indices: tuple[int, ...]) -> None:
         response = client.embeddings.create(
             model=params.model_name,
-            input=[prefix + _no_inline_images(stripped[i]) for i in indices],
+            input=[_fit_input(stripped[i], params, prefix) for i in indices],
             encoding_format="float",
             extra_body=_embed_extra_body(params, input_type),
             timeout=timeout or params.request_timeout_s,

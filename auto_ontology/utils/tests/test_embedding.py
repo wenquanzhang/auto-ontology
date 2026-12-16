@@ -727,3 +727,26 @@ def test_get_embed_params_applies_bailian_defaults(monkeypatch: pytest.MonkeyPat
     assert params.dimensions == 2048
     assert params.inference_batch_size == 10
     assert params.nim_http_max_concurrent == 8
+
+
+def test_bailian_truncates_very_long_text_before_the_request() -> None:
+    """A 100k-char table text must fit Bailian's token cap."""
+    from auto_ontology.utils.embedding import _fit_input
+
+    params = _params(
+        embed_invoke_url="https://dashscope.aliyuncs.com/compatible-mode/v1"
+    )
+    fitted = _fit_input("x" * 100000, params, "passage: ")
+
+    assert fitted.startswith("passage: ")
+    assert len(fitted) == embedding._DASHSCOPE_MAX_CHARS
+
+
+def test_nvidia_text_is_not_truncated() -> None:
+    """The Bailian cap must not touch NVIDIA-length texts."""
+    from auto_ontology.utils.embedding import _fit_input
+
+    params = _params()
+    text = "y" * 100000
+
+    assert len(_fit_input(text, params, "")) == 100000
