@@ -53,6 +53,20 @@ InputType = Literal["passage", "query"]
 # ``nvidia/nemotron-3.5-embed-1b`` on build.nvidia.com honours ``input_type``.
 _TEXT_PREFIXED_MODELS = ("nemotron-3.5-embed-1b-nvfp4",)
 
+# Alibaba Bailian (DashScope) speaks the same OpenAI /embeddings API with
+# different vendor fields: ``text_type`` (query/document) instead of NVIDIA's
+# ``input_type``, and the output width must be requested explicitly because
+# the pgvector column is halfvec(2048) while the service defaults to 1024.
+# Detect by host so a mixed deployment keeps both behaviours.
+_DASHSCOPE_HOST = "dashscope.aliyuncs.com"
+_DASHSCOPE_DIMENSIONS = 2048
+_DASHSCOPE_BATCH_SIZE = 10
+_DASHSCOPE_MAX_CONCURRENT = 8
+
+
+def _is_dashscope(endpoint: str) -> bool:
+    return _DASHSCOPE_HOST in endpoint
+
 # Per-request retries inside the client, for 408/409/429/5xx and dropped
 # connections. They back off for seconds; the chunk-level retry below is the
 # slow one, for a rate limit that needs minutes to clear.
@@ -103,10 +117,34 @@ class EmbedParams:
     inference_batch_size: int = 32
     nim_http_max_concurrent: int = 32
     request_timeout_s: float = 600.0
+    # Explicit output width for providers whose default differs from the
+    # pgvector column (Bailian defaults to 1024; this store is halfvec(2048)).
+    dimensions: int | None = None
 
 
 #: Metadata key recording which model produced a row's vector.
 EMBED_MODEL_KEY = "embed_model"
+
+
+def _embed_extra_body(params: EmbedParams, input_type: InputType) -> dict[str, Any]:
+    """Vendor-specific fields for an embeddings request.
+
+    Bailian uses ``text_type`` (``query`` / ``document``) where NVIDIA uses
+    ``input_type``, and needs the width requested explicitly. Everything else
+    keeps the upstream fields so the two providers can coexist.
+    """
+    if _is_dashscope(params.embed_invoke_url):
+        body: dict[str, Any] = {
+            "text_type": "query" if input_type == "query" else "document",
+        }
+        if params.dimensions is not None:
+            body["dimensions"] = params.dimensions
+        return body
+    return {
+        "input_type": input_type,
+        "truncate": "END",
+        "modality": params.embed_modality,
+    }
 
 
 def stamp_embed_model(rows: "list[dict[str, Any]]", params: EmbedParams) -> None:
@@ -129,10 +167,24 @@ def get_embed_params() -> EmbedParams:
     one configured, stamped onto every row it writes. Each field falls back to
     DEFAULT_MODELS_<field>.
     """
+    endpoint = resolve("EMBED", "ENDPOINT")
+    api_key = resolve("EMBED", "API_KEY")
+    model = resolve("EMBED", "MODEL")
+    if _is_dashscope(endpoint):
+        # Bailian needs an explicit width, text_type instead of input_type,
+        # and a smaller batch/concurrency than NVIDIA's defaults.
+        return EmbedParams(
+            embed_invoke_url=endpoint,
+            model_name=model,
+            api_key=api_key,
+            dimensions=_DASHSCOPE_DIMENSIONS,
+            inference_batch_size=_DASHSCOPE_BATCH_SIZE,
+            nim_http_max_concurrent=_DASHSCOPE_MAX_CONCURRENT,
+        )
     return EmbedParams(
-        embed_invoke_url=resolve("EMBED", "ENDPOINT"),
-        model_name=resolve("EMBED", "MODEL"),
-        api_key=resolve("EMBED", "API_KEY"),
+        embed_invoke_url=endpoint,
+        model_name=model,
+        api_key=api_key,
     )
 
 
@@ -243,11 +295,7 @@ def embed_texts(
             model=params.model_name,
             input=[prefix + _no_inline_images(stripped[i]) for i in indices],
             encoding_format="float",
-            extra_body={
-                "input_type": input_type,
-                "truncate": "END",
-                "modality": params.embed_modality,
-            },
+            extra_body=_embed_extra_body(params, input_type),
             timeout=timeout or params.request_timeout_s,
             extra_headers=None if params.api_key else _NO_AUTH,
         )

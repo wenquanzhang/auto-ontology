@@ -673,3 +673,57 @@ def test_embed_settings_are_read_when_asked_for_not_when_the_module_loads(
     assert params.model_name == "a-model-set-after-import"
     assert params.embed_invoke_url == "https://embed.example/v1"
     assert params.api_key == "a-key"
+
+
+# ---------------------------------------------------------------------------
+# Bailian / DashScope vendor fields
+# ---------------------------------------------------------------------------
+
+
+def test_bailian_endpoint_uses_text_type_and_explicit_dimensions() -> None:
+    """Bailian speaks text_type, not input_type, and needs width=2048."""
+    params = _params(
+        embed_invoke_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        dimensions=2048,
+    )
+
+    passage = embedding._embed_extra_body(params, "passage")
+    query = embedding._embed_extra_body(params, "query")
+
+    assert passage == {"text_type": "document", "dimensions": 2048}
+    assert query == {"text_type": "query", "dimensions": 2048}
+
+
+def test_bailian_body_omits_dimensions_when_unset() -> None:
+    """A caller that builds EmbedParams directly need not set dimensions."""
+    params = _params(embed_invoke_url="https://dashscope.aliyuncs.com/v1")
+
+    assert embedding._embed_extra_body(params, "passage") == {
+        "text_type": "document"
+    }
+
+
+def test_nvidia_endpoint_keeps_the_upstream_fields() -> None:
+    """The patch must not change behaviour for non-Bailian endpoints."""
+    params = _params()
+
+    assert embedding._embed_extra_body(params, "passage") == {
+        "input_type": "passage",
+        "truncate": "END",
+        "modality": params.embed_modality,
+    }
+
+
+def test_get_embed_params_applies_bailian_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Env config alone selects the Bailian batch/width profile."""
+    monkeypatch.setenv(
+        "EMBED_ENDPOINT", "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    )
+    monkeypatch.setenv("EMBED_API_KEY", "sk-test")
+    monkeypatch.setenv("EMBED_MODEL", "text-embedding-v4")
+
+    params = embedding.get_embed_params()
+
+    assert params.dimensions == 2048
+    assert params.inference_batch_size == 10
+    assert params.nim_http_max_concurrent == 8
