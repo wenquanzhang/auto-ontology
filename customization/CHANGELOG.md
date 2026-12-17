@@ -145,3 +145,10 @@ SPDX-License-Identifier: Apache-2.0
 - 提交：`custom/qwen-dashscope` 上提交 4 个文件（新增 `hive.py`、改
   `registry.py`、改 `.env.example`、改本台账）；`.env` 被 `.gitignore` 忽略，
   凭据不入库。
+
+## 2026-12-17 v2 分支核查补漏
+- 首次迁移到 `custom/qwen-dashscope-v2` 时，误判 `llm_invoke.py` / `rerank.py` 为"纯配置即可"，漏移植。实际二者都是代码路径：
+  - llm_invoke：qwen3.8-flash 无厂商前缀必须按 base_url 走 ChatOpenAI，且百炼 json_schema 拒 max_tokens、需显式 temperature + enable_thinking=false。
+  - rerank：百炼 v1 路径为 /reranks（复数），上游只认 /rerank。
+- 已补移植（commit 0ccbb3fe），并按本文档第 5 节验证清单实测：四个 triplet 指向百炼、dimensions=2048、LLM 客户端为 ChatOpenAI 且结构化输出成功、embed 2048 维、rerank 正常返回分数。
+- 教训：同步后**必须逐文件对照旧分支 diff**，并跑验证清单，不能凭"配置能覆盖"的推断省略代码移植。
