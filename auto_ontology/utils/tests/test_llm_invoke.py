@@ -696,3 +696,54 @@ def test_a_client_error_mentioning_502_is_not_retried(
             client, [HumanMessage(content="q")], _GuidedAnswer
         )
     assert len(payloads) == 1
+
+
+def test_dashscope_endpoint_uses_chatopenai_with_thinking_off(monkeypatch: Any) -> None:
+    """qwen3.8-flash has no vendor prefix but is OpenAI-compatible."""
+    captured: dict[str, Any] = {}
+
+    class _FakeChatOpenAI:
+        def __init__(self, **kwargs: Any) -> None:
+            captured.update(kwargs)
+
+    import langchain_openai
+
+    monkeypatch.setattr(langchain_openai, "ChatOpenAI", _FakeChatOpenAI)
+
+    llm_invoke._build_client(
+        model="qwen3.8-flash",
+        api_key="sk-test",
+        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        temperature=0.0,
+        max_tokens=8192,
+    )
+
+    assert captured["model"] == "qwen3.8-flash"
+    assert captured["temperature"] == 0.0
+    assert captured["extra_body"] == {"enable_thinking": False}
+    # json_schema mode rejects max_tokens — must be left out for DashScope.
+    assert "max_tokens" not in captured
+
+
+def test_non_dashscope_openai_client_keeps_max_tokens(monkeypatch: Any) -> None:
+    """gpt-5.x/o-series keep the old behaviour (no explicit temperature)."""
+    captured: dict[str, Any] = {}
+
+    class _FakeChatOpenAI:
+        def __init__(self, **kwargs: Any) -> None:
+            captured.update(kwargs)
+
+    import langchain_openai
+
+    monkeypatch.setattr(langchain_openai, "ChatOpenAI", _FakeChatOpenAI)
+
+    llm_invoke._build_client(
+        model="openai/gpt-5",
+        api_key="sk-test",
+        base_url="https://api.openai.com/v1",
+        temperature=0.5,
+        max_tokens=1024,
+    )
+
+    assert captured["max_tokens"] == 1024
+    assert "temperature" not in captured

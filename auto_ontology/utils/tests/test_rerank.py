@@ -130,3 +130,9 @@ def test_no_hits_makes_no_request(server: Server) -> None:
         rerank_hits("q", [], rerank_invoke_url="http://x/rerank", model_name="m") == []
     )
     assert seen == []
+
+
+def test_dashscope_reranks_path_is_not_appended_with_v1() -> None:
+    """Bailian spells the v1 rerank path with a trailing 's'."""
+    url = rerank._ranking_url("https://dashscope.aliyuncs.com/compatible-api/v1/reranks")
+    assert url == "https://dashscope.aliyuncs.com/compatible-api/v1/reranks"
