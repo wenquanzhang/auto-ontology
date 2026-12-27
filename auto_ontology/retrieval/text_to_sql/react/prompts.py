@@ -623,8 +623,10 @@ SUBMIT_TOOL = {
                 "response": {
                     "type": "string",
                     "description": (
-                        "Two to four plain-English sentences for the user: what is "
-                        "calculated, from which data, with which filters."
+                        "Two to four sentences for the user, in the same language as "
+                        "the user's question (Simplified Chinese if the question is "
+                        "in Chinese): what is calculated, from which data, with "
+                        "which filters."
                     ),
                 },
                 "assumptions": {
@@ -899,10 +901,11 @@ def _submit_with_optional_sql_tool() -> dict:
     properties["response"] = {
         "type": "string",
         "description": (
-            "With sql: two to four plain-English sentences for the user: what "
-            "is calculated, from which data, with which filters. With sql "
-            "empty: the answer itself, not a description of it. The user sees "
-            "only this field."
+            "With sql: two to four sentences for the user, in the same language "
+            "as the user's question (Simplified Chinese if the question is in "
+            "Chinese): what is calculated, from which data, with which filters. "
+            "With sql empty: the answer itself, not a description of it. The "
+            "user sees only this field."
         ),
     }
     properties["sql"] = {

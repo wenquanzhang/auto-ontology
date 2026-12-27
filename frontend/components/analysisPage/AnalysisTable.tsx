@@ -7,6 +7,7 @@
 import { OwnerLabel } from '@/common/OwnerLabel';
 import { Table } from '@/common/Table';
 import { findOwner } from '@/lib/owners';
+import { useT } from '@/lib/i18n/provider';
 import type { AnalysisItem } from '@/types/analysis';
 import type { Owner } from '@/types/owners';
 import type { TableColumn } from '@/types/table';
@@ -30,24 +31,25 @@ export const AnalysisTable = ({
 	onEdit,
 	onDelete,
 }: AnalysisTableProps) => {
+	const t = useT();
 	const columns: TableColumn<AnalysisItem>[] = [
 		{
 			key: 'name',
-			header: 'Name',
+			header: t('Name'),
 			width: 'w-64',
 			truncate: true,
 			cell: (item) => item.name,
 		},
 		{
 			key: 'description',
-			header: 'Description',
+			header: t('Description'),
 			truncate: true,
-			cell: (item) => (item.description.trim() !== '' ? item.description : 'None'),
+			cell: (item) => (item.description.trim() !== '' ? item.description : t('None')),
 			title: (item) => item.description,
 		},
 		{
 			key: 'code',
-			header: codeLabel,
+			header: t(codeLabel),
 			truncate: true,
 			// One line: the statement's own line breaks would clip it to its first row.
 			cell: (item) => item.code.replace(/\s+/g, ' ').trim(),
@@ -55,7 +57,7 @@ export const AnalysisTable = ({
 		},
 		{
 			key: 'createdBy',
-			header: 'Created By',
+			header: t('Created By'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (item) => <OwnerLabel owner={findOwner(owners, item.createdBy)} inheritColor />,

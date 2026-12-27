@@ -25,6 +25,9 @@ import { zoneQueries } from '@/lib/queries/zones';
 import packageJson from '../package.json';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { EllipsisTooltip } from '@/common/EllipsisTooltip';
+import { HTML_LANG } from '@/lib/i18n';
+import { LocaleProvider } from '@/lib/i18n/provider';
+import { resolveLocale } from '@/lib/i18n/server';
 import './globals.css';
 
 const isLoginOrOauthPath = (pathname: string): boolean =>
@@ -86,6 +89,8 @@ export default async function RootLayout({
 }>) {
 	const session = await getCurrentSession();
 	const isAdmin = session?.user.role === Role.Admin;
+	// Account preference (cookie mirror only when signed out); see lib/i18n/server.
+	const locale = await resolveLocale(session);
 	// Injected at runtime by the Helm chart from the chart version (.Chart.Version).
 	// Falls back to the package version where the chart does not set it (local dev).
 	const appVersion = process.env.APP_VERSION || packageJson.version;
@@ -100,32 +105,41 @@ export default async function RootLayout({
 		: true;
 
 	return (
-		<html lang="en" className={`h-full font-sans antialiased`} suppressHydrationWarning>
+		<html
+			lang={HTML_LANG[locale]}
+			className={`h-full font-sans antialiased`}
+			suppressHydrationWarning
+		>
 			<head>
 				<script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
 			</head>
 			<body className="flex h-full flex-col bg-surface-default text-heading">
-				<QueryProvider>
-					<TooltipProvider openDelayDuration={400} skipDelayDuration={0}>
-						<EllipsisTooltip />
-						{showAppChrome ? (
-							// Only the signed-in app reads the shared lists; the login
-							// and consent screens have no picker to fill and no session
-							// to read them with.
-							<HydrationBoundary state={prefetchSharedData(userId)}>
-								<BreadcrumbProvider>
-									<AppTopBar version={appVersion} />
-									<div className="flex min-h-0 flex-1">
-										<NavRail isAdmin={isAdmin} showAnalysis={showAnalysis} />
-										<div className="min-w-0 flex-1">{children}</div>
-									</div>
-								</BreadcrumbProvider>
-							</HydrationBoundary>
-						) : (
-							children
-						)}
-					</TooltipProvider>
-				</QueryProvider>
+				<LocaleProvider initialLocale={locale}>
+					<QueryProvider>
+						<TooltipProvider openDelayDuration={400} skipDelayDuration={0}>
+							<EllipsisTooltip />
+							{showAppChrome ? (
+								// Only the signed-in app reads the shared lists; the login
+								// and consent screens have no picker to fill and no session
+								// to read them with.
+								<HydrationBoundary state={prefetchSharedData(userId)}>
+									<BreadcrumbProvider>
+										<AppTopBar version={appVersion} />
+										<div className="flex min-h-0 flex-1">
+											<NavRail
+												isAdmin={isAdmin}
+												showAnalysis={showAnalysis}
+											/>
+											<div className="min-w-0 flex-1">{children}</div>
+										</div>
+									</BreadcrumbProvider>
+								</HydrationBoundary>
+							) : (
+								children
+							)}
+						</TooltipProvider>
+					</QueryProvider>
+				</LocaleProvider>
 			</body>
 		</html>
 	);

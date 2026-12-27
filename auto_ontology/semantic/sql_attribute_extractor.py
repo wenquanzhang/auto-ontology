@@ -25,6 +25,7 @@ from auto_ontology.semantic.models import (
     SqlAttributeExtractionResult,
     SqlAttributeProposal,
 )
+from auto_ontology.semantic.output_language import with_output_language
 from auto_ontology.utils.llm_invoke import (
     get_llm_client,
     invoke_with_structured_output,
@@ -322,7 +323,10 @@ def extract_sql_attributes(
 
     result = invoke_with_structured_output(
         get_llm_client(temperature=0.0),
-        [SystemMessage(content=_SYSTEM), HumanMessage(content=prompt)],
+        [
+            SystemMessage(content=with_output_language(_SYSTEM, "sql_attribute")),
+            HumanMessage(content=prompt),
+        ],
         SqlAttributeExtractionResult,
     )
     if result is None:

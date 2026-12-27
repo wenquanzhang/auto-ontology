@@ -33,6 +33,7 @@ import { invalidateOwners } from '@/lib/queries/owners';
 import { EditUserModal } from './EditUserModal';
 import { InviteUserModal, type InviteUserInput } from './InviteUserModal';
 import { initials } from '@/lib/initials';
+import { useT } from '@/lib/i18n/provider';
 
 const invitationStatusLabel: Record<InvitationStatus, string> = {
 	[InvitationStatus.Active]: 'Active',
@@ -55,6 +56,7 @@ const actionErrorMessage = (error: unknown, fallback: string): string => {
 };
 
 export const UsersManager = () => {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const { data: session } = useSession();
 	const [users, setUsers] = useState<User[]>([]);
@@ -74,9 +76,9 @@ export const UsersManager = () => {
 	const adminCount = users.filter((user) => user.role === Role.Admin).length;
 	const editingRoleLockedReason =
 		editingUser?.id === currentUserId
-			? 'You cannot change your own role.'
+			? t('You cannot change your own role.')
 			: editingUser?.role === Role.Admin && adminCount <= 1
-				? 'The last admin cannot be made a viewer.'
+				? t('The last admin cannot be made a viewer.')
 				: null;
 
 	useEffect(() => {
@@ -93,7 +95,7 @@ export const UsersManager = () => {
 		setError(null);
 		const actionResult = await action();
 		if (actionResult.error) {
-			setError(actionErrorMessage(actionResult.error, 'Action failed.'));
+			setError(actionErrorMessage(actionResult.error, t('Action failed.')));
 		} else {
 			await invalidateOwners(queryClient);
 		}
@@ -108,7 +110,7 @@ export const UsersManager = () => {
 		setInviteError(null);
 		const result = await invitationsApi.create({ email, name, role });
 		if (result.error) {
-			setInviteError(result.message ?? 'Failed to invite the user.');
+			setInviteError(result.message ?? t('Failed to invite the user.'));
 			setInviting(false);
 			return;
 		}
@@ -117,24 +119,24 @@ export const UsersManager = () => {
 		const [listed, invited] = await Promise.all([usersApi.list(), invitationsApi.list()]);
 		setUsers(listed.users);
 		if (listed.error) setError(listed.error);
-		if (invited.error) setError(invited.message ?? 'Failed to load invitations.');
+		if (invited.error) setError(invited.message ?? t('Failed to load invitations.'));
 		else setInvitations(invited.invitations);
 	};
 
 	const editUser = async (user: User, input: UpdateUserInput) => {
 		if (user.id === currentUserId && input.role !== user.role) {
-			setEditError('You cannot change your own role.');
+			setEditError(t('You cannot change your own role.'));
 			return;
 		}
 		if (user.role === Role.Admin && adminCount <= 1 && input.role !== Role.Admin) {
-			setEditError('The last admin cannot be made a viewer.');
+			setEditError(t('The last admin cannot be made a viewer.'));
 			return;
 		}
 		setEditing(true);
 		setEditError(null);
 		const result = await usersApi.update(user.id, input);
 		if (result.error) {
-			setEditError(actionErrorMessage(result.error, 'Failed to update the user.'));
+			setEditError(actionErrorMessage(result.error, t('Failed to update the user.')));
 			setEditing(false);
 			return;
 		}
@@ -165,14 +167,14 @@ export const UsersManager = () => {
 			setError(null);
 			const result = await invitationsApi.resetPassword(user.id);
 			if (result.error) {
-				setError(result.message ?? 'Failed to reset the password.');
+				setError(result.message ?? t('Failed to reset the password.'));
 				setBusyId(null);
 				return;
 			}
 			const [listed, invited] = await Promise.all([usersApi.list(), invitationsApi.list()]);
 			setUsers(listed.users);
 			if (listed.error) setError(listed.error);
-			if (invited.error) setError(invited.message ?? 'Failed to load invitations.');
+			if (invited.error) setError(invited.message ?? t('Failed to load invitations.'));
 			else setInvitations(invited.invitations);
 			setBusyId(null);
 		})();
@@ -184,7 +186,7 @@ export const UsersManager = () => {
 			setError(null);
 			const result = await invitationsApi.remove(invitation.id);
 			if (result.error) {
-				setError(result.message ?? 'Failed to delete the invitation.');
+				setError(result.message ?? t('Failed to delete the invitation.'));
 				setBusyId(null);
 				return;
 			}
@@ -196,7 +198,7 @@ export const UsersManager = () => {
 	const columns: TableColumn<User>[] = [
 		{
 			key: 'name',
-			header: 'User Name',
+			header: t('User Name'),
 			cell: (user) => (
 				<span className="flex min-w-0 items-center gap-2">
 					<UserAvatar size="sm" image={user.image}>
@@ -208,19 +210,19 @@ export const UsersManager = () => {
 		},
 		{
 			key: 'email',
-			header: 'Email',
+			header: t('Email'),
 			cell: (user) => user.email,
 		},
 		{
 			key: 'role',
-			header: 'Role',
+			header: t('Role'),
 			width: 'w-32',
 			nowrap: true,
-			cell: (user) => (user.role === Role.Admin ? 'Admin' : 'Viewer'),
+			cell: (user) => (user.role === Role.Admin ? t('Admin') : t('Viewer')),
 		},
 		{
 			key: 'actions',
-			header: <span className="sr-only">Actions</span>,
+			header: <span className="sr-only">{t('Actions')}</span>,
 			width: 'w-px',
 			nowrap: true,
 			// Hugs its button: tighter side padding than the other columns.
@@ -237,7 +239,7 @@ export const UsersManager = () => {
 						<PopoverMenu
 							items={[
 								{
-									label: 'Edit',
+									label: t('Edit'),
 									icon: <Icon name={IconName.Pencil} className="h-6 w-6" />,
 									onClick: () => {
 										setEditError(null);
@@ -245,13 +247,13 @@ export const UsersManager = () => {
 									},
 								},
 								{
-									label: 'Reset Password',
+									label: t('Reset Password'),
 									icon: <Icon name={IconName.Password} className="h-6 w-6" />,
 									onClick: () => resetPassword(user),
 									disabled: isSelf,
 								},
 								{
-									label: 'Delete',
+									label: t('Delete'),
 									icon: <Icon name={IconName.Trash} className="h-6 w-6" />,
 									onClick: () => void deleteUser(user),
 									disabled: isLastAdmin,
@@ -266,7 +268,9 @@ export const UsersManager = () => {
 									type="button"
 									disabled={busy}
 									onClick={toggle}
-									aria-label={`Actions for ${user.name || user.email}`}
+									aria-label={t('Actions for {name}', {
+										name: user.name || user.email,
+									})}
 								>
 									<Icon name={IconName.DotsVertical} className="h-6 w-6" />
 								</Button>
@@ -281,19 +285,19 @@ export const UsersManager = () => {
 	const invitationColumns: TableColumn<Invitation>[] = [
 		{
 			key: 'email',
-			header: 'Email',
+			header: t('Email'),
 			cell: (invitation) => invitation.email,
 		},
 		{
 			key: 'role',
-			header: 'Role',
+			header: t('Role'),
 			width: 'w-28',
 			nowrap: true,
-			cell: (invitation) => (invitation.role === Role.Admin ? 'Admin' : 'Viewer'),
+			cell: (invitation) => (invitation.role === Role.Admin ? t('Admin') : t('Viewer')),
 		},
 		{
 			key: 'status',
-			header: 'Status',
+			header: t('Status'),
 			width: 'w-28',
 			nowrap: true,
 			cell: (invitation) =>
@@ -301,22 +305,22 @@ export const UsersManager = () => {
 					// Greyed out, with an exclamation mark beside the word.
 					<span className="inline-flex items-center gap-1 text-secondary">
 						<Icon name={IconName.Exclamation} className="h-5 w-5 shrink-0" />
-						{invitationStatusLabel[invitation.status]}
+						{t(invitationStatusLabel[invitation.status])}
 					</span>
 				) : (
-					invitationStatusLabel[invitation.status]
+					t(invitationStatusLabel[invitation.status])
 				),
 		},
 		{
 			key: 'expires',
-			header: 'Expires',
+			header: t('Expires'),
 			width: 'w-40',
 			nowrap: true,
 			cell: (invitation) => formatDate(invitation.expires_at, 'MMM DD YYYY HH:mm'),
 		},
 		{
 			key: 'link',
-			header: 'Link',
+			header: t('Link'),
 			truncate: true,
 			maxWidthClass: 'max-w-md',
 			title: (invitation) => invitation.url ?? '',
@@ -334,7 +338,7 @@ export const UsersManager = () => {
 		},
 		{
 			key: 'actions',
-			header: <span className="sr-only">Actions</span>,
+			header: <span className="sr-only">{t('Actions')}</span>,
 			width: 'w-px',
 			nowrap: true,
 			// Hugs its button: tighter side padding than the other columns.
@@ -345,7 +349,7 @@ export const UsersManager = () => {
 					<PopoverMenu
 						items={[
 							{
-								label: 'Delete Invite',
+								label: t('Delete Invite'),
 								icon: <Icon name={IconName.Trash} className="h-6 w-6" />,
 								onClick: () => deleteInvitation(invitation),
 								danger: true,
@@ -359,7 +363,9 @@ export const UsersManager = () => {
 								iconOnly
 								type="button"
 								onClick={toggle}
-								aria-label={`Actions for ${invitation.email}`}
+								aria-label={t('Actions for {name}', {
+									name: invitation.email,
+								})}
 							>
 								<Icon name={IconName.DotsVertical} className="h-6 w-6" />
 							</Button>
@@ -376,7 +382,7 @@ export const UsersManager = () => {
 		return (
 			<main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-surface-system p-10">
 				<div className="flex w-full flex-1 items-center justify-center">
-					<ProductSpinner aria-label="Loading users" />
+					<ProductSpinner aria-label={t('Loading users')} />
 				</div>
 			</main>
 		);
@@ -392,29 +398,33 @@ export const UsersManager = () => {
 							className="h-6 w-6 shrink-0 text-body"
 						/>
 						<Text as="h1" variant={TextVariant.PageTitle}>
-							Users
+							{t('Users')}
 						</Text>
 					</div>
 				</StickyPageHeader>
 
 				<div className="flex flex-col gap-5">
 					<SettingsSection
-						title="Users"
-						hint="Admins manage users; viewers can read the other pages and use chat."
+						title={t('Users')}
+						hint={t(
+							'Admins manage users; viewers can read the other pages and use chat.',
+						)}
 					>
 						<Table
 							columns={columns}
 							rows={users}
 							rowKey={(user) => user.id}
 							layout="auto"
-							emptyMessage="No Users Found"
+							emptyMessage={t('No Users Found')}
 							emptyIcon={IconName.User}
 						/>
 					</SettingsSection>
 
 					<SettingsSection
-						title="Invitations"
-						hint="Create a one-time link for a specific user by email and send it yourself. The link expires in 2 days."
+						title={t('Invitations')}
+						hint={t(
+							'Create a one-time link for a specific user by email and send it yourself. The link expires in 2 days.',
+						)}
 						action={
 							<Button
 								theme={ButtonTheme.Primary}
@@ -427,7 +437,7 @@ export const UsersManager = () => {
 								}}
 							>
 								<Icon name={IconName.Envelope} className="h-6 w-6" />
-								Invite
+								{t('Invite')}
 							</Button>
 						}
 					>
@@ -436,7 +446,7 @@ export const UsersManager = () => {
 							rows={invitations}
 							rowKey={(invitation) => invitation.id}
 							layout="auto"
-							emptyMessage="No Invitations"
+							emptyMessage={t('No Invitations')}
 							emptyIcon={IconName.Envelope}
 						/>
 					</SettingsSection>
@@ -471,13 +481,18 @@ export const UsersManager = () => {
 
 			<ConfirmModal
 				open={pendingDeleteUser !== null}
-				title="Delete User"
+				title={t('Delete User')}
 				message={
 					pendingDeleteUser == null
 						? ''
-						: `Delete user "${pendingDeleteUser.name || pendingDeleteUser.email}"? This permanently removes the account and its data.`
+						: t(
+								'Delete user "{name}"? This permanently removes the account and its data.',
+								{
+									name: pendingDeleteUser.name || pendingDeleteUser.email,
+								},
+							)
 				}
-				confirmLabel="Delete"
+				confirmLabel={t('Delete')}
 				onConfirm={confirmDeleteUser}
 				onCancel={() => {
 					if (pendingDeleteUser == null || busyId !== pendingDeleteUser.id) {

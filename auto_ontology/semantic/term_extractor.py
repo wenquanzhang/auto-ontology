@@ -14,6 +14,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from auto_ontology.semantic.deterministic import _is_word_char, to_term_name
 from auto_ontology.semantic.domain import DomainSummary
+from auto_ontology.semantic.output_language import has_cjk, is_zh, with_output_language
 from auto_ontology.utils.llm_invoke import (
     get_llm_client,
     invoke_with_structured_output,
@@ -97,11 +98,45 @@ Example: "business unit (BU)" → synonyms: ["BU"]
 Return an empty list if no alternate names are explicitly stated. \
 Do NOT infer, guess, or add any name that is not directly written in the description."""
 
+_LABEL_SYSTEM = """\
+You give each database column a short, user-friendly display label for a business \
+glossary. These columns are key columns (foreign-key or join columns) that belong to \
+an existing business Term; they were not part of the Term proposal.
+
+Rules:
+1. For every candidate column return source_column exactly as given and a \
+display_name — a user-friendly ColumnAttribute label with spaces between words \
+(e.g. Order Date, Customer ID, Product Code).
+2. Return exactly one entry per candidate column. Do not invent columns, do not drop \
+any, and do not return the raw physical name unchanged when a readable label exists.
+3. Keep each label short (at most 3 words). The source_column is a physical name and \
+must never be translated or rewritten."""
+
+
+class _ColumnLabel(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    source_column: str = Field(description="The candidate column's physical name, as given.")
+    display_name: str = Field(description="Short user-friendly display label.")
+
+
+class _ColumnLabelsResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    labels: list[_ColumnLabel] = Field(
+        default_factory=list,
+        description="One entry per candidate column, in the order given.",
+    )
+
 
 def _normalize_label(name: str, *, fallback: str) -> str:
     cleaned = unicodedata.normalize("NFC", name.strip())
     if cleaned.lower() in _INVALID or not _is_display_label(cleaned):
         return fallback
+    if has_cjk(cleaned):
+        # CJK labels are already display-ready; to_term_name would split and
+        # capitalise mixed Latin tokens (CRM客户 -> Crm客户). Keep them as-is.
+        return cleaned
     return to_term_name(cleaned)
 
 
@@ -153,7 +188,11 @@ def _fallback_result(
         terms=[
             TermProposal(
                 name=name,
-                description=f"Business entity represented by table {table['name']}",
+                description=(
+                    f"表 {table['name']} 所承载的业务实体"
+                    if is_zh()
+                    else f"Business entity represented by table {table['name']}"
+                ),
                 attributes=attributes,
             )
         ],
@@ -239,7 +278,7 @@ def _extract_synonyms(description: str) -> list[str]:
     result = invoke_with_structured_output(
         get_llm_client(temperature=0.0, max_tokens=4096),
         [
-            SystemMessage(content=_SYNONYM_SYSTEM),
+            SystemMessage(content=with_output_language(_SYNONYM_SYSTEM, "synonyms")),
             HumanMessage(content=f"Description: {description}"),
         ],
         _SynonymExtractionModel,
@@ -278,7 +317,10 @@ def extract_term(
     )
     result = invoke_with_structured_output(
         get_llm_client(temperature=0.0, max_tokens=4096),
-        [SystemMessage(content=_SYSTEM), HumanMessage(content=prompt)],
+        [
+            SystemMessage(content=with_output_language(_SYSTEM, "term")),
+            HumanMessage(content=prompt),
+        ],
         RawTableTermsResult,
     )
     if result is None:
@@ -292,3 +334,51 @@ def extract_term(
             term.synonyms = synonyms
 
     return table_result
+
+
+def suggest_column_labels(
+    table: dict[str, Any],
+    specs: list[ColumnAttributeSpec],
+) -> dict[str, str]:
+    """Display labels for columns that never went through Term extraction.
+
+    Suspected FK columns are kept out of the Term prompt and attached to their
+    table's Term only after FK resolution. Without this call their
+    ColumnAttribute would keep the camelCase ``spec.name`` (``customerId``)
+    forever. The labels go through the same normalisation as Term display
+    names; columns the model skipped or failed to label are omitted so the
+    caller can keep ``spec.display_name`` / ``spec.name``.
+    """
+    if not specs:
+        return {}
+    spec_by_column = {spec.source_column: spec for spec in specs}
+    spec_lines = "\n".join(_format_spec_line(spec) for spec in specs[:40])
+    prompt = (
+        f"Table: {table['name']}\n"
+        f"Description: {table.get('description') or ''}\n"
+        f"Columns to label:\n{spec_lines}\n"
+    )
+    result = invoke_with_structured_output(
+        get_llm_client(temperature=0.0, max_tokens=2048),
+        [
+            SystemMessage(content=with_output_language(_LABEL_SYSTEM, "column_label")),
+            HumanMessage(content=prompt),
+        ],
+        _ColumnLabelsResult,
+    )
+    if result is None:
+        logger.warning(
+            "Column label suggestion for table %s returned no structured result",
+            table.get("name"),
+        )
+        return {}
+    labels: dict[str, str] = {}
+    for item in result.labels:
+        source_column = (item.source_column or "").strip()
+        spec = spec_by_column.get(source_column)
+        if spec is None or source_column in labels:
+            continue
+        labels[source_column] = _normalize_label(
+            item.display_name or "", fallback=spec.name
+        )
+    return labels

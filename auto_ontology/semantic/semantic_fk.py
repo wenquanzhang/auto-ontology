@@ -90,6 +90,7 @@ from auto_ontology.semantic.fk_values import (
     is_padded,
     is_value_search_ambiguous,
 )
+from auto_ontology.semantic.output_language import with_output_language
 from auto_ontology.semantic.visit_enter import (
     KEY_DISTINCT_VALUES_LIMIT,
     execute_capped,
@@ -541,7 +542,11 @@ Candidate relationships:
         result = invoke_with_structured_output(
             llm,
             [
-                SystemMessage(content=_JOIN_DEFAULT_SYSTEM_PROMPT),
+                SystemMessage(
+                    content=with_output_language(
+                        _JOIN_DEFAULT_SYSTEM_PROMPT, "join_default"
+                    )
+                ),
                 HumanMessage(content=prompt),
             ],
             SemanticFkJoinDefaultSelection,
@@ -1290,7 +1295,9 @@ def _judge_by_meaning(
         result = invoke_with_structured_output(
             get_llm_client(max_tokens=4096),
             [
-                SystemMessage(content=_MEANING_SYSTEM_PROMPT),
+                SystemMessage(
+                    content=with_output_language(_MEANING_SYSTEM_PROMPT, "meaning")
+                ),
                 HumanMessage(content=human_text),
             ],
             FkMeaningJudgement,
@@ -1719,7 +1726,10 @@ def _llm_pick_hit(
 
     result = invoke_with_structured_output(
         get_llm_client(max_tokens=4096),
-        [SystemMessage(content=system_prompt), HumanMessage(content=human_text)],
+        [
+            SystemMessage(content=with_output_language(system_prompt, "containment")),
+            HumanMessage(content=human_text),
+        ],
         FkHitSelection,
     )
     if result is None:

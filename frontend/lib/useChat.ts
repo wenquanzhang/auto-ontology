@@ -9,6 +9,7 @@ import { cancelChat, streamChat, watchChat } from '@/api/chat';
 import { conversationsApi, toConversation } from '@/api/conversations';
 import { GENERIC_ANSWER_ERROR, buildSqlAnswerMessage, isResultMessage } from '@/lib/answerMessages';
 import type { ChartsEvent, ChatMessage, GraphStep, ResultEvent, StepEvent } from '@/types/chat';
+import { useT } from '@/lib/i18n/provider';
 
 let nextId = 0;
 const uid = () => `msg-${Date.now()}-${nextId++}`;
@@ -53,6 +54,7 @@ const applyStepEvent = (prev: GraphStep[], event: StepEvent): GraphStep[] => {
 };
 
 export const useChat = () => {
+	const t = useT();
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [steps, setSteps] = useState<GraphStep[]>([]);
 	// The validated query the running agent is executing, rendered inside the
@@ -121,7 +123,7 @@ export const useChat = () => {
 	// conversation matches what the user watched arrive.
 	const appendSqlAnswerMessage = useCallback(
 		(answer: ResultEvent['answer']) => {
-			const msg = buildSqlAnswerMessage(answer);
+			const msg = buildSqlAnswerMessage(answer, t(GENERIC_ANSWER_ERROR));
 			if (msg) appendAssistantMessage(msg.content, { sql: msg.sql, thoughts: msg.thoughts });
 		},
 		[appendAssistantMessage],
@@ -283,7 +285,11 @@ export const useChat = () => {
 
 					setSteps((prev) => [
 						...prev.map((s) => ({ ...s, status: 'completed' as const })),
-						{ node: 'visualize', label: 'Building charts', status: 'active' as const },
+						{
+							node: 'visualize',
+							label: t('Building charts'),
+							status: 'active' as const,
+						},
 					]);
 				},
 
@@ -316,7 +322,7 @@ export const useChat = () => {
 					if (requestId !== requestIdRef.current) {
 						return;
 					}
-					const message = event.message.trim() || GENERIC_ANSWER_ERROR;
+					const message = event.message.trim() || t(GENERIC_ANSWER_ERROR);
 					// Keep the query that failed attached to the error bubble —
 					// the backend persists it the same way, so a reload shows the
 					// same thing.
@@ -450,7 +456,7 @@ export const useChat = () => {
 							...prev.map((s) => ({ ...s, status: 'completed' as const })),
 							{
 								node: 'visualize',
-								label: 'Building charts',
+								label: t('Building charts'),
 								status: 'active' as const,
 							},
 						]);
@@ -471,7 +477,7 @@ export const useChat = () => {
 					},
 
 					onError(event) {
-						const message = event.message.trim() || GENERIC_ANSWER_ERROR;
+						const message = event.message.trim() || t(GENERIC_ANSWER_ERROR);
 						finishRun();
 
 						// Another stream already owns this conversation (a second tab,

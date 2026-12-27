@@ -20,8 +20,10 @@ import { ChatSidebar } from './ChatSidebar';
 import { MessageList } from './MessageList';
 import { ChatInput } from './ChatInput';
 import { SemanticNotReady } from './SemanticNotReady';
+import { useT } from '@/lib/i18n/provider';
 
 export const ChatView = () => {
+	const t = useT();
 	const router = useRouter();
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
@@ -248,7 +250,7 @@ export const ChatView = () => {
 			<main className="flex min-w-0 flex-1 flex-col">
 				{semanticReady == null ? (
 					<div className="flex flex-1 items-center justify-center">
-						<ProductSpinner aria-label="Checking semantic layer" />
+						<ProductSpinner aria-label={t('Checking semantic layer')} />
 					</div>
 				) : !semanticReady ? (
 					<SemanticNotReady />

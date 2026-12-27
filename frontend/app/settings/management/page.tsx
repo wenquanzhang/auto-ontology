@@ -4,9 +4,14 @@
 
 import { connectionsApi } from '@/api/connections';
 import { requireAdmin } from '@/auth/auth-guards';
-import { SQL_QUERY_TIMEOUT_SECONDS_KEY, getAllFlags } from '@/lib/configurations';
+import {
+	SEMANTIC_OUTPUT_LANGUAGE_KEY,
+	SQL_QUERY_TIMEOUT_SECONDS_KEY,
+	getAllFlags,
+} from '@/lib/configurations';
 import { getPrisma } from '@/lib/prisma';
 import { readConnectionsEnvSource } from '@/lib/server/connections';
+import { readSemanticOutputLanguage } from '@/lib/semanticLanguage';
 import { readSqlQueryTimeout } from '@/lib/sqlQueryTimeout';
 import { ManagementForm } from './ManagementForm';
 
@@ -14,9 +19,10 @@ const ManagementPage = async () => {
 	await requireAdmin();
 	// Fetch on the server so every control renders in the correct state on first
 	// paint, with no client-side flash.
-	const [flags, timeoutRow, connections, isEnvSource] = await Promise.all([
+	const [flags, timeoutRow, languageRow, connections, isEnvSource] = await Promise.all([
 		getAllFlags(),
 		getPrisma().configuration.findUnique({ where: { key: SQL_QUERY_TIMEOUT_SECONDS_KEY } }),
+		getPrisma().configuration.findUnique({ where: { key: SEMANTIC_OUTPUT_LANGUAGE_KEY } }),
 		connectionsApi.getAll(),
 		readConnectionsEnvSource(),
 	]);
@@ -30,6 +36,7 @@ const ManagementPage = async () => {
 		<ManagementForm
 			initialFlags={flags}
 			initialTimeoutSeconds={readSqlQueryTimeout(timeoutRow?.value)}
+			initialLanguage={readSemanticOutputLanguage(languageRow?.value)}
 			hasDatabases={hasDatabases}
 		/>
 	);

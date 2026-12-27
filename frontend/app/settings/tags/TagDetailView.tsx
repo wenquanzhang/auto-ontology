@@ -49,6 +49,8 @@ import {
 import { initials } from '@/lib/initials';
 import { Hint } from '@/common/Hint';
 import { TOOLBAR_BUTTON } from '@/common/SortMenu';
+import { useT } from '@/lib/i18n/provider';
+import type { TFunction } from '@/lib/i18n';
 
 const TYPE_LABELS: Record<TagItemType, string> = {
 	[TagItemType.Term]: 'Term',
@@ -90,6 +92,7 @@ const TYPE_ICONS: Record<TagItemType, IconName> = {
  * app that names a person.
  */
 const TaggedByCell = ({ item }: { item: TagItem }) => {
+	const t = useT();
 	if (item.rule != null) {
 		return (
 			<Hint text={item.rule.name}>
@@ -103,7 +106,7 @@ const TaggedByCell = ({ item }: { item: TagItem }) => {
 
 	const name = item.tagged_by_user?.name || item.tagged_by_user?.email || '';
 	const known = name !== '';
-	const label = known ? name : AUTO_GENERATED_LABEL;
+	const label = known ? name : t(AUTO_GENERATED_LABEL);
 
 	return (
 		<Hint text={label}>
@@ -117,35 +120,35 @@ const TaggedByCell = ({ item }: { item: TagItem }) => {
 	);
 };
 
-const COLUMNS: TableColumn<TagItem>[] = [
+const tagColumns = (t: TFunction): TableColumn<TagItem>[] => [
 	{
 		key: 'type',
-		header: 'Type',
+		header: t('Type'),
 		width: 'w-16',
 		nowrap: true,
 		// Icon only, as in the legacy list; the kind is still named for assistive tech.
 		cell: (item) => (
-			<Hint text={TYPE_LABELS[item.type]}>
+			<Hint text={t(TYPE_LABELS[item.type])}>
 				<span>
 					<Icon
 						name={TYPE_ICONS[item.type]}
 						className="h-6 w-6 shrink-0 text-secondary [tr:hover_&]:text-action-text"
 					/>
-					<span className="sr-only">{TYPE_LABELS[item.type]}</span>
+					<span className="sr-only">{t(TYPE_LABELS[item.type])}</span>
 				</span>
 			</Hint>
 		),
 	},
 	{
 		key: 'name',
-		header: 'Name',
+		header: t('Name'),
 		truncate: true,
 		title: (item) => item.name,
 		cell: (item) => <span className="min-w-0 truncate">{item.name}</span>,
 	},
 	{
 		key: 'path',
-		header: 'Location',
+		header: t('Location'),
 		truncate: true,
 		title: (item) => item.path ?? '',
 		// Only a term has no location: it is a glossary entry, not a catalog object.
@@ -153,14 +156,14 @@ const COLUMNS: TableColumn<TagItem>[] = [
 	},
 	{
 		key: 'tagged_by',
-		header: 'Tagged By',
+		header: t('Tagged By'),
 		width: 'w-48',
 		nowrap: true,
 		cell: (item) => <TaggedByCell item={item} />,
 	},
 	{
 		key: 'tagged',
-		header: 'Tagged Date',
+		header: t('Tagged Date'),
 		width: 'w-32',
 		nowrap: true,
 		cell: (item) => formatDate(item.tagged),
@@ -187,6 +190,7 @@ type TagDetailViewProps = {
  * this page is titled with — is one small read that does not wait for them.
  */
 export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
+	const t = useT();
 	const router = useRouter();
 	// No loading flag beside these: the two reads render independently, and a
 	// tag that has not arrived is `tag == null`, which is what the title
@@ -199,7 +203,7 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 		tagsApi.getById(tagId).then((response) => {
 			if (cancelled) return;
 			if (response.error) {
-				setError(response.message ?? 'Failed to load tag.');
+				setError(response.message ?? t('Failed to load tag.'));
 				setTag(null);
 			} else {
 				setError(null);
@@ -245,11 +249,11 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 				limit,
 			});
 			if (response.error) {
-				return { error: response.message ?? 'Failed to load tagged items.' };
+				return { error: response.message ?? t('Failed to load tagged items.') };
 			}
 			return { items: response.data ?? [], total: response.total ?? 0 };
 		},
-		[tagId, page, pageSize],
+		[tagId, page, pageSize, t],
 	);
 
 	const {
@@ -311,7 +315,7 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 			const renamed = await tagsApi.update(tag.id, { name: trimmedDraft });
 			if (renamed.error) {
 				setSaving(false);
-				setSaveError(renamed.message ?? 'Failed to rename tag.');
+				setSaveError(renamed.message ?? t('Failed to rename tag.'));
 				return;
 			}
 			setTag(renamed.data ?? tag);
@@ -344,7 +348,9 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 		if (failed > 0) {
 			setRemoved(new Map());
 			setSaveError(
-				`${failed} item${failed === 1 ? '' : 's'} could not be removed from the tag.`,
+				failed === 1
+					? t('{count} item could not be removed from the tag.', { count: failed })
+					: t('{count} items could not be removed from the tag.', { count: failed }),
 			);
 			return;
 		}
@@ -359,7 +365,7 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 		const response = await tagsApi.delete(tag.id);
 		setDeleting(false);
 		if (response.error) {
-			setDeleteError(response.message ?? 'Failed to delete tag.');
+			setDeleteError(response.message ?? t('Failed to delete tag.'));
 			return;
 		}
 		void invalidateTagVocabulary(queryClient);
@@ -377,12 +383,13 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 		});
 	}, [items, query, removed]);
 
+	const baseColumns = tagColumns(t);
 	const columns: TableColumn<TagItem>[] = editing
 		? [
-				...COLUMNS,
+				...baseColumns,
 				{
 					key: 'actions',
-					header: <span className="sr-only">Actions</span>,
+					header: <span className="sr-only">{t('Actions')}</span>,
 					width: 'w-px',
 					nowrap: true,
 					// Hugs its button: tighter side padding than the other columns.
@@ -403,7 +410,7 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 								onClick={() =>
 									setRemoved((prev) => new Map(prev).set(itemKey(item), item))
 								}
-								aria-label={`Remove ${item.name} from tag`}
+								aria-label={t('Remove {name} from tag', { name: item.name })}
 							>
 								<Icon name={IconName.Trash} className="h-6 w-6" />
 							</Button>
@@ -411,7 +418,7 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 					),
 				},
 			]
-		: COLUMNS;
+		: baseColumns;
 
 	// A row-wide handler rather than a link in the Name cell, because the whole
 	// row is what a reader aims at here — and `Table` gives Enter and Space the
@@ -432,10 +439,10 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 			<div className={`w-full space-y-5 ${TAGS_PANEL_PADDING}`}>
 				<EmptyState
 					icon={IconName.Tag}
-					title="This tag could not be opened"
+					title={t('This tag could not be opened')}
 					description={error}
 					action={{
-						label: 'Back to Tags',
+						label: t('Back to Tags'),
 						onClick: () => router.push(TAGS_PATH),
 						shadow: false,
 					}}
@@ -455,11 +462,11 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 			>
 				<div className="flex w-full flex-1 flex-col gap-5">
 					<div className="flex items-center gap-2">
-						<Hint text="Go back to Tags page">
+						<Hint text={t('Go back to Tags page')}>
 							<button
 								type="button"
 								onClick={() => router.push(TAGS_PATH)}
-								aria-label="Go back to Tags page"
+								aria-label={t('Go back to Tags page')}
 								className={`inline-flex shrink-0 items-center justify-center transition-colors ${TOOLBAR_BUTTON}`}
 							>
 								<Icon name={IconName.ChevronDoubleLeft} className="h-6 w-6" />
@@ -474,7 +481,7 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 									<div className="settings-edit-field min-w-0">
 										<TextInput
 											type="text"
-											aria-label="Tag name"
+											aria-label={t('Tag name')}
 											value={draftName}
 											maxLength={MAX_TAG_NAME_LENGTH}
 											disabled={saving}
@@ -497,8 +504,8 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 						<InputsSearch
 							value={query}
 							onChange={setQuery}
-							placeholder="Search this page…"
-							aria-label="Search tagged items on this page"
+							placeholder={t('Search this page…')}
+							aria-label={t('Search tagged items on this page')}
 							className="min-w-0 flex-1"
 						/>
 						{editing ? (
@@ -515,7 +522,7 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 									iconPosition="left"
 								>
 									<Icon name={IconName.Trash} className="h-6 w-6" />
-									{`Delete '${tag?.name ?? ''}' Tag`}
+									{t("Delete '{name}' Tag", { name: tag?.name ?? '' })}
 								</Button>
 								<Button
 									theme={ButtonTheme.DangerOutline}
@@ -524,7 +531,7 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 									onClick={stopEditing}
 									disabled={saving}
 								>
-									Discard
+									{t('Discard')}
 								</Button>
 								<Button
 									theme={ButtonTheme.Primary}
@@ -535,7 +542,7 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 									iconPosition="left"
 								>
 									<Icon name={IconName.Save} className="h-6 w-6" aria-hidden />
-									Save
+									{t('Save')}
 								</Button>
 							</>
 						) : protectedTag || tag == null ? null : (
@@ -547,7 +554,7 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 								iconPosition="left"
 							>
 								<Icon name={IconName.Pencil} className="h-6 w-6" />
-								Edit
+								{t('Edit')}
 							</Button>
 						)}
 					</div>
@@ -567,13 +574,13 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 								type="button"
 								onClick={reload}
 							>
-								Retry
+								{t('Retry')}
 							</Button>
 						</div>
 					) : null}
 
 					{itemsLoading ? (
-						<div role="status" aria-label="Loading tagged items">
+						<div role="status" aria-label={t('Loading tagged items')}>
 							<SkeletonTable columns={5} rows={4} />
 						</div>
 					) : null}
@@ -607,7 +614,13 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 										firstItemIndex,
 										lastItemIndex,
 										totalItems,
-									}) => `${firstItemIndex}-${lastItemIndex} out of ${totalItems}`}
+									}) =>
+										t('{first}-{last} out of {total}', {
+											first: firstItemIndex,
+											last: lastItemIndex,
+											total: totalItems,
+										})
+									}
 								/>
 							</PaginationRoot>
 						</div>
@@ -617,8 +630,10 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 						<EmptyState
 							variant={EmptyStateVariant.Inline}
 							icon={IconName.Tag}
-							title="Nothing is tagged with this tag"
-							description="Terms, tables, columns, column attributes and SQL attributes carrying this tag will be listed here."
+							title={t('Nothing is tagged with this tag')}
+							description={t(
+								'Terms, tables, columns, column attributes and SQL attributes carrying this tag will be listed here.',
+							)}
 							className="rounded-lg border border-dashed border-divider bg-surface-default  "
 						/>
 					) : null}
@@ -628,8 +643,10 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 							className="flex-1"
 							message={
 								query.trim()
-									? `'${query.trim()}' Not Found on This Page`
-									: 'Every Item Was Removed'
+									? t("'{query}' Not Found on This Page", {
+											query: query.trim(),
+										})
+									: t('Every Item Was Removed')
 							}
 						/>
 					) : null}
@@ -638,11 +655,16 @@ export const TagDetailView = ({ tagId }: TagDetailViewProps) => {
 
 			<ConfirmModal
 				open={confirmDelete}
-				title="Delete Tag"
+				title={t('Delete Tag')}
 				message={
 					tag == null
 						? ''
-						: `Are you sure you want to delete "${tag.name}"? This action cannot be undone.`
+						: t(
+								'Are you sure you want to delete "{name}"? This action cannot be undone.',
+								{
+									name: tag.name,
+								},
+							)
 				}
 				onConfirm={handleConfirmDelete}
 				onCancel={() => {

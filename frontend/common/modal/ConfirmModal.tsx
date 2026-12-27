@@ -9,6 +9,7 @@ import { Button } from '@/common/Button';
 import { Size, ButtonTheme } from '@/enums/button';
 import { Modal } from './Modal';
 import { Icon, IconName } from '@/common/icons';
+import { useT } from '@/lib/i18n/provider';
 
 type Tone = 'danger' | 'default';
 
@@ -42,6 +43,7 @@ export const ConfirmModal = ({
 	icon: iconProp,
 	className = 'w-[413px] max-w-full overflow-hidden rounded-lg! shadow-[0_6px_12px_var(--color-shadow-key),0_8px_24px_var(--color-shadow-ambient)]!',
 }: ConfirmModalProps) => {
+	const t = useT();
 	const cancelRef = useRef<HTMLButtonElement>(null);
 
 	useEffect(() => {
@@ -67,7 +69,7 @@ export const ConfirmModal = ({
 					theme={ButtonTheme.Icon}
 					size={Size.SMALL}
 					iconOnly
-					aria-label="Close"
+					aria-label={t('Close')}
 				>
 					<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
 				</Button>

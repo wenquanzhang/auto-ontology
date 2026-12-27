@@ -42,6 +42,7 @@ import { findOwner, groupColorClass } from '@/lib/owners';
 import { ownerQueries } from '@/lib/queries/owners';
 import type { Owner } from '@/types/owners';
 import { Hint } from '@/common/Hint';
+import { useT } from '@/lib/i18n/provider';
 
 const SORT_OPTIONS: SortMenuOption<'name'>[] = [{ key: 'name', label: 'Name' }];
 
@@ -230,6 +231,7 @@ const ZoneCard = ({
 	onToggleEnabled: (zone: Zone) => void;
 	onDelete: (zone: Zone) => void;
 }) => {
+	const t = useT();
 	const zoneColor = zone.color ?? DEFAULT_ZONE_COLOR;
 	const owner = findOwner(owners, zone.owner_id);
 	const members = (zone.members ?? [])
@@ -258,16 +260,16 @@ const ZoneCard = ({
 						<h2 className="min-w-0 truncate text-base leading-6 font-semibold text-heading">
 							{zone.name}
 						</h2>
-						{!zone.enabled ? <Tag label="Disabled" muted /> : null}
+						{!zone.enabled ? <Tag label={t('Disabled')} muted /> : null}
 					</div>
 					<p className="truncate text-sm leading-5 text-secondary">
-						{zone.description?.trim() ? zone.description : 'No description'}
+						{zone.description?.trim() ? zone.description : t('No description')}
 					</p>
 				</div>
 				<PopoverMenu
 					items={[
 						{
-							label: 'Edit',
+							label: t('Edit'),
 							icon: <Icon name={IconName.Pencil} className="h-6 w-6" />,
 							onClick: () => onEdit(zone),
 						},
@@ -275,7 +277,7 @@ const ZoneCard = ({
 						...(isAdmin
 							? [
 									{
-										label: zone.enabled ? 'Disable' : 'Enable',
+										label: zone.enabled ? t('Disable') : t('Enable'),
 										icon: (
 											<Icon
 												name={
@@ -291,7 +293,7 @@ const ZoneCard = ({
 								]
 							: []),
 						{
-							label: 'Delete',
+							label: t('Delete'),
 							icon: <Icon name={IconName.Trash} className="h-6 w-6" />,
 							onClick: () => onDelete(zone),
 							danger: true,
@@ -304,7 +306,7 @@ const ZoneCard = ({
 							iconOnly
 							type="button"
 							onClick={toggle}
-							aria-label="Zone actions"
+							aria-label={t('Zone actions')}
 						>
 							<Icon name={IconName.DotsVertical} className="h-6 w-6" />
 						</Button>
@@ -330,12 +332,14 @@ const ZoneCard = ({
 						className={`truncate ${members.length === 0 ? 'text-body' : 'text-secondary'}`}
 					>
 						{members.length === 0
-							? 'No members'
-							: `${members.length} ${members.length === 1 ? 'member' : 'members'}`}
+							? t('No members')
+							: members.length === 1
+								? t('{count} member', { count: members.length })
+								: t('{count} members', { count: members.length })}
 					</span>
 				</div>
 				<div className="flex min-w-0 shrink-0 items-center gap-2">
-					<span className="truncate text-body">{owner?.name ?? 'Unassigned'}</span>
+					<span className="truncate text-body">{owner?.name ?? t('Unassigned')}</span>
 					{owner ? (
 						<OwnerAvatar owner={owner} />
 					) : (
@@ -358,6 +362,7 @@ const ZoneCard = ({
 // ---------------------------------------------------------------------------
 
 export default function ZonesSettingsPage() {
+	const t = useT();
 	const { data: session } = useSession();
 	const isAdmin = session?.user?.role === Role.Admin;
 	const currentUserId = session?.user?.id ?? '';
@@ -518,7 +523,7 @@ export default function ZonesSettingsPage() {
 		setTreeLoading(true);
 		const response = await datasources.getDBs();
 		if (response.error) {
-			setTreeError(response.message ?? 'Failed to load catalog data.');
+			setTreeError(response.message ?? t('Failed to load catalog data.'));
 			setTreeDatabases([]);
 			setTreeLoading(false);
 			return [];
@@ -528,7 +533,7 @@ export default function ZonesSettingsPage() {
 		setTreeDatabases(nextDatabases);
 		setTreeLoading(false);
 		return nextDatabases;
-	}, [setTreeLoading, setTreeError, setTreeDatabases]);
+	}, [setTreeLoading, setTreeError, setTreeDatabases, t]);
 
 	const hydrateTreeForSelectedItems = useCallback(
 		async (baseDatabases: Database[], selected: Set<string>): Promise<Database[]> => {
@@ -596,7 +601,7 @@ export default function ZonesSettingsPage() {
 		if (modalMode === 'edit' && editingZoneId != null && !editItemsHydrated) {
 			const detailResponse = await zonesApi.getById(editingZoneId, currentUserId);
 			if (detailResponse.error) {
-				setSubmitError(detailResponse.message ?? 'Failed to load zone items.');
+				setSubmitError(detailResponse.message ?? t('Failed to load zone items.'));
 			} else {
 				const itemIds = detailResponse.data?.items.map((item) => item.id) ?? [];
 				effectiveSelectedItems = new Set(itemIds);
@@ -643,7 +648,7 @@ export default function ZonesSettingsPage() {
 
 			if (response.error) {
 				setSubmitting(false);
-				setSubmitError(response.message ?? 'Failed to create zone.');
+				setSubmitError(response.message ?? t('Failed to create zone.'));
 				return;
 			}
 
@@ -680,7 +685,7 @@ export default function ZonesSettingsPage() {
 			}
 			setSubmitting(false);
 			setModalOpen(false);
-			setToast('New Zone created!');
+			setToast(t('New Zone created!'));
 			return;
 		}
 
@@ -715,7 +720,7 @@ export default function ZonesSettingsPage() {
 		setSubmitting(false);
 
 		if (response && response.error) {
-			setSubmitError(response.message ?? 'Failed to update zone.');
+			setSubmitError(response.message ?? t('Failed to update zone.'));
 			return;
 		}
 
@@ -739,7 +744,7 @@ export default function ZonesSettingsPage() {
 			await reloadZones();
 		}
 		setModalOpen(false);
-		setToast('Zone updated!');
+		setToast(t('Zone updated!'));
 	};
 
 	// Suspends or restores a zone, shown at once and put back if the request fails.
@@ -759,7 +764,7 @@ export default function ZonesSettingsPage() {
 			await patchZones((prev) =>
 				prev.map((z) => (z.id === zone.id ? { ...z, enabled: zone.enabled } : z)),
 			);
-			setToggleError(response.message ?? 'Failed to update zone status.');
+			setToggleError(response.message ?? t('Failed to update zone status.'));
 		}
 	};
 
@@ -782,7 +787,7 @@ export default function ZonesSettingsPage() {
 		setDeletingZone(false);
 
 		if (response.error) {
-			setDeleteError(response.message ?? 'Failed to delete zone.');
+			setDeleteError(response.message ?? t('Failed to delete zone.'));
 			return;
 		}
 
@@ -809,7 +814,7 @@ export default function ZonesSettingsPage() {
 	const filterGroups: FilterGroup[] = [
 		{
 			key: 'owner',
-			label: 'Owner',
+			label: t('Owner'),
 			options: owners
 				.filter((owner) => zones.some((zone) => zone.owner_id === owner.id))
 				.map((owner) => ({ value: owner.id, label: owner.name, owner })),
@@ -824,15 +829,15 @@ export default function ZonesSettingsPage() {
 						<div className="flex items-center gap-3">
 							<Icon name={IconName.Zone} className="h-6 w-6 shrink-0 text-body" />
 							<Text as="h1" variant={TextVariant.PageTitle}>
-								Zones
+								{t('Zones')}
 							</Text>
 						</div>
 						<div className="flex items-center gap-2">
 							<InputsSearch
 								value={query}
 								onChange={setQuery}
-								placeholder="Search Zones…"
-								aria-label="Search zones"
+								placeholder={t('Search Zones…')}
+								aria-label={t('Search zones')}
 								className="min-w-0 flex-1"
 							/>
 							<FilterMenu
@@ -845,7 +850,10 @@ export default function ZonesSettingsPage() {
 							/>
 							<SortMenu
 								bordered
-								options={SORT_OPTIONS}
+								options={SORT_OPTIONS.map((option) => ({
+									...option,
+									label: t(option.label),
+								}))}
 								sortBy="name"
 								direction={direction}
 								onChange={(_sortBy, nextDirection) => setDirection(nextDirection)}
@@ -858,7 +866,7 @@ export default function ZonesSettingsPage() {
 								iconPosition="left"
 							>
 								<Icon name={IconName.Zone} className="h-6 w-6" />
-								Create New Zone
+								{t('Create New Zone')}
 							</Button>
 						</div>
 					</div>
@@ -880,7 +888,7 @@ export default function ZonesSettingsPage() {
 						// Nothing of the page is shown until the list is known: the header and
 						// cards, or the empty state, would flash and then be swapped out.
 						<div className="flex flex-1 items-center justify-center">
-							<ProductSpinner aria-label="Loading zones" />
+							<ProductSpinner aria-label={t('Loading zones')} />
 						</div>
 					) : zones.length > 0 ? (
 						<div className="flex flex-col gap-5">
@@ -889,7 +897,7 @@ export default function ZonesSettingsPage() {
 									role="status"
 									className="py-10 text-center text-sm text-secondary"
 								>
-									No zones match.
+									{t('No zones match.')}
 								</p>
 							) : null}
 							{visibleZones.map((zone) => (
@@ -930,7 +938,9 @@ export default function ZonesSettingsPage() {
 								unoptimized
 								className="hidden h-auto w-full max-w-[684px] dark:block"
 							/>
-							<p className="text-sm font-semibold text-body">No Zones Created Yet</p>
+							<p className="text-sm font-semibold text-body">
+								{t('No Zones Created Yet')}
+							</p>
 							<Button
 								theme={ButtonTheme.Primary}
 								size={Size.REGULAR}
@@ -939,7 +949,7 @@ export default function ZonesSettingsPage() {
 								iconPosition="left"
 							>
 								<Icon name={IconName.Zone} className="h-6 w-6" />
-								Create New Zone
+								{t('Create New Zone')}
 							</Button>
 						</div>
 					)}
@@ -949,8 +959,8 @@ export default function ZonesSettingsPage() {
 				open={modalOpen}
 				onClose={closeZoneModal}
 				titleIcon={IconName.Zone}
-				title={modalMode === 'edit' ? 'Edit Zone' : 'Create New Zone'}
-				steps={['Information', 'Data To Connect']}
+				title={modalMode === 'edit' ? t('Edit Zone') : t('Create New Zone')}
+				steps={[t('Information'), t('Data To Connect')]}
 				activeStep={activeStep}
 				onActiveStepChange={(step) => setActiveStep(step)}
 				disabledSteps={activeStep === 0 ? [1] : []}
@@ -959,7 +969,7 @@ export default function ZonesSettingsPage() {
 					activeStep === 0
 						? [
 								{
-									label: 'Next',
+									label: t('Next'),
 									onClick: () => {
 										void goToDataStep();
 									},
@@ -969,13 +979,13 @@ export default function ZonesSettingsPage() {
 						: modalMode === 'create'
 							? [
 									{
-										label: 'Back',
+										label: t('Back'),
 										onClick: () => setActiveStep(0),
 										variant: 'outline' as const,
 										disabled: submitting,
 									},
 									{
-										label: 'Save',
+										label: t('Save'),
 										icon: IconName.Save,
 										onClick: () => {
 											void handleSubmit();
@@ -986,13 +996,13 @@ export default function ZonesSettingsPage() {
 								]
 							: [
 									{
-										label: 'Back',
+										label: t('Back'),
 										onClick: () => setActiveStep(0),
 										variant: 'outline' as const,
 										disabled: submitting,
 									},
 									{
-										label: 'Save Changes',
+										label: t('Save Changes'),
 										icon: IconName.Save,
 										onClick: () => {
 											void handleSubmit();
@@ -1009,9 +1019,9 @@ export default function ZonesSettingsPage() {
 							<FieldLabel
 								icon={IconName.Zone}
 								htmlFor="zone-name"
-								hint="(Max. 25 Characters)"
+								hint={t('(Max. 25 Characters)')}
 							>
-								Name
+								{t('Name')}
 							</FieldLabel>
 							<div className="flex items-center gap-3">
 								<div className="flex-1">
@@ -1021,7 +1031,7 @@ export default function ZonesSettingsPage() {
 										maxLength={25}
 										value={name}
 										onChange={(e) => setName(e.target.value)}
-										placeholder="Set Zone Name"
+										placeholder={t('Set Zone Name')}
 										error={nameExists}
 									/>
 								</div>
@@ -1029,22 +1039,22 @@ export default function ZonesSettingsPage() {
 							</div>
 							{nameExists ? (
 								<p className="mt-1 text-xs text-error-text">
-									A zone with this name already exists
+									{t('A zone with this name already exists')}
 								</p>
 							) : null}
 						</div>
 						<div>
-							<FieldLabel icon={IconName.User}>Owner</FieldLabel>
+							<FieldLabel icon={IconName.User}>{t('Owner')}</FieldLabel>
 							<OwnersSelect owners={owners} value={ownerId} onChange={setOwnerId} />
 						</div>
 						<div>
 							<FieldLabel
 								icon={IconName.Users}
 								htmlFor="zone-members"
-								hint="(Optional)"
-								info="Members are listed on the zone card."
+								hint={t('(Optional)')}
+								info={t('Members are listed on the zone card.')}
 							>
-								Zone Members
+								{t('Zone Members')}
 							</FieldLabel>
 							<MembersSelect
 								id="zone-members"
@@ -1057,29 +1067,29 @@ export default function ZonesSettingsPage() {
 							<FieldLabel
 								icon={IconName.Description}
 								htmlFor="zone-description"
-								hint="(Optional)"
+								hint={t('(Optional)')}
 							>
-								Description
+								{t('Description')}
 							</FieldLabel>
 							<Textarea
 								id="zone-description"
 								value={description}
 								onChange={(e) => setDescription(e.target.value)}
-								placeholder="Add Description"
+								placeholder={t('Add Description')}
 								rows={3}
 							/>
 						</div>
 					</div>
 				) : (
 					<div className="space-y-3">
-						<FieldLabel icon={IconName.Database} hint="(Optional)">
-							Data To Connect
+						<FieldLabel icon={IconName.Database} hint={t('(Optional)')}>
+							{t('Data To Connect')}
 						</FieldLabel>
 						{treeLoading ? (
 							<div
 								className="min-h-[220px] py-4"
 								role="status"
-								aria-label="Loading data tree"
+								aria-label={t('Loading data tree')}
 							>
 								<SkeletonRows rows={7} />
 							</div>
@@ -1104,8 +1114,10 @@ export default function ZonesSettingsPage() {
 			/>
 			<ConfirmModal
 				open={confirmDeleteZone !== null}
-				title="Delete Zone"
-				message="Are you sure you want to delete this zone? This action cannot be undone."
+				title={t('Delete Zone')}
+				message={t(
+					'Are you sure you want to delete this zone? This action cannot be undone.',
+				)}
 				onConfirm={handleConfirmZoneDelete}
 				onCancel={handleCancelZoneDelete}
 				confirming={deletingZone}

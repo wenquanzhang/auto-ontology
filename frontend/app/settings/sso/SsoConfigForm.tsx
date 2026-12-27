@@ -18,6 +18,7 @@ import { Icon, IconName } from '@/common/icons';
 import { Size, ButtonTheme } from '@/enums/button';
 import { ToastVariant } from '@/enums/toast';
 import { Toast } from '@/common/Toast';
+import { useT } from '@/lib/i18n/provider';
 
 // Only one provider is supported; its id is a fixed constant. It's the DB key
 // and the providerId segment of the native callback (/api/auth/sso/callback/sso).
@@ -26,6 +27,7 @@ const SSO_PROVIDER_ID = 'sso';
 const NOT_DEFINED = 'Not defined';
 
 export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvider[] }) => {
+	const t = useT();
 	// Seeded from the server (see page.tsx) so the correct view renders on first
 	// paint; re-fetched after register/delete to stay in sync.
 	const [providers, setProviders] = useState<SsoProvider[]>(initialProviders);
@@ -64,12 +66,12 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 		});
 
 		if (result.error) {
-			setError(result.error.message ?? 'Failed to save the SSO provider.');
+			setError(result.error.message ?? t('Failed to save the SSO provider.'));
 			setSubmitting(false);
 			return;
 		}
 
-		setMessage('SSO provider saved.');
+		setMessage(t('SSO provider saved.'));
 		setClientId('');
 		setClientSecret('');
 		setEditMode(false);
@@ -91,15 +93,15 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 			const result = await authApi.deleteProvider(id);
 
 			if (result.error) {
-				setError(result.error.message ?? 'Failed to delete the SSO provider.');
+				setError(result.error.message ?? t('Failed to delete the SSO provider.'));
 				return;
 			}
 
-			setMessage(`SSO provider "${id}" deleted.`);
+			setMessage(t('SSO provider "{id}" deleted.', { id }));
 			setProviders(await authApi.listProviders());
 		} catch {
 			// A transport failure rejects instead of returning `{ error }`.
-			setError('Failed to delete the SSO provider.');
+			setError(t('Failed to delete the SSO provider.'));
 		} finally {
 			setConfirmingId(null);
 			setDeletingId(null);
@@ -119,14 +121,16 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 				<div className="flex items-center gap-3">
 					<Icon name={IconName.Access} className="h-6 w-6 shrink-0 text-body" />
 					<Text as="h1" variant={TextVariant.PageTitle}>
-						Single Sign-On (OIDC)
+						{t('Single Sign-On (OIDC)')}
 					</Text>
 				</div>
 			</StickyPageHeader>
 			<div className="mx-auto w-full max-w-[900px] space-y-5">
 				<SettingsSection
-					title="OIDC Provider"
-					hint="Configure a single OpenID Connect provider. Endpoints are discovered from the issuer. The client secret is stored securely and never shown again."
+					title={t('OIDC Provider')}
+					hint={t(
+						'Configure a single OpenID Connect provider. Endpoints are discovered from the issuer. The client secret is stored securely and never shown again.',
+					)}
 					action={
 						editing ? (
 							<div className="flex items-center gap-2">
@@ -137,7 +141,7 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 									disabled={submitting}
 									onClick={() => setEditMode(false)}
 								>
-									Cancel
+									{t('Cancel')}
 								</Button>
 								<Button
 									theme={ButtonTheme.Primary}
@@ -154,7 +158,7 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 											aria-hidden
 										/>
 									)}
-									{submitting ? 'Saving…' : 'Save Provider'}
+									{submitting ? t('Saving…') : t('Save Provider')}
 								</Button>
 							</div>
 						) : (
@@ -168,8 +172,8 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 										disabled={deletingId === provider.provider_id}
 									>
 										{deletingId === provider.provider_id
-											? 'Deleting…'
-											: 'Delete Provider'}
+											? t('Deleting…')
+											: t('Delete Provider')}
 									</Button>
 								) : (
 									<Button
@@ -185,7 +189,7 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 										}}
 									>
 										<Icon name={IconName.Access} className="h-6 w-6" />
-										Add Provider
+										{t('Add Provider')}
 									</Button>
 								)}
 							</div>
@@ -195,21 +199,21 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 					{!editing ? (
 						<div className="flex flex-col gap-3">
 							<SettingsRow
-								title="Issuer URL"
+								title={t('Issuer URL')}
 								icon={IconName.Url}
-								description={provider?.issuer ?? NOT_DEFINED}
+								description={provider?.issuer ?? t(NOT_DEFINED)}
 							/>
 							<SettingsRow
-								title="Client ID"
+								title={t('Client ID')}
 								icon={IconName.ClientId}
 								description={
-									provider ? (provider.client_id ?? '••••••••') : NOT_DEFINED
+									provider ? (provider.client_id ?? '••••••••') : t(NOT_DEFINED)
 								}
 							/>
 							<SettingsRow
-								title="Client Secret"
+								title={t('Client Secret')}
 								icon={IconName.Password}
-								description={provider ? '••••••••' : NOT_DEFINED}
+								description={provider ? '••••••••' : t(NOT_DEFINED)}
 							/>
 						</div>
 					) : (
@@ -219,7 +223,7 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 							className="flex flex-col gap-3"
 						>
 							<SettingsRow
-								title="Issuer URL"
+								title={t('Issuer URL')}
 								htmlFor="issuer"
 								icon={IconName.Url}
 								editable
@@ -228,13 +232,13 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 									id="issuer"
 									type="url"
 									required
-									placeholder="https://example.okta.com"
+									placeholder={t('https://example.okta.com')}
 									value={issuer}
 									onChange={(event) => setIssuer(event.target.value)}
 								/>
 							</SettingsRow>
 							<SettingsRow
-								title="Client ID"
+								title={t('Client ID')}
 								htmlFor="clientId"
 								icon={IconName.ClientId}
 								editable
@@ -249,7 +253,7 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 								/>
 							</SettingsRow>
 							<SettingsRow
-								title="Client Secret"
+								title={t('Client Secret')}
 								htmlFor="clientSecret"
 								icon={IconName.Password}
 								editable
@@ -274,13 +278,11 @@ export const SsoConfigForm = ({ initialProviders }: { initialProviders: SsoProvi
 					if (deletingId === null) setConfirmingId(null);
 				}}
 				onConfirm={() => (confirmingId === null ? undefined : handleDelete(confirmingId))}
-				title="Delete SSO Provider"
-				message={
-					<>
-						Are you sure you want to delete <strong>{confirmingId}</strong>? Users will
-						no longer be able to sign in with it. This action cannot be undone.
-					</>
-				}
+				title={t('Delete SSO Provider')}
+				message={t(
+					'Are you sure you want to delete {id}? Users will no longer be able to sign in with it. This action cannot be undone.',
+					{ id: confirmingId ?? '' },
+				)}
 				confirming={deletingId !== null}
 			/>
 			<Toast

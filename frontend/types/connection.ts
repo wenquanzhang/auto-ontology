@@ -91,6 +91,17 @@ export type HeavyDBConnectionParams = {
 	protocol: string;
 };
 
+export type HiveConnectionParams = {
+	type: ConnectionType.HIVE;
+	host: string;
+	/** Defaults to 10000 on the backend when omitted. */
+	port?: string;
+	user: string;
+	password: string;
+	/** The connection's identity: the name this connection appears under in the data catalog. */
+	database: string;
+};
+
 export type BigQueryConnectionParams = {
 	type: ConnectionType.BIGQUERY;
 	/** Unique connection identity, represented by the BigQuery URL path. */
@@ -130,6 +141,7 @@ export type ConnectionParams = (
 	| SnowflakeConnectionParams
 	| HeavyDBConnectionParams
 	| BigQueryConnectionParams
+	| HiveConnectionParams
 ) &
 	TableFilterParams;
 

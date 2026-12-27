@@ -12,6 +12,7 @@ import { ModalCreateNewItem } from '@/common/modal/ModalCreateNewItem';
 import { IconName } from '@/common/icons';
 import { Role } from '@/enums/auth';
 import type { UpdateUserInput, User } from '@/types/auth';
+import { useT } from '@/lib/i18n/provider';
 
 type EditUserModalProps = {
 	user: User;
@@ -35,6 +36,7 @@ export const EditUserModal = ({
 	onClose,
 	onEdit,
 }: EditUserModalProps) => {
+	const t = useT();
 	const [name, setName] = useState(user.name);
 	const [role, setRole] = useState<Role>(user.role);
 
@@ -44,8 +46,8 @@ export const EditUserModal = ({
 			onClose={onClose}
 			error={error}
 			icon={IconName.User}
-			title="Edit User"
-			submitLabel={submitting ? 'Saving…' : 'Save'}
+			title={t('Edit User')}
+			submitLabel={submitting ? t('Saving…') : t('Save')}
 			canSubmit={!submitting && name.trim() !== ''}
 			submitting={submitting}
 			onSubmit={() => onEdit({ name: name.trim(), role })}
@@ -55,7 +57,7 @@ export const EditUserModal = ({
 			</Text>
 
 			<label className="block space-y-1" htmlFor="edit-user-name">
-				<span className="block text-sm font-semibold text-body">Name</span>
+				<span className="block text-sm font-semibold text-body">{t('Name')}</span>
 				<TextInput
 					id="edit-user-name"
 					type="text"
@@ -67,12 +69,15 @@ export const EditUserModal = ({
 			</label>
 
 			<label className="block space-y-1" htmlFor="edit-user-role">
-				<span className="block text-sm font-semibold text-body">Role</span>
+				<span className="block text-sm font-semibold text-body">{t('Role')}</span>
 				<Dropdown
 					id="edit-user-role"
 					value={role}
 					disabled={roleLockedReason !== null}
-					options={ROLE_OPTIONS}
+					options={ROLE_OPTIONS.map((option) => ({
+						...option,
+						label: t(option.label),
+					}))}
 					onChange={setRole}
 				/>
 			</label>

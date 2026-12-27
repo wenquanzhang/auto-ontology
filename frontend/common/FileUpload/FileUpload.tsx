@@ -9,6 +9,7 @@ import { Button } from '@/common/Button';
 import { Icon, IconName } from '@/common/icons';
 import { Spinner } from '@/common/Spinner';
 import { ButtonTheme, Size } from '@/enums/button';
+import { useT } from '@/lib/i18n/provider';
 
 export type FileUploadProps = {
 	/** Currently selected file, or `null` when the zone is empty. */
@@ -51,6 +52,7 @@ export const FileUpload = ({
 	'aria-label': ariaLabel = 'Upload a file',
 	className = '',
 }: FileUploadProps) => {
+	const t = useT();
 	const disabled = disabledProp || uploading;
 	const [isDragOver, setIsDragOver] = useState(false);
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -122,7 +124,7 @@ export const FileUpload = ({
 								event.stopPropagation();
 								handleClear();
 							}}
-							aria-label="Remove selected file"
+							aria-label={t('Remove selected file')}
 							className="cursor-pointer disabled:cursor-default"
 						>
 							<Icon name={IconName.Trash} className="h-6 w-6" />
@@ -131,8 +133,10 @@ export const FileUpload = ({
 				) : (
 					<>
 						<div className="flex flex-col items-center gap-2 text-sm text-body">
-							<p className="text-sm/5 font-semibold text-body">Drag and drop</p>
-							<p className="text-xs/[18px] text-secondary">-or-</p>
+							<p className="text-sm/5 font-semibold text-body">
+								{t('Drag and drop')}
+							</p>
+							<p className="text-xs/[18px] text-secondary">{t('-or-')}</p>
 						</div>
 						<Button
 							theme={ButtonTheme.HyperlinkOutline}
@@ -163,7 +167,7 @@ export const FileUpload = ({
 			{uploading ? (
 				<div className="flex items-center gap-1 text-sm text-body">
 					<Spinner aria-hidden />
-					<span>Uploading file</span>
+					<span>{t('Uploading file')}</span>
 				</div>
 			) : error ? (
 				<div role="alert" className="flex items-center gap-1 text-sm text-body">

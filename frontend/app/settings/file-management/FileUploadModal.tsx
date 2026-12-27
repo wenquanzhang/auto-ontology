@@ -15,16 +15,23 @@ import { Text } from '@/common/Text';
 import { ButtonTheme, Size } from '@/enums/button';
 import { TextVariant } from '@/enums/text';
 import { fileStem, scopeName } from './files';
+import { useT } from '@/lib/i18n/provider';
+import type { TFunction } from '@/lib/i18n';
 
 const MAX_FILES = 10;
 const NOTICE_MS = 4000;
 const DUPLICATE_MESSAGE = 'File already added';
-const failedMessage = (count: number): string =>
-	`${count} File upload failed. Make sure file type is in the correct format.`;
-const uploadFailedMessage = (failed: number, total: number): string =>
+const failedMessage = (count: number, t: TFunction): string =>
+	t('{count} File upload failed. Make sure file type is in the correct format.', { count });
+const uploadFailedMessage = (failed: number, total: number, t: TFunction): string =>
 	failed < total
-		? `${failed} of ${total} files could not be uploaded due to a problem. Please try again.`
-		: `The ${total === 1 ? 'file' : 'files'} could not be uploaded due to a problem. Please try again.`;
+		? t('{failed} of {total} files could not be uploaded due to a problem. Please try again.', {
+				failed,
+				total,
+			})
+		: total === 1
+			? t('The file could not be uploaded due to a problem. Please try again.')
+			: t('The files could not be uploaded due to a problem. Please try again.');
 const SUPPORTED_EXTENSIONS = ['json'];
 const ACCEPT = SUPPORTED_EXTENSIONS.map((extension) => `.${extension}`).join(',');
 /** Not a database name: `scopeName` never leaves a leading underscore. */
@@ -75,12 +82,17 @@ export type FileUploadModalProps = {
 };
 
 const StatusMark = ({ status }: { status: FileStatus }) => {
-	if (status === 'uploading') return <Spinner aria-label="Uploading" />;
+	const t = useT();
+	if (status === 'uploading') return <Spinner aria-label={t('Uploading')} />;
 	if (status === 'success') {
-		return <Icon name={IconName.StatusSuccess} className="h-6 w-6" aria-label="Uploaded" />;
+		return (
+			<Icon name={IconName.StatusSuccess} className="h-6 w-6" aria-label={t('Uploaded')} />
+		);
 	}
 	if (status === 'error') {
-		return <Icon name={IconName.StatusError} className="h-6 w-6" aria-label="Upload failed" />;
+		return (
+			<Icon name={IconName.StatusError} className="h-6 w-6" aria-label={t('Upload failed')} />
+		);
 	}
 	return null;
 };
@@ -92,6 +104,7 @@ export const FileUploadModal = ({
 	scopes = [],
 	onResult,
 }: FileUploadModalProps) => {
+	const t = useT();
 	const [files, setFiles] = useState<QueuedFile[]>([]);
 	/** Footer message for the last action that went wrong; it dismisses itself. */
 	const [notice, setNotice] = useState<string | null>(null);
@@ -138,9 +151,9 @@ export const FileUploadModal = ({
 		const rejected = incoming.length - supported.length + (fresh.length - accepted.length);
 		const problem =
 			supported.length > fresh.length
-				? DUPLICATE_MESSAGE
+				? t(DUPLICATE_MESSAGE)
 				: rejected > 0
-					? failedMessage(rejected)
+					? failedMessage(rejected, t)
 					: null;
 		setNotice(problem);
 		setFiles((held) => [
@@ -174,7 +187,7 @@ export const FileUploadModal = ({
 		setFiles((held) => held.map((item) => (item.id === id ? { ...item, ...change } : item)));
 
 	const scopeOptions = [
-		{ value: NEW_SCOPE, label: 'New scope' },
+		{ value: NEW_SCOPE, label: t('New scope') },
 		...scopes.map((scope) => ({ value: scope, label: scope })),
 	];
 
@@ -212,7 +225,7 @@ export const FileUploadModal = ({
 		try {
 			outcome = await onUpload(item.file, targetScope(item), replace);
 		} catch {
-			outcome = { ok: false, message: 'The upload could not be sent.', conflict: false };
+			outcome = { ok: false, message: t('The upload could not be sent.'), conflict: false };
 		}
 		if (outcome.ok) {
 			updateFile(item.id, { status: 'success' });
@@ -245,7 +258,7 @@ export const FileUploadModal = ({
 		if (failed > 0) {
 			// Keep the popup open so the files that failed can be seen and retried;
 			// the problem is told here only, never repeated as a toast.
-			setNotice(uploadFailedMessage(failed, queue.length));
+			setNotice(uploadFailedMessage(failed, queue.length, t));
 			return;
 		}
 		// Everything went through: the files are listed behind, so the popup is
@@ -279,14 +292,14 @@ export const FileUploadModal = ({
 			<div className="flex items-center justify-between border-b border-[var(--color-menu-divider)] px-4 py-3">
 				<div className="flex items-center gap-2">
 					<Icon name={IconName.File} className="h-6 w-6 shrink-0 text-body" aria-hidden />
-					<Text as="h2" variant={TextVariant.Heading} text="File Upload" />
+					<Text as="h2" variant={TextVariant.Heading} text={t('File Upload')} />
 				</div>
 				<Button
 					theme={ButtonTheme.Icon}
 					size={Size.SMALL}
 					iconOnly
 					onClick={handleClose}
-					aria-label="Close"
+					aria-label={t('Close')}
 				>
 					<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
 				</Button>
@@ -304,9 +317,9 @@ export const FileUploadModal = ({
 								<Text
 									as="p"
 									variant={TextVariant.Strong}
-									text="Drag your file here"
+									text={t('Drag your file here')}
 								/>
-								<Text as="p" variant={TextVariant.Body} text="-or-" />
+								<Text as="p" variant={TextVariant.Body} text={t('-or-')} />
 							</div>
 							<Button
 								theme={ButtonTheme.HyperlinkOutline}
@@ -315,12 +328,14 @@ export const FileUploadModal = ({
 								onClick={() => inputRef.current?.click()}
 							>
 								<Icon name={IconName.Upload} className="h-6 w-6" />
-								Upload from your computer
+								{t('Upload from your computer')}
 							</Button>
 							<Text
 								as="p"
 								variant={TextVariant.Note}
-								text={`JSON file type format Only (Max. ${MAX_FILES} files)`}
+								text={t('JSON file type format Only (Max. {max} files)', {
+									max: MAX_FILES,
+								})}
 							/>
 						</div>
 					</div>
@@ -330,12 +345,14 @@ export const FileUploadModal = ({
 							<Text
 								as="p"
 								variant={TextVariant.Note}
-								text="Choose the data each file belongs with: an existing database, or a new scope named after the file unless you give it a name."
+								text={t(
+									'Choose the data each file belongs with: an existing database, or a new scope named after the file unless you give it a name.',
+								)}
 							/>
 						</div>
 						<ul
 							className="flex min-h-0 flex-1 flex-col gap-[9px] overflow-y-auto p-5 pt-3"
-							aria-label="Files to upload"
+							aria-label={t('Files to upload')}
 						>
 							{files.map((item) => (
 								<li
@@ -359,7 +376,9 @@ export const FileUploadModal = ({
 												options={scopeOptions}
 												disabled={locked(item)}
 												onChange={(scope) => changeScope(item, { scope })}
-												aria-label={`Data for ${item.file.name}`}
+												aria-label={t('Data for {file}', {
+													file: item.file.name,
+												})}
 											/>
 										</div>
 										{item.scope === NEW_SCOPE && (
@@ -367,15 +386,21 @@ export const FileUploadModal = ({
 												size="small"
 												className="w-44 shrink-0"
 												value={item.newScope}
-												placeholder={`Scope name (${scopeName(fileStem(item.file.name))})`}
+												placeholder={t('Scope name ({name})', {
+													name: scopeName(fileStem(item.file.name)),
+												})}
 												disabled={locked(item)}
 												onChange={(event) =>
 													changeScope(item, {
 														newScope: event.target.value,
 													})
 												}
-												aria-label={`New scope name for ${item.file.name}`}
-												title="Leave empty to name the scope after the file"
+												aria-label={t('New scope name for {file}', {
+													file: item.file.name,
+												})}
+												title={t(
+													'Leave empty to name the scope after the file',
+												)}
 											/>
 										)}
 										<div className="flex items-center gap-0.5">
@@ -388,7 +413,7 @@ export const FileUploadModal = ({
 														void handleReplace(item);
 													}}
 												>
-													Replace
+													{t('Replace')}
 												</Button>
 											)}
 											<StatusMark status={item.status} />
@@ -398,7 +423,9 @@ export const FileUploadModal = ({
 												iconOnly
 												disabled={item.status === 'uploading'}
 												onClick={() => removeFile(item.id)}
-												aria-label={`Remove ${item.file.name}`}
+												aria-label={t('Remove {file}', {
+													file: item.file.name,
+												})}
 											>
 												<Icon
 													name={IconName.Trash}
@@ -415,7 +442,12 @@ export const FileUploadModal = ({
 									)}
 									{item.status !== 'error' && existingFor(item) != null && (
 										<p className="pl-7 text-xs text-secondary">
-											{`"${existingFor(item)}" already exists, so the file is added to it.`}
+											{t(
+												'"{scope}" already exists, so the file is added to it.',
+												{
+													scope: existingFor(item) ?? '',
+												},
+											)}
 										</p>
 									)}
 								</li>
@@ -448,7 +480,7 @@ export const FileUploadModal = ({
 				)}
 				<div className="flex shrink-0 items-center gap-2">
 					<Button theme={ButtonTheme.Outline} size={Size.REGULAR} onClick={handleClose}>
-						Cancel
+						{t('Cancel')}
 					</Button>
 					<Button
 						theme={ButtonTheme.Primary}
@@ -461,11 +493,11 @@ export const FileUploadModal = ({
 						}}
 					>
 						{uploading ? (
-							<Spinner aria-label="Uploading" />
+							<Spinner aria-label={t('Uploading')} />
 						) : (
 							<Icon name={IconName.Upload} className="h-6 w-6" />
 						)}
-						Upload
+						{t('Upload')}
 					</Button>
 				</div>
 			</div>

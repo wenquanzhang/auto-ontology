@@ -30,6 +30,7 @@ import { MAX_GROUP_NAME_LENGTH, type Group } from '@/types/groups';
 import { UserAvatar } from '@/common/UserAvatar';
 import { initials } from '@/lib/initials';
 import { invalidateOwners } from '@/lib/queries/owners';
+import { useT } from '@/lib/i18n/provider';
 
 const SORT_OPTIONS: SortMenuOption<'name'>[] = [{ key: 'name', label: 'Name' }];
 
@@ -82,6 +83,7 @@ const GroupCard = ({
 	onEdit: (group: Group) => void;
 	onDelete: (group: Group) => void;
 }) => {
+	const t = useT();
 	const count = group.users.length;
 	return (
 		<li className="flex flex-col gap-4 rounded-xl border border-[var(--color-menu-divider)] bg-surface-default p-5">
@@ -103,22 +105,22 @@ const GroupCard = ({
 							{group.name}
 						</h2>
 						<span className="shrink-0 text-sm leading-5 text-secondary">
-							{group.role === Role.Admin ? 'Admin' : 'Viewer'}
+							{group.role === Role.Admin ? t('Admin') : t('Viewer')}
 						</span>
 					</div>
 					<p className="truncate text-sm leading-5 text-secondary">
-						{group.description?.trim() ? group.description : 'No description'}
+						{group.description?.trim() ? group.description : t('No description')}
 					</p>
 				</div>
 				<PopoverMenu
 					items={[
 						{
-							label: 'Edit',
+							label: t('Edit'),
 							icon: <Icon name={IconName.Pencil} className="h-6 w-6" />,
 							onClick: () => onEdit(group),
 						},
 						{
-							label: 'Delete',
+							label: t('Delete'),
 							icon: <Icon name={IconName.Trash} className="h-6 w-6" />,
 							onClick: () => onDelete(group),
 							danger: true,
@@ -131,7 +133,7 @@ const GroupCard = ({
 							iconOnly
 							type="button"
 							onClick={toggle}
-							aria-label={`Actions for ${group.name}`}
+							aria-label={t('Actions for {name}', { name: group.name })}
 						>
 							<Icon name={IconName.DotsVertical} className="h-6 w-6" />
 						</Button>
@@ -155,7 +157,11 @@ const GroupCard = ({
 					</span>
 				) : null}
 				<span className={`truncate ${count === 0 ? 'text-body' : 'text-secondary'}`}>
-					{count === 0 ? 'No members' : `${count} ${count === 1 ? 'member' : 'members'}`}
+					{count === 0
+						? t('No members')
+						: count === 1
+							? t('{count} member', { count })
+							: t('{count} members', { count })}
 				</span>
 			</div>
 		</li>
@@ -172,6 +178,7 @@ type GroupsSectionProps = {
 };
 
 export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSectionProps) => {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const [groups, setGroups] = useState<Group[]>([]);
 	const [query, setQuery] = useState('');
@@ -190,7 +197,7 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 		const result = await groupsApi.getAll();
 		if (!isCurrent()) return;
 		if (result.error) {
-			setLoadError(messageOf(result, 'Failed to load groups.'));
+			setLoadError(messageOf(result, t('Failed to load groups.')));
 			setGroups([]);
 		} else {
 			setLoadError(null);
@@ -292,7 +299,7 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 				: await groupsApi.update(draft.id, input);
 		setSaving(false);
 		if (result.error || result.data == null) {
-			setSubmitError(messageOf(result, 'Could not save the group.'));
+			setSubmitError(messageOf(result, t('Could not save the group.')));
 			return;
 		}
 		setDraft(null);
@@ -307,7 +314,7 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 		const result = await groupsApi.delete(pendingDelete.id);
 		setDeleting(false);
 		if (result.error) {
-			setDeleteError(messageOf(result, 'Could not delete the group.'));
+			setDeleteError(messageOf(result, t('Could not delete the group.')));
 			return;
 		}
 		setPendingDelete(null);
@@ -345,7 +352,7 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 				// Nothing of the page is shown until the list is known: the header and
 				// table, or the empty state, would flash and then be swapped out.
 				<div className="flex flex-1 items-center justify-center">
-					<ProductSpinner aria-label="Loading groups" />
+					<ProductSpinner aria-label={t('Loading groups')} />
 				</div>
 			) : isEmpty ? (
 				// Same layout and type as the Zones empty state.
@@ -369,7 +376,7 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 						unoptimized
 						className="hidden h-auto w-full max-w-[684px] dark:block"
 					/>
-					<p className="text-sm font-semibold text-body">No Groups Created Yet</p>
+					<p className="text-sm font-semibold text-body">{t('No Groups Created Yet')}</p>
 					<Button
 						theme={ButtonTheme.Primary}
 						size={Size.REGULAR}
@@ -378,7 +385,7 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 						iconPosition="left"
 					>
 						<Icon name={IconName.Users} className="h-6 w-6" />
-						Create New Group
+						{t('Create New Group')}
 					</Button>
 				</div>
 			) : (
@@ -391,20 +398,23 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 									className="h-6 w-6 shrink-0 text-body"
 								/>
 								<Text as="h1" variant={TextVariant.PageTitle}>
-									Groups
+									{t('Groups')}
 								</Text>
 							</div>
 							<div className="flex items-center gap-2">
 								<InputsSearch
 									value={query}
 									onChange={setQuery}
-									placeholder="Search Groups…"
-									aria-label="Search groups"
+									placeholder={t('Search Groups…')}
+									aria-label={t('Search groups')}
 									className="min-w-0 flex-1"
 								/>
 								<SortMenu
 									bordered
-									options={SORT_OPTIONS}
+									options={SORT_OPTIONS.map((option) => ({
+										...option,
+										label: t(option.label),
+									}))}
 									sortBy="name"
 									direction={direction}
 									onChange={(_sortBy, nextDirection) =>
@@ -419,14 +429,14 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 									iconPosition="left"
 								>
 									<Icon name={IconName.Users} className="h-6 w-6" />
-									Create New Group
+									{t('Create New Group')}
 								</Button>
 							</div>
 						</div>
 					</StickyPageHeader>
 					{visibleGroups.length === 0 ? (
 						<p role="status" className="py-10 text-center text-sm text-secondary">
-							No groups match.
+							{t('No groups match.')}
 						</p>
 					) : (
 						<ul className="flex flex-col gap-4">
@@ -452,8 +462,8 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 				onClose={closeDraft}
 				error={submitError}
 				icon={IconName.Users}
-				title={draft?.id == null ? 'Create Group' : 'Edit Group'}
-				submitLabel={draft?.id == null ? 'Create' : 'Save'}
+				title={draft?.id == null ? t('Create Group') : t('Edit Group')}
+				submitLabel={draft?.id == null ? t('Create') : t('Save')}
 				canSubmit={canSave}
 				onSubmit={save}
 			>
@@ -462,7 +472,7 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 						<div className="flex items-end gap-2">
 							<div className="min-w-0 flex-1">
 								<label htmlFor="group-name" className={labelClassName}>
-									Name
+									{t('Name')}
 								</label>
 								<TextInput
 									id="group-name"
@@ -473,11 +483,11 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 										setDraft({ ...draft, name: event.target.value });
 										setSubmitError(null);
 									}}
-									placeholder="Finance"
+									placeholder={t('Finance')}
 								/>
 							</div>
 							<div>
-								<span className="sr-only">Color</span>
+								<span className="sr-only">{t('Color')}</span>
 								<ColorPicker
 									value={draft.color}
 									onChange={(color) => setDraft({ ...draft, color })}
@@ -486,7 +496,7 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 						</div>
 						<div>
 							<label htmlFor="group-description" className={labelClassName}>
-								Description
+								{t('Description')}
 							</label>
 							<Textarea
 								id="group-description"
@@ -500,25 +510,28 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 						<div className="flex items-end gap-4">
 							<div className="min-w-0 flex-1">
 								<label htmlFor="group-role" className={labelClassName}>
-									Role
+									{t('Role')}
 								</label>
 								<Dropdown
 									id="group-role"
 									value={draft.role as Role}
-									placeholder="Select Role"
-									options={ROLE_OPTIONS}
+									placeholder={t('Select Role')}
+									options={ROLE_OPTIONS.map((option) => ({
+										...option,
+										label: t(option.label),
+									}))}
 									onChange={(next) => setDraft({ ...draft, role: next })}
 								/>
 							</div>
 						</div>
 						<div>
 							<label htmlFor="group-members" className={labelClassName}>
-								Members
+								{t('Members')}
 							</label>
 							{usersLoading ? (
-								<p className="text-xs text-secondary">Loading users…</p>
+								<p className="text-xs text-secondary">{t('Loading users…')}</p>
 							) : memberOptions.length === 0 ? (
-								<p className="text-xs text-secondary">No users to add.</p>
+								<p className="text-xs text-secondary">{t('No users to add.')}</p>
 							) : (
 								<MembersSelect
 									id="group-members"
@@ -535,11 +548,13 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 
 			<ConfirmModal
 				open={pendingDelete != null}
-				title="Delete Group"
+				title={t('Delete Group')}
 				message={
 					pendingDelete == null
 						? ''
-						: `Delete group "${pendingDelete.name}"? Members keep their accounts.`
+						: t('Delete group "{name}"? Members keep their accounts.', {
+								name: pendingDelete.name,
+							})
 				}
 				onConfirm={confirmDelete}
 				onCancel={() => {

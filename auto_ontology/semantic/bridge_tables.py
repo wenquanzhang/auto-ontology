@@ -30,6 +30,11 @@ from auto_ontology.dal.sql_attributes import (
 )
 from auto_ontology.dal.terms import get_term_record_for_table
 from auto_ontology.semantic.constants import SQL_ATTR_SOURCE_BRIDGE
+from auto_ontology.semantic.output_language import (
+    is_zh,
+    name_style_hint,
+    with_output_language,
+)
 from auto_ontology.server.sql_attributes.service import create_sql_attribute
 from auto_ontology.utils.llm_invoke import (
     get_llm_client,
@@ -177,13 +182,22 @@ def _generate_bridge_sql_attribute(
     )
 
     llm = get_llm_client(temperature=0.0)
+    name_rule = (
+        "  • name — user-friendly Title Case label "
+        "(e.g. 'Order Products', 'Also Buy')\n"
+        if not is_zh()
+        else name_style_hint("bridge") + "\n"
+    )
     messages = [
         SystemMessage(
-            content=(
-                "You are an expert data engineer defining reusable join patterns "
-                "for many-to-many junction (bridge) tables. Bridge tables connect "
-                "entities through foreign keys, including self-referential cases "
-                "where multiple columns point at the same target table."
+            content=with_output_language(
+                (
+                    "You are an expert data engineer defining reusable join patterns "
+                    "for many-to-many junction (bridge) tables. Bridge tables connect "
+                    "entities through foreign keys, including self-referential cases "
+                    "where multiple columns point at the same target table."
+                ),
+                "sql_attribute",
             )
         ),
         HumanMessage(
@@ -202,8 +216,7 @@ def _generate_bridge_sql_attribute(
                 "or filters\n"
                 "  • no WHERE clause with literal business filters; structural "
                 "joins only\n"
-                "  • name — user-friendly Title Case label (e.g. 'Order Products', "
-                "'Also Buy')\n"
+                f"{name_rule}"
                 "  • description — what relationship the junction represents\n"
             )
         ),

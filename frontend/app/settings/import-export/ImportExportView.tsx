@@ -27,6 +27,8 @@ import { ToastVariant } from '@/enums/toast';
 import { useSmoothProgress } from '@/lib/useSmoothProgress';
 import type { Database } from '@/types/datasources';
 import type { ImportEntityCounts, ImportSummary } from '@/types/modelInterchange';
+import { useT } from '@/lib/i18n/provider';
+import type { TFunction } from '@/lib/i18n';
 
 const FORMAT_LABEL: Record<ModelFormat, string> = {
 	[ModelFormat.AUTO_ONTOLOGY]: 'Native Auto Ontology',
@@ -67,16 +69,19 @@ const downloadBlob = (blob: Blob, filename: string) => {
 const createdCountEntries = (counts: ImportEntityCounts): [string, number][] =>
 	Object.entries(counts).filter(([, value]) => value > 0);
 
-const importSummaryText = (summary: ImportSummary): string => {
-	const parts = [`Read as ${FORMAT_LABEL[summary.format]}`];
+const importSummaryText = (summary: ImportSummary, t: TFunction): string => {
+	const parts = [t('Read as {format}', { format: t(FORMAT_LABEL[summary.format]) })];
 	for (const [key, value] of createdCountEntries(summary.created)) {
-		parts.push(`Created ${value} ${key.replace(/_/g, ' ')}`);
+		parts.push(t('Created {count} {kind}', { count: value, kind: key.replace(/_/g, ' ') }));
 	}
 	if (summary.embeddings) {
 		parts.push(
 			summary.embeddings.skipped
-				? 'Embeddings skipped (embed API key not configured)'
-				: `Embedded ${summary.embeddings.data_rows} data row(s) and ${summary.embeddings.semantic_rows} semantic row(s)`,
+				? t('Embeddings skipped (embed API key not configured)')
+				: t('Embedded {data} data row(s) and {semantic} semantic row(s)', {
+						data: summary.embeddings.data_rows,
+						semantic: summary.embeddings.semantic_rows,
+					}),
 		);
 	}
 	return parts.join('; ');
@@ -84,10 +89,11 @@ const importSummaryText = (summary: ImportSummary): string => {
 
 const isYamlFile = (file: File): boolean => /\.ya?ml$/i.test(file.name);
 
-const validateYamlFile = (file: File): string | null =>
-	isYamlFile(file) ? null : 'Please choose a .yaml or .yml file.';
+const validateYamlFile = (file: File, t: TFunction): string | null =>
+	isYamlFile(file) ? null : t('Please choose a .yaml or .yml file.');
 
 export const ImportExportView = () => {
+	const t = useT();
 	const [databases, setDatabases] = useState<Database[]>([]);
 	const [databasesLoading, setDatabasesLoading] = useState(true);
 	const [databasesError, setDatabasesError] = useState<string | null>(null);
@@ -116,7 +122,7 @@ export const ImportExportView = () => {
 			const res = await datasources.getDBs();
 			if (!active) return;
 			if (res.error) {
-				setDatabasesError(res.message ?? 'Failed to load databases.');
+				setDatabasesError(res.message ?? t('Failed to load databases.'));
 				setDatabases([]);
 			} else {
 				const data = res.data ?? [];
@@ -169,7 +175,7 @@ export const ImportExportView = () => {
 			);
 			if (res.error) {
 				exportProgress.fail();
-				setExportError(res.message ?? 'Failed to export model.');
+				setExportError(res.message ?? t('Failed to export model.'));
 				return;
 			}
 			await exportProgress.complete();
@@ -180,12 +186,14 @@ export const ImportExportView = () => {
 			setImportMessage(null);
 			setExportMessage(
 				withOntology
-					? `Model exported as ${FORMAT_LABEL[exportFormat]}, with its ontology and mapping.`
-					: `Model exported as ${FORMAT_LABEL[exportFormat]}.`,
+					? t('Model exported as {format}, with its ontology and mapping.', {
+							format: t(FORMAT_LABEL[exportFormat]),
+						})
+					: t('Model exported as {format}.', { format: t(FORMAT_LABEL[exportFormat]) }),
 			);
 		} catch {
 			exportProgress.fail();
-			setExportError('Failed to export model.');
+			setExportError(t('Failed to export model.'));
 		} finally {
 			setExporting(false);
 		}
@@ -216,14 +224,14 @@ export const ImportExportView = () => {
 		setImporting(false);
 
 		if (res.error) {
-			setImportError(res.message ?? 'Failed to import model.');
+			setImportError(res.message ?? t('Failed to import model.'));
 			return;
 		}
 
 		setImportSummary(res.summary);
 		// One success toast at a time, so a new one never sits under an old one.
 		setExportMessage(null);
-		setImportMessage(importSummaryText(res.summary));
+		setImportMessage(importSummaryText(res.summary, t));
 		setConfirmImportOpen(false);
 		setImportFile(null);
 	};
@@ -234,19 +242,23 @@ export const ImportExportView = () => {
 				<div className="flex items-center gap-2">
 					<Icon name={IconName.Upload} className="h-6 w-6 shrink-0 text-body" />
 					<Text as="h1" variant={TextVariant.PageTitle}>
-						Import / Export
+						{t('Import / Export')}
 					</Text>
 				</div>
 			</StickyPageHeader>
 
 			<div className="mx-auto flex w-full max-w-[900px] flex-col gap-5">
 				<SettingsSection
-					title="Export Model"
+					title={t('Export Model')}
 					bodyClassName="flex flex-col gap-3"
-					hint="Download the catalog and semantic layer for the selected databases as a YAML file, or as a .zip when the Ossie ontology is included."
+					hint={t(
+						'Download the catalog and semantic layer for the selected databases as a YAML file, or as a .zip when the Ossie ontology is included.',
+					)}
 				>
 					<fieldset>
-						<legend className="text-sm font-semibold text-body">Select Format</legend>
+						<legend className="text-sm font-semibold text-body">
+							{t('Select Format')}
+						</legend>
 						<div className="mt-3 flex flex-col gap-3">
 							{FORMAT_OPTIONS.map(({ value, description }) => (
 								<label
@@ -261,10 +273,10 @@ export const ImportExportView = () => {
 									/>
 									<span className="flex flex-col gap-0.5">
 										<span className="block text-sm font-semibold text-body">
-											{FORMAT_LABEL[value]}
+											{t(FORMAT_LABEL[value])}
 										</span>
 										<span className="block text-xs/[18px] text-secondary">
-											{description}
+											{t(description)}
 										</span>
 									</span>
 								</label>
@@ -276,30 +288,31 @@ export const ImportExportView = () => {
 						<div className="flex items-center justify-between gap-4 rounded-lg border border-divider bg-surface-default px-4 py-3">
 							<div className="flex flex-col gap-0.5">
 								<span className="text-sm font-semibold text-body">
-									Include Ontology and Mapping
+									{t('Include Ontology and Mapping')}
 								</span>
 								<span className="text-xs/[18px] text-secondary">
-									Also exports the terms as an Ossie ontology, with a mapping onto
-									the semantic model, as a .zip of three files.
+									{t(
+										'Also exports the terms as an Ossie ontology, with a mapping onto the semantic model, as a .zip of three files.',
+									)}
 								</span>
 							</div>
 							<Toggle
 								checked={includeOntology}
-								aria-label="Include Ontology and Mapping"
+								aria-label={t('Include Ontology and Mapping')}
 								onChange={setIncludeOntology}
 							/>
 						</div>
 					) : null}
 
 					<div className="-mb-2 flex items-center">
-						<p className="text-sm font-semibold text-body">Select Data</p>
+						<p className="text-sm font-semibold text-body">{t('Select Data')}</p>
 						{databases.length > 0 ? (
 							<button
 								type="button"
 								onClick={toggleSelectAll}
 								className="cursor-pointer p-2 text-sm text-link transition-colors hover:text-link-hover"
 							>
-								{allSelected ? 'Deselect All' : 'Select All'}
+								{allSelected ? t('Deselect All') : t('Select All')}
 							</button>
 						) : null}
 					</div>
@@ -311,7 +324,7 @@ export const ImportExportView = () => {
 					) : databasesError ? (
 						<p className="text-sm text-error-text">{databasesError}</p>
 					) : databases.length === 0 ? (
-						<p className="text-sm text-secondary">No Databases Found.</p>
+						<p className="text-sm text-secondary">{t('No Databases Found.')}</p>
 					) : (
 						<div className="flex max-h-72 flex-col gap-3 overflow-y-auto">
 							{databases.map((db) => (
@@ -330,7 +343,13 @@ export const ImportExportView = () => {
 										</span>
 										<span className="block text-xs/[18px] text-secondary">
 											{db.description ||
-												`${db.num_of_schemas} ${db.num_of_schemas === 1 ? 'schema' : 'schemas'}`}
+												(db.num_of_schemas === 1
+													? t('{count} schema', {
+															count: db.num_of_schemas,
+														})
+													: t('{count} schemas', {
+															count: db.num_of_schemas,
+														}))}
 										</span>
 									</span>
 								</label>
@@ -344,13 +363,17 @@ export const ImportExportView = () => {
 						{exporting ? (
 							<span
 								role="status"
-								aria-label={`Exporting model, ${Math.round(exportProgress.value)} percent`}
+								aria-label={t('Exporting model, {percent} percent', {
+									percent: Math.round(exportProgress.value),
+								})}
 								className="flex items-center gap-2"
 							>
 								<Spinner aria-hidden />
 								<Text
 									variant={TextVariant.Body}
-									text={`Loading ${Math.round(exportProgress.value)}%`}
+									text={t('Loading {percent}%', {
+										percent: Math.round(exportProgress.value),
+									})}
 								/>
 							</span>
 						) : null}
@@ -365,42 +388,47 @@ export const ImportExportView = () => {
 							iconPosition="left"
 						>
 							<Icon name={IconName.Download} className="h-6 w-6" />
-							Export
+							{t('Export')}
 						</Button>
 					</div>
 				</SettingsSection>
 
 				<SettingsSection
-					title="Import Model"
+					title={t('Import Model')}
 					bodyClassName="flex flex-col gap-3"
-					hint="Upload a native Auto Ontology or Apache Ossie model YAML file to write it into the catalog and semantic layer. The format is detected from the file."
+					hint={t(
+						'Upload a native Auto Ontology or Apache Ossie model YAML file to write it into the catalog and semantic layer. The format is detected from the file.',
+					)}
 				>
 					<FileUpload
 						value={importFile}
 						uploading={importing}
 						onChange={handleImportFileChange}
 						error={confirmImportOpen ? null : importError}
-						success={importSummary && !importFile ? 'File uploaded successfully' : null}
+						success={
+							importSummary && !importFile ? t('File uploaded successfully') : null
+						}
 						onError={setImportError}
-						validate={validateYamlFile}
+						validate={(file) => validateYamlFile(file, t)}
 						accept=".yaml,.yml"
-						description="YAML files (.yaml, .yml)"
-						aria-label="Upload a Auto Ontology or Apache Ossie model YAML file"
+						description={t('YAML files (.yaml, .yml)')}
+						aria-label={t('Upload a Auto Ontology or Apache Ossie model YAML file')}
 					/>
 
 					<div className="flex items-center justify-between gap-4 rounded-lg border border-divider bg-surface-default px-4 py-3">
 						<div className="flex flex-col gap-0.5">
 							<span className="text-sm font-semibold text-body">
-								Replace Existing Data
+								{t('Replace Existing Data')}
 							</span>
 							<span className="text-xs/[18px] text-secondary">
-								Deletes semantic-layer data for the imported databases that
-								isn&apos;t in this file.
+								{t(
+									"Deletes semantic-layer data for the imported databases that isn't in this file.",
+								)}
 							</span>
 						</div>
 						<Toggle
 							checked={replace}
-							aria-label="Replace Existing Data"
+							aria-label={t('Replace Existing Data')}
 							onChange={setReplace}
 						/>
 					</div>
@@ -408,16 +436,17 @@ export const ImportExportView = () => {
 					<div className="flex items-center justify-between gap-4 rounded-lg border border-divider bg-surface-default px-4 py-3">
 						<div className="flex flex-col gap-0.5">
 							<span className="text-sm font-semibold text-body">
-								Regenerate Embeddings
+								{t('Regenerate Embeddings')}
 							</span>
 							<span className="text-xs/[18px] text-secondary">
-								Embeds newly created nodes and pushes them into the vector
-								databases.
+								{t(
+									'Embeds newly created nodes and pushes them into the vector databases.',
+								)}
 							</span>
 						</div>
 						<Toggle
 							checked={embed}
-							aria-label="Regenerate Embeddings"
+							aria-label={t('Regenerate Embeddings')}
 							onChange={setEmbed}
 						/>
 					</div>
@@ -432,7 +461,7 @@ export const ImportExportView = () => {
 							iconPosition="left"
 						>
 							<Icon name={IconName.Upload} className="h-6 w-6" />
-							Import
+							{t('Import')}
 						</Button>
 					</div>
 				</SettingsSection>
@@ -440,22 +469,21 @@ export const ImportExportView = () => {
 
 			<ConfirmModal
 				open={confirmImportOpen}
-				title="Import Model"
+				title={t('Import Model')}
 				message={
-					<>
-						This writes <strong>{importFile?.name}</strong> into the catalog and
-						semantic layer.
-						{replace ? (
-							<>
-								{' '}
-								Because <strong>Replace Existing Data</strong> is on, semantic-layer
-								data for the imported databases that isn&apos;t in this file will be
-								deleted. This action cannot be undone.
-							</>
-						) : null}
-					</>
+					replace
+						? t(
+								"This writes {file} into the catalog and semantic layer. Because {replace} is on, semantic-layer data for the imported databases that isn't in this file will be deleted. This action cannot be undone.",
+								{
+									file: importFile?.name ?? '',
+									replace: t('Replace Existing Data'),
+								},
+							)
+						: t('This writes {file} into the catalog and semantic layer.', {
+								file: importFile?.name ?? '',
+							})
 				}
-				confirmLabel="Import"
+				confirmLabel={t('Import')}
 				tone="default"
 				icon={IconName.Upload}
 				onConfirm={handleConfirmImport}
@@ -466,7 +494,9 @@ export const ImportExportView = () => {
 
 			<Toast
 				open={importMessage !== null}
-				title={`Model Import ${importSummary ? FORMAT_LABEL[importSummary.format] : ''} successfully:`}
+				title={t('Model Import {format} successfully:', {
+					format: importSummary ? t(FORMAT_LABEL[importSummary.format]) : '',
+				})}
 				message={importMessage ?? ''}
 				variant={ToastVariant.Success}
 				onClose={() => setImportMessage(null)}

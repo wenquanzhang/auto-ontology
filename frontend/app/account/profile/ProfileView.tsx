@@ -29,17 +29,19 @@ import { Role } from '@/enums/auth';
 import type { Group } from '@/types/groups';
 import { MAX_PHOTO_BYTES, photoToDataUrl } from './profile-photo';
 import { initials } from '@/lib/initials';
+import { useT } from '@/lib/i18n/provider';
+import type { TFunction } from '@/lib/i18n';
 
 const TOAST_MS = 4000;
 
 type Notice = { message: string; variant: ToastVariant };
 
-const roleLabel = (role: string | null | undefined): string =>
+const roleLabel = (role: string | null | undefined, t: TFunction): string =>
 	(role ?? 'viewer')
 		.split(',')
 		.map((name) => name.trim())
 		.filter(Boolean)
-		.map((name) => name.charAt(0).toUpperCase() + name.slice(1))
+		.map((name) => t(name.charAt(0).toUpperCase() + name.slice(1)))
 		.join(', ');
 
 const Avatar = ({ name, image }: { name: string; image: string | null }) => (
@@ -51,55 +53,58 @@ const Avatar = ({ name, image }: { name: string; image: string | null }) => (
 type ProfileUser = NonNullable<ReturnType<typeof useSession>['data']>['user'];
 
 /** The page while the session loads: the sticky title, then the Personal Details card with its photo and fields. */
-const ProfileSkeleton = () => (
-	<main
-		role="status"
-		aria-label="Loading profile"
-		className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-surface-system"
-	>
-		<div className="shrink-0 border-b border-transparent px-10 pt-10 pb-5">
-			<div className="mx-auto flex w-full max-w-[900px] items-center gap-3">
-				<SkeletonBlock
-					onPage
-					variant={SkeletonVariant.CIRCLE}
-					className="h-6 w-6 shrink-0"
-				/>
-				<SkeletonBlock onPage className="h-6 w-32" />
+const ProfileSkeleton = () => {
+	const t = useT();
+	return (
+		<main
+			role="status"
+			aria-label={t('Loading profile')}
+			className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-surface-system"
+		>
+			<div className="shrink-0 border-b border-transparent px-10 pt-10 pb-5">
+				<div className="mx-auto flex w-full max-w-[900px] items-center gap-3">
+					<SkeletonBlock
+						onPage
+						variant={SkeletonVariant.CIRCLE}
+						className="h-6 w-6 shrink-0"
+					/>
+					<SkeletonBlock onPage className="h-6 w-32" />
+				</div>
 			</div>
-		</div>
-		<div aria-hidden className="px-10 pt-5 pb-10">
-			<div className="mx-auto w-full max-w-[900px] space-y-5">
-				{[0, 1].map((card) => (
-					<div
-						key={card}
-						className="rounded-lg border border-divider bg-surface-default p-5"
-					>
-						<div className="mb-5 flex items-center justify-between gap-3">
-							<div className="space-y-2">
-								<SkeletonBlock className="h-5 w-40" />
-								<SkeletonBlock className="h-3.5 w-72 max-w-full" />
+			<div aria-hidden className="px-10 pt-5 pb-10">
+				<div className="mx-auto w-full max-w-[900px] space-y-5">
+					{[0, 1].map((card) => (
+						<div
+							key={card}
+							className="rounded-lg border border-divider bg-surface-default p-5"
+						>
+							<div className="mb-5 flex items-center justify-between gap-3">
+								<div className="space-y-2">
+									<SkeletonBlock className="h-5 w-40" />
+									<SkeletonBlock className="h-3.5 w-72 max-w-full" />
+								</div>
+								<SkeletonBlock
+									variant={SkeletonVariant.RECTANGLE}
+									className="h-9 w-20 shrink-0"
+								/>
 							</div>
-							<SkeletonBlock
-								variant={SkeletonVariant.RECTANGLE}
-								className="h-9 w-20 shrink-0"
-							/>
-						</div>
-						<div className="flex items-center gap-4">
-							<SkeletonBlock
-								variant={SkeletonVariant.CIRCLE}
-								className="h-16 w-16 shrink-0"
-							/>
-							<div className="flex-1 space-y-2">
-								<SkeletonBlock className="h-4 w-1/3" />
-								<SkeletonBlock className="h-3.5 w-1/4" />
+							<div className="flex items-center gap-4">
+								<SkeletonBlock
+									variant={SkeletonVariant.CIRCLE}
+									className="h-16 w-16 shrink-0"
+								/>
+								<div className="flex-1 space-y-2">
+									<SkeletonBlock className="h-4 w-1/3" />
+									<SkeletonBlock className="h-3.5 w-1/4" />
+								</div>
 							</div>
 						</div>
-					</div>
-				))}
+					))}
+				</div>
 			</div>
-		</div>
-	</main>
-);
+		</main>
+	);
+};
 
 const ProfileForm = ({
 	user,
@@ -108,6 +113,7 @@ const ProfileForm = ({
 	user: ProfileUser;
 	onNotice: (notice: Notice) => void;
 }) => {
+	const t = useT();
 	const [name, setName] = useState(user.name);
 	const [birthday, setBirthday] = useState(user.birthday ?? '');
 	const [image, setImage] = useState<string | null>(user.image ?? null);
@@ -146,12 +152,12 @@ const ProfileForm = ({
 		event.target.value = '';
 		if (file == null) return;
 		if (!file.type.startsWith('image/')) {
-			onNotice({ message: 'Choose an image file.', variant: ToastVariant.Error });
+			onNotice({ message: t('Choose an image file.'), variant: ToastVariant.Error });
 			return;
 		}
 		if (file.size > MAX_PHOTO_BYTES) {
 			onNotice({
-				message: 'The photo must be 5 MB or smaller.',
+				message: t('The photo must be 5 MB or smaller.'),
 				variant: ToastVariant.Error,
 			});
 			return;
@@ -159,7 +165,7 @@ const ProfileForm = ({
 		try {
 			setImage(await photoToDataUrl(file));
 		} catch {
-			onNotice({ message: 'That image could not be read.', variant: ToastVariant.Error });
+			onNotice({ message: t('That image could not be read.'), variant: ToastVariant.Error });
 		}
 	};
 
@@ -182,10 +188,10 @@ const ProfileForm = ({
 		onNotice(
 			result.error
 				? {
-						message: result.error.message ?? 'Failed to save your profile.',
+						message: result.error.message ?? t('Failed to save your profile.'),
 						variant: ToastVariant.Error,
 					}
-				: { message: 'Profile saved', variant: ToastVariant.Success },
+				: { message: t('Profile saved'), variant: ToastVariant.Success },
 		);
 	};
 
@@ -201,15 +207,17 @@ const ProfileForm = ({
 				<div className="mx-auto flex w-full max-w-[900px] items-center gap-3">
 					<Icon name={IconName.UserRole} className="h-6 w-6 shrink-0 text-body" />
 					<Text as="h1" variant={TextVariant.PageTitle}>
-						My Profile
+						{t('My Profile')}
 					</Text>
 				</div>
 			</div>
 			<div className="px-10 pt-5 pb-10">
 				<div className="mx-auto w-full max-w-[900px] space-y-5">
 					<SettingsSection
-						title="Personal Details"
-						hint="Your photo and name are shown across the app. Your email and role are managed by an administrator."
+						title={t('Personal Details')}
+						hint={t(
+							'Your photo and name are shown across the app. Your email and role are managed by an administrator.',
+						)}
 						bodyClassName="flex flex-col gap-5"
 						action={
 							editing ? (
@@ -221,7 +229,7 @@ const ProfileForm = ({
 										disabled={saving}
 										onClick={handleCancel}
 									>
-										Cancel
+										{t('Cancel')}
 									</Button>
 									<Button
 										theme={ButtonTheme.Primary}
@@ -235,7 +243,7 @@ const ProfileForm = ({
 										}}
 									>
 										<Icon name={IconName.Save} className="h-6 w-6" />
-										Save Changes
+										{t('Save Changes')}
 									</Button>
 								</div>
 							) : (
@@ -247,7 +255,7 @@ const ProfileForm = ({
 									onClick={() => setEditing(true)}
 								>
 									<Icon name={IconName.Edit} className="h-6 w-6" />
-									Edit
+									{t('Edit')}
 								</Button>
 							)
 						}
@@ -257,8 +265,8 @@ const ProfileForm = ({
 								<button
 									type="button"
 									onClick={() => fileRef.current?.click()}
-									aria-label="Change Photo"
-									title="Change Photo"
+									aria-label={t('Change Photo')}
+									title={t('Change Photo')}
 									className="group relative shrink-0 cursor-pointer rounded-full"
 								>
 									<Avatar name={trimmedName || user.name} image={image} />
@@ -284,7 +292,7 @@ const ProfileForm = ({
 											onClick={() => fileRef.current?.click()}
 										>
 											<Icon name={IconName.Edit} className="h-6 w-6" />
-											{image ? 'Change Photo' : 'Add Photo'}
+											{image ? t('Change Photo') : t('Add Photo')}
 										</Button>
 										{image ? (
 											<Button
@@ -293,14 +301,14 @@ const ProfileForm = ({
 												type="button"
 												onClick={() => setImage(null)}
 											>
-												Remove
+												{t('Remove')}
 											</Button>
 										) : null}
 									</div>
 									<Text
 										as="p"
 										variant={TextVariant.Note}
-										text="JPG, PNG or GIF, up to 5 MB"
+										text={t('JPG, PNG or GIF, up to 5 MB')}
 									/>
 								</div>
 							) : null}
@@ -318,7 +326,7 @@ const ProfileForm = ({
 						{editing ? (
 							<div className="flex flex-col gap-3">
 								<SettingsRow
-									title="Name"
+									title={t('Name')}
 									icon={IconName.User}
 									htmlFor="profile-name"
 									editable
@@ -332,7 +340,7 @@ const ProfileForm = ({
 									/>
 								</SettingsRow>
 								<SettingsRow
-									title="Birthday"
+									title={t('Birthday')}
 									icon={IconName.Birthday}
 									htmlFor="profile-birthday"
 									editable
@@ -345,7 +353,7 @@ const ProfileForm = ({
 									/>
 								</SettingsRow>
 								<SettingsRow
-									title="Email Address"
+									title={t('Email Address')}
 									icon={IconName.Envelope}
 									htmlFor="profile-email"
 								>
@@ -357,13 +365,13 @@ const ProfileForm = ({
 									/>
 								</SettingsRow>
 								<SettingsRow
-									title="Role"
+									title={t('Role')}
 									icon={IconName.UserRole}
 									htmlFor="profile-role"
 								>
 									<TextInput
 										id="profile-role"
-										value={roleLabel(user.role)}
+										value={roleLabel(user.role, t)}
 										disabled
 										readOnly
 									/>
@@ -372,12 +380,12 @@ const ProfileForm = ({
 						) : (
 							<div className="flex flex-col gap-3">
 								<SettingsRow
-									title="Name"
+									title={t('Name')}
 									icon={IconName.User}
 									description={user.name}
 								/>
 								<SettingsRow
-									title="Birthday"
+									title={t('Birthday')}
 									icon={IconName.Birthday}
 									description={
 										user.birthday
@@ -386,14 +394,14 @@ const ProfileForm = ({
 									}
 								/>
 								<SettingsRow
-									title="Email Address"
+									title={t('Email Address')}
 									icon={IconName.Envelope}
 									description={user.email}
 								/>
 								<SettingsRow
-									title="Role"
+									title={t('Role')}
 									icon={IconName.UserRole}
-									description={roleLabel(user.role)}
+									description={roleLabel(user.role, t)}
 								/>
 							</div>
 						)}
@@ -401,14 +409,16 @@ const ProfileForm = ({
 
 					{canSeeGroups ? (
 						<SettingsSection
-							title="My Groups"
-							hint="The groups you are a member of. Your access comes from their roles."
+							title={t('My Groups')}
+							hint={t(
+								'The groups you are a member of. Your access comes from their roles.',
+							)}
 							bodyClassName="flex flex-col gap-3"
 						>
 							{groups == null ? (
 								<div
 									role="status"
-									aria-label="Loading groups"
+									aria-label={t('Loading groups')}
 									className="flex flex-col gap-3"
 								>
 									{[0, 1, 2].map((row) => (
@@ -431,7 +441,7 @@ const ProfileForm = ({
 							) : groups.length === 0 ? (
 								<EmptyState
 									variant={EmptyStateVariant.Inline}
-									title="Not A Member Of Any Group Yet"
+									title={t('Not A Member Of Any Group Yet')}
 									icon={IconName.Users}
 									className={`w-full ${TABLE_CARD_CONTAINER_CLASSNAME}`}
 								/>
@@ -441,7 +451,8 @@ const ProfileForm = ({
 										key={group.id}
 										title={group.name}
 										description={
-											group.description || `Role: ${roleLabel(group.role)}`
+											group.description ||
+											t('Role: {role}', { role: roleLabel(group.role, t) })
 										}
 										leading={
 											<span

@@ -106,6 +106,28 @@ def store() -> Iterator[dict[str, MagicMock]]:
         }
 
 
+def test_chinese_mode_uses_llm_display_labels_for_unmatched_fk_columns(
+    store, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(f"{_MODULE}.is_zh", lambda: True)
+    monkeypatch.setattr(
+        f"{_MODULE}.suggest_column_labels",
+        lambda table, specs: {"manager_id": "经理ID"},
+    )
+    store["unlinked"].return_value = [_unlinked("employees", "manager_id")]
+
+    assert unmatched_fks.attach_unmatched_fk_columns("hr", None) == 1
+
+    store["merge"].assert_called_once_with(
+        term_name="Employee",
+        table_id="employees",
+        source_column="manager_id",
+        attr_name="经理ID",
+        datatype="integer",
+    )
+    store["extract"].assert_not_called()
+
+
 def test_self_reference_joins_the_tables_term(store) -> None:
     store["unlinked"].return_value = [
         _unlinked("employees", "manager_id"),

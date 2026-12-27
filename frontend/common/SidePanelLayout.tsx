@@ -14,6 +14,7 @@ import {
 } from 'react';
 import type { SidePanelLayoutProps } from '@/types/sidePanelLayout';
 import { Icon, IconName } from '@/common/icons';
+import { useT } from '@/lib/i18n/provider';
 
 // The design system's side panel colors: page background and the divider the
 // panel draws against the page and under its header.
@@ -72,6 +73,7 @@ const DragBar = ({
 	onResize: (width: number) => void;
 	getStartWidth: () => number;
 }) => {
+	const t = useT();
 	const drag = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
 	const [dragging, setDragging] = useState(false);
 	const clamp = (w: number) => Math.min(maxWidth, Math.max(minWidth, w));
@@ -107,7 +109,7 @@ const DragBar = ({
 		<div
 			role="separator"
 			aria-orientation="vertical"
-			aria-label="Resize panel"
+			aria-label={t('Resize panel')}
 			aria-valuemin={minWidth}
 			aria-valuemax={maxWidth}
 			aria-valuenow={width ?? undefined}

@@ -6,8 +6,10 @@ import { connectionsApi } from '@/api/connections';
 import { ConnectionsView } from '@/components/connectionsPage/ConnectionsView';
 import { EnvConnectionsSection } from '@/components/connectionsPage/EnvConnectionsSection';
 import { readConnectionsEnvSource } from '@/lib/server/connections';
+import { getServerT } from '@/lib/i18n/server';
 
 export default async function ConnectionsSettingsPage() {
+	const t = await getServerT();
 	const envManaged = await readConnectionsEnvSource();
 	const envConnections = envManaged === true ? await connectionsApi.getEnv() : null;
 
@@ -22,7 +24,7 @@ export default async function ConnectionsSettingsPage() {
 								error={
 									envConnections.error
 										? (envConnections.message ??
-											'Failed to load connection strings.')
+											t('Failed to load connection strings.'))
 										: null
 								}
 							/>

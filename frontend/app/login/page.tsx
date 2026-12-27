@@ -15,18 +15,22 @@ import { authApi, type SsoProvider } from '@/api/auth';
 import { useSession } from '@/auth/auth-client';
 import { resumeAuthorizeFromApp } from '@/auth/oauth-loopback';
 import { SkeletonVariant } from '@/enums/skeleton';
+import { useT } from '@/lib/i18n/provider';
 
-const LoginLoading = () => (
-	<div
-		className="w-full max-w-sm space-y-4 py-6"
-		role="status"
-		aria-label="Loading sign-in options"
-	>
-		<SkeletonBlock variant={SkeletonVariant.RECTANGLE} className="h-10 w-full" />
-		<SkeletonBlock variant={SkeletonVariant.RECTANGLE} className="h-10 w-full" />
-		<SkeletonBlock className="mx-auto h-3 w-1/3" />
-	</div>
-);
+const LoginLoading = () => {
+	const t = useT();
+	return (
+		<div
+			className="w-full max-w-sm space-y-4 py-6"
+			role="status"
+			aria-label={t('Loading sign-in options')}
+		>
+			<SkeletonBlock variant={SkeletonVariant.RECTANGLE} className="h-10 w-full" />
+			<SkeletonBlock variant={SkeletonVariant.RECTANGLE} className="h-10 w-full" />
+			<SkeletonBlock className="mx-auto h-3 w-1/3" />
+		</div>
+	);
+};
 
 // An MCP client sends a user here to sign in, by way of an authorize request
 // that arrived without a session (see the `mcp` plugin's `loginPage` in
@@ -42,6 +46,7 @@ const resumeAuthorize = (params: URLSearchParams): string | null =>
 		: null;
 
 const LoginForm = () => {
+	const t = useT();
 	const router = useRouter();
 	const params = useSearchParams();
 	const next = params.get('next') || resumeAuthorize(params) || '/chat';
@@ -98,7 +103,7 @@ const LoginForm = () => {
 		setError(null);
 		const result = await authApi.signInWithPassword(email, password);
 		if (result.error) {
-			setError(result.error.message ?? 'Invalid email or password.');
+			setError(result.error.message ?? t('Invalid email or password.'));
 			setSubmitting(false);
 			return;
 		}
@@ -134,7 +139,7 @@ const LoginForm = () => {
 						type="button"
 						onClick={() => handleSso(provider.provider_id)}
 					>
-						Sign In with SSO
+						{t('Sign In with SSO')}
 					</Button>
 				))}
 				<Button
@@ -146,7 +151,7 @@ const LoginForm = () => {
 						setShowPasswordLogin(true);
 					}}
 				>
-					Sign In with Password
+					{t('Sign In with Password')}
 				</Button>
 			</div>
 		);
@@ -160,7 +165,7 @@ const LoginForm = () => {
 					htmlFor="email"
 					className="text-xs font-semibold text-body dark:text-secondary"
 				>
-					Email
+					{t('Email')}
 				</label>
 				<TextInput
 					id="email"
@@ -176,7 +181,7 @@ const LoginForm = () => {
 					htmlFor="password"
 					className="text-xs font-semibold text-body dark:text-secondary"
 				>
-					Password
+					{t('Password')}
 				</label>
 				<TextInput
 					id="password"
@@ -196,7 +201,7 @@ const LoginForm = () => {
 				type="submit"
 				disabled={submitting}
 			>
-				{submitting ? 'Signing In…' : 'Sign in'}
+				{submitting ? t('Signing In…') : t('Sign in')}
 			</Button>
 
 			{ssoEnabled ? (
@@ -209,25 +214,28 @@ const LoginForm = () => {
 						setShowPasswordLogin(false);
 					}}
 				>
-					Back to SSO
+					{t('Back to SSO')}
 				</Button>
 			) : null}
 		</form>
 	);
 };
 
-const LoginPage = () => (
-	<div className="flex h-full w-full items-center justify-center bg-surface-default p-6">
-		<div className="flex flex-col items-center gap-6">
-			<div className="flex items-center gap-2">
-				<Icon name={IconName.NvidiaLogo} className="h-6 w-6" />
-				<span className="text-xl font-semibold text-heading">Auto Ontology</span>
+const LoginPage = () => {
+	const t = useT();
+	return (
+		<div className="flex h-full w-full items-center justify-center bg-surface-default p-6">
+			<div className="flex flex-col items-center gap-6">
+				<div className="flex items-center gap-2">
+					<Icon name={IconName.NvidiaLogo} className="h-6 w-6" />
+					<span className="text-xl font-semibold text-heading">{t('Auto Ontology')}</span>
+				</div>
+				<Suspense fallback={<LoginLoading />}>
+					<LoginForm />
+				</Suspense>
 			</div>
-			<Suspense fallback={<LoginLoading />}>
-				<LoginForm />
-			</Suspense>
 		</div>
-	</div>
-);
+	);
+};
 
 export default LoginPage;

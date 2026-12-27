@@ -22,6 +22,14 @@ export const DISTINCT_VALUE_PROBING_ENABLED_KEY = 'distinct_value_probing_enable
 export const PII_DETECTION_ENABLED_KEY = 'pii_detection_enabled';
 
 /**
+ * Key written by the Semantic generation language field on Settings >
+ * Management. Its values and parser live in `@/lib/semanticLanguage`, which is
+ * free of Prisma so the settings page, the route handler and the OpenAPI
+ * generator can import them.
+ */
+export const SEMANTIC_OUTPUT_LANGUAGE_KEY = 'semantic_output_language';
+
+/**
  * Whether the registered flag `key` is on. A missing row falls back to the
  * registry default (`featureFlags.generated.ts`), so every flag reads the same
  * here as in the Python reader's `is_flag_enabled`.

@@ -21,6 +21,7 @@ import { initials } from '@/lib/initials';
 import type { Owner } from '@/types/owners';
 import type { TagAuthor, TagChip } from '@/types/tags';
 import { tagPath } from '@/app/settings/tags/tags-path';
+import { useT } from '@/lib/i18n/provider';
 
 /** Placeholder bars shaped like the content a card will hold once it loads. */
 export const CardSkeleton = ({
@@ -109,17 +110,20 @@ export const DescriptionCard = ({
 }: {
 	text: string | null | undefined;
 	loading?: boolean;
-}) => (
-	<Card icon={IconName.Description} title="Description">
-		{loading ? (
-			<CardSkeleton shape="text" />
-		) : text ? (
-			<p className="wrap-anywhere">{text}</p>
-		) : (
-			<p className="text-secondary">No description</p>
-		)}
-	</Card>
-);
+}) => {
+	const t = useT();
+	return (
+		<Card icon={IconName.Description} title={t('Description')}>
+			{loading ? (
+				<CardSkeleton shape="text" />
+			) : text ? (
+				<p className="wrap-anywhere">{text}</p>
+			) : (
+				<p className="text-secondary">{t('No description')}</p>
+			)}
+		</Card>
+	);
+};
 
 /** A titled card of clickable chips; each opens its page. */
 export const ChipsCard = ({
@@ -133,9 +137,13 @@ export const ChipsCard = ({
 	chips: { id: string; name: string; href?: string }[];
 	loading?: boolean;
 }) => {
+	const t = useT();
 	const router = useRouter();
 	return (
-		<Card icon={icon} title={loading ? title : `${title} (${chips.length})`}>
+		<Card
+			icon={icon}
+			title={loading ? title : t('{title} ({count})', { title, count: chips.length })}
+		>
 			{loading ? (
 				<CardSkeleton shape="chips" />
 			) : chips.length > 0 ? (
@@ -153,7 +161,7 @@ export const ChipsCard = ({
 					)}
 				</div>
 			) : (
-				<p className="text-secondary">None</p>
+				<p className="text-secondary">{t('None')}</p>
 			)}
 		</Card>
 	);
@@ -161,9 +169,10 @@ export const ChipsCard = ({
 
 /** The "Tags" card: the object's own tags, each opening its tag page. */
 export const TagsCard = ({ tags, loading = false }: { tags: TagChip[]; loading?: boolean }) => {
+	const t = useT();
 	const router = useRouter();
 	return (
-		<Card icon={IconName.Tag} title="Tags">
+		<Card icon={IconName.Tag} title={t('Tags')}>
 			{loading ? (
 				<CardSkeleton shape="chips" />
 			) : tags.length > 0 ? (
@@ -178,7 +187,7 @@ export const TagsCard = ({ tags, loading = false }: { tags: TagChip[]; loading?:
 					))}
 				</div>
 			) : (
-				<p className="text-secondary">No tags</p>
+				<p className="text-secondary">{t('No tags')}</p>
 			)}
 		</Card>
 	);
@@ -319,47 +328,54 @@ export const InfoCard = ({
 	title: string;
 	rows: { icon: IconName; label: string; value: ReactNode }[];
 	loading?: boolean;
-}) => (
-	<Card icon={icon} title={title}>
-		{loading ? (
-			<div className="-mx-3 -my-2 flex flex-col" aria-hidden>
-				{rows.map((row) => (
-					<div
-						key={row.label}
-						className="flex min-h-12 items-center justify-between gap-3 border-b border-divider px-3 last:border-b-0"
-					>
-						<span className="inline-flex min-w-0 items-center gap-1">
-							<Icon name={row.icon} className="h-6 w-6 shrink-0 text-secondary" />
-							<span className="min-w-0">
-								<Text>{row.label}</Text>
+}) => {
+	const t = useT();
+	return (
+		<Card icon={icon} title={title}>
+			{loading ? (
+				<div className="-mx-3 -my-2 flex flex-col" aria-hidden>
+					{rows.map((row) => (
+						<div
+							key={row.label}
+							className="flex min-h-12 items-center justify-between gap-3 border-b border-divider px-3 last:border-b-0"
+						>
+							<span className="inline-flex min-w-0 items-center gap-1">
+								<Icon name={row.icon} className="h-6 w-6 shrink-0 text-secondary" />
+								<span className="min-w-0">
+									<Text>{t(row.label)}</Text>
+								</span>
 							</span>
-						</span>
-						<SkeletonBlock className="h-3 w-10" />
-					</div>
-				))}
-			</div>
-		) : (
-			<ul className="-mx-3 -my-2 flex flex-col">
-				{rows.map((row) => (
-					<li
-						key={row.label}
-						className="flex min-h-12 items-center justify-between gap-3 border-b border-divider px-3 last:border-b-0"
-					>
-						<span className="inline-flex min-w-0 items-center gap-1">
-							<Icon name={row.icon} className="h-6 w-6 shrink-0 text-secondary" />
-							<span className="min-w-0">
-								<Text>{row.label}</Text>
+							<SkeletonBlock className="h-3 w-10" />
+						</div>
+					))}
+				</div>
+			) : (
+				<ul className="-mx-3 -my-2 flex flex-col">
+					{rows.map((row) => (
+						<li
+							key={row.label}
+							className="flex min-h-12 items-center justify-between gap-3 border-b border-divider px-3 last:border-b-0"
+						>
+							<span className="inline-flex min-w-0 items-center gap-1">
+								<Icon name={row.icon} className="h-6 w-6 shrink-0 text-secondary" />
+								<span className="min-w-0">
+									<Text>{t(row.label)}</Text>
+								</span>
 							</span>
-						</span>
-						<span className="min-w-0 text-secondary">
-							{typeof row.value === 'string' ? <Text>{row.value}</Text> : row.value}
-						</span>
-					</li>
-				))}
-			</ul>
-		)}
-	</Card>
-);
+							<span className="min-w-0 text-secondary">
+								{typeof row.value === 'string' ? (
+									<Text>{row.value}</Text>
+								) : (
+									row.value
+								)}
+							</span>
+						</li>
+					))}
+				</ul>
+			)}
+		</Card>
+	);
+};
 
 /** A code card: the SQL (or PQL) as the object stores it. */
 export const CodeCard = ({
@@ -412,66 +428,69 @@ export const FieldsCard = ({
 	showTags: boolean;
 	typeHeader?: string;
 	loading?: boolean;
-}) => (
-	<section className="shrink-0 overflow-hidden rounded-lg border border-divider bg-surface-default">
-		<h3 className="flex h-8 items-center gap-1 border-b border-divider px-2 py-1 text-sm font-semibold text-body">
-			<Icon name={IconName.Column} className="h-6 w-6 shrink-0 text-secondary" />
-			<span className="min-w-0 flex-1">
-				<Text>{title}</Text>
-			</span>
-		</h3>
-		{loading ? (
-			<div className="flex flex-col gap-3 px-3 py-3" aria-hidden>
-				{[0, 1, 2, 3].map((row) => (
-					<div key={row} className="flex items-center gap-4">
-						<SkeletonBlock className="h-3 w-1/4" />
-						<SkeletonBlock className="h-3 flex-1" />
-					</div>
-				))}
-			</div>
-		) : rows.length === 0 ? (
-			<p className="px-3 py-2 text-sm text-secondary">None</p>
-		) : (
-			<table className="w-full table-fixed text-left text-sm text-body">
-				<thead className="bg-surface-header text-sm font-semibold text-body">
-					<tr>
-						<th className="w-[34%] px-3 py-1.5">{typeHeader}</th>
-						<th className="px-3 py-1.5">Name</th>
-						{showTags && <th className="w-[26%] px-3 py-1.5">Tags</th>}
-					</tr>
-				</thead>
-				<tbody>
-					{rows.map((row) => (
-						<tr key={row.id} className="border-t border-divider">
-							<td className="px-3 py-1.5">
-								<span className="inline-flex max-w-full items-center gap-1">
-									{row.icon != null && (
-										<Icon
-											name={row.icon}
-											className="h-6 w-6 shrink-0 text-secondary"
-										/>
-									)}
-									<span className="min-w-0">
-										<Text>{row.type}</Text>
-									</span>
-								</span>
-							</td>
-							<td className="px-3 py-1.5">
-								<Text>{row.name}</Text>
-							</td>
-							{showTags && (
+}) => {
+	const t = useT();
+	return (
+		<section className="shrink-0 overflow-hidden rounded-lg border border-divider bg-surface-default">
+			<h3 className="flex h-8 items-center gap-1 border-b border-divider px-2 py-1 text-sm font-semibold text-body">
+				<Icon name={IconName.Column} className="h-6 w-6 shrink-0 text-secondary" />
+				<span className="min-w-0 flex-1">
+					<Text>{title}</Text>
+				</span>
+			</h3>
+			{loading ? (
+				<div className="flex flex-col gap-3 px-3 py-3" aria-hidden>
+					{[0, 1, 2, 3].map((row) => (
+						<div key={row} className="flex items-center gap-4">
+							<SkeletonBlock className="h-3 w-1/4" />
+							<SkeletonBlock className="h-3 flex-1" />
+						</div>
+					))}
+				</div>
+			) : rows.length === 0 ? (
+				<p className="px-3 py-2 text-sm text-secondary">{t('None')}</p>
+			) : (
+				<table className="w-full table-fixed text-left text-sm text-body">
+					<thead className="bg-surface-header text-sm font-semibold text-body">
+						<tr>
+							<th className="w-[34%] px-3 py-1.5">{t(typeHeader)}</th>
+							<th className="px-3 py-1.5">{t('Name')}</th>
+							{showTags && <th className="w-[26%] px-3 py-1.5">{t('Tags')}</th>}
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((row) => (
+							<tr key={row.id} className="border-t border-divider">
 								<td className="px-3 py-1.5">
-									<span className="block text-secondary">
-										<Text>
-											{(row.tags ?? []).map((tag) => tag.name).join(', ')}
-										</Text>
+									<span className="inline-flex max-w-full items-center gap-1">
+										{row.icon != null && (
+											<Icon
+												name={row.icon}
+												className="h-6 w-6 shrink-0 text-secondary"
+											/>
+										)}
+										<span className="min-w-0">
+											<Text>{t(row.type)}</Text>
+										</span>
 									</span>
 								</td>
-							)}
-						</tr>
-					))}
-				</tbody>
-			</table>
-		)}
-	</section>
-);
+								<td className="px-3 py-1.5">
+									<Text>{row.name}</Text>
+								</td>
+								{showTags && (
+									<td className="px-3 py-1.5">
+										<span className="block text-secondary">
+											<Text>
+												{(row.tags ?? []).map((tag) => tag.name).join(', ')}
+											</Text>
+										</span>
+									</td>
+								)}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+		</section>
+	);
+};

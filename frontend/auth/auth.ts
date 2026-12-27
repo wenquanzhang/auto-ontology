@@ -95,6 +95,8 @@ export const auth = betterAuth({
 	user: {
 		additionalFields: {
 			birthday: { type: 'string', required: false, input: true },
+			// UI language preference: 'en' or 'zh' (see lib/i18n). Null means English.
+			language: { type: 'string', required: false, input: true },
 		},
 	},
 	// MCP clients (Cursor, the Python SDK) register loopback HTTP and

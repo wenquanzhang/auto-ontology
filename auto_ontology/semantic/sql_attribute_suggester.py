@@ -29,6 +29,11 @@ from pydantic import BaseModel
 
 from auto_ontology.dal.terms import fetch_table_schema_map, fetch_terms_with_sqls
 from auto_ontology.semantic.constants import SEMANTIC_SOURCE, SQL_ATTR_SOURCE_SQL
+from auto_ontology.semantic.output_language import (
+    is_zh,
+    name_style_hint,
+    with_output_language,
+)
 from auto_ontology.server.sql_attributes.service import (
     SqlAttributeExpressionConflict,
     SqlAttributeNameConflict,
@@ -494,14 +499,26 @@ def _judge_with_llm(
     )
 
     llm = get_llm_client(temperature=0.0)
+    name_rule = (
+        "  • name — user-friendly Title Case label with spaces between words, "
+        "matching the ColumnAttribute naming style "
+        "(e.g. 'Active Customer Filter', 'Revenue Above Threshold', "
+        "'Last 90 Days Activity')\n"
+        if not is_zh()
+        else name_style_hint("sql_attribute") + "\n"
+    )
     messages = [
         SystemMessage(
-            content=(
-                "You are an expert data engineer reviewing SQL expressions to decide "
-                "which ones represent reusable business logic worth naming. "
-                "A SqlAttribute is a named, reusable SQL expression — a filter, "
-                "aggregation, or calculation — that captures a clear business concept "
-                "and is specific enough to be useful while general enough to recur."
+            content=with_output_language(
+                (
+                    "You are an expert data engineer reviewing SQL expressions to "
+                    "decide which ones represent reusable business logic worth naming. "
+                    "A SqlAttribute is a named, reusable SQL expression — a filter, "
+                    "aggregation, or calculation — that captures a clear business "
+                    "concept and is specific enough to be useful while general enough "
+                    "to recur."
+                ),
+                "sql_attribute",
             )
         ),
         HumanMessage(
@@ -560,10 +577,7 @@ def _judge_with_llm(
                 "     Ignore pure FK-only joins and UNION branches that select from a "
                 "single table with no join or filter.\n\n"
                 "For each chosen expression provide:\n"
-                "  • name — user-friendly Title Case label with spaces between words, "
-                "matching the ColumnAttribute naming style "
-                "(e.g. 'Active Customer Filter', 'Revenue Above Threshold', "
-                "'Last 90 Days Activity')\n"
+                f"{name_rule}"
                 "  • description — what business logic it captures, why it matters for "
                 "this term, and when a data consumer would apply it\n"
                 "  • expression — the exact SQL expression copied verbatim\n\n"

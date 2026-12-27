@@ -34,6 +34,7 @@ import type { Rule } from '@/types/rules';
 
 import { RuleInformationModal } from './RuleInformationModal';
 import { RuleAuthor } from './RuleAuthor';
+import { useT } from '@/lib/i18n/provider';
 
 /** Long enough to type a word into the box. Every search in the app waits it. */
 const SEARCH_DEBOUNCE_MS = 1000;
@@ -94,6 +95,7 @@ const DELETE_OPTIONS = [
  * goes to the backend and starts the paging over.
  */
 export default function RulesSettingsPage() {
+	const t = useT();
 	const router = useRouter();
 	const [information, setInformation] = useState<Rule | null>(null);
 	const [renaming, setRenaming] = useState<Rule | null>(null);
@@ -118,10 +120,10 @@ export default function RulesSettingsPage() {
 				limit,
 			});
 			setHasLoaded(true);
-			if (response.error) return { error: response.message ?? 'Failed to load rules.' };
+			if (response.error) return { error: response.message ?? t('Failed to load rules.') };
 			return { items: response.data ?? [], total: response.total ?? 0 };
 		},
-		[debouncedQuery],
+		[debouncedQuery, t],
 	);
 
 	const {
@@ -175,7 +177,7 @@ export default function RulesSettingsPage() {
 		setRenamingSaving(false);
 
 		if (response.error) {
-			setRenameError(response.message ?? 'Failed to rename rule.');
+			setRenameError(response.message ?? t('Failed to rename rule.'));
 			return;
 		}
 
@@ -196,7 +198,7 @@ export default function RulesSettingsPage() {
 		setDeleting(false);
 
 		if (response.error) {
-			setDeleteError(response.message ?? 'Failed to delete rule.');
+			setDeleteError(response.message ?? t('Failed to delete rule.'));
 			return;
 		}
 
@@ -227,7 +229,7 @@ export default function RulesSettingsPage() {
 						// title, search and cards, or the empty state, would flash and then
 						// be swapped out. Later reloads (search) keep the page.
 						<div className="flex flex-1 items-center justify-center">
-							<ProductSpinner aria-label="Loading rules" />
+							<ProductSpinner aria-label={t('Loading rules')} />
 						</div>
 					) : (
 						<>
@@ -240,7 +242,7 @@ export default function RulesSettingsPage() {
 												className="h-6 w-6 shrink-0 text-body"
 											/>
 											<Text as="h1" variant={TextVariant.PageTitle}>
-												Rules
+												{t('Rules')}
 											</Text>
 										</div>
 										{/* A box for narrowing a list, so there is none until there is a
@@ -255,8 +257,8 @@ export default function RulesSettingsPage() {
 												<InputsSearch
 													value={query}
 													onChange={setQuery}
-													placeholder="Search Rules…"
-													aria-label="Search rules"
+													placeholder={t('Search Rules…')}
+													aria-label={t('Search rules')}
 													className="min-w-0 flex-1"
 												/>
 												{/* Rules are made from a search result, so the way to a new
@@ -272,7 +274,7 @@ export default function RulesSettingsPage() {
 														name={IconName.Discovery}
 														className="h-6 w-6"
 													/>
-													Go to Discovery
+													{t('Go to Discovery')}
 												</Button>
 											</div>
 										) : null}
@@ -287,7 +289,7 @@ export default function RulesSettingsPage() {
 							) : null}
 
 							{loading ? (
-								<div className="py-2" role="status" aria-label="Loading rules">
+								<div className="py-2" role="status" aria-label={t('Loading rules')}>
 									<SkeletonRows rows={4} />
 								</div>
 							) : null}
@@ -316,12 +318,12 @@ export default function RulesSettingsPage() {
 									/>
 									<div className="flex max-w-[480px] flex-col gap-1">
 										<p className="text-sm font-semibold text-body">
-											No Rules Created Yet
+											{t('No Rules Created Yet')}
 										</p>
 										<p className="text-sm text-secondary">
-											Rules are created on the Discovery page. Search for the
-											items you would like to tag, then create a new rule from
-											the results.
+											{t(
+												'Rules are created on the Discovery page. Search for the items you would like to tag, then create a new rule from the results.',
+											)}
 										</p>
 									</div>
 									<Button
@@ -332,14 +334,14 @@ export default function RulesSettingsPage() {
 										iconPosition="left"
 									>
 										<Icon name={IconName.Discovery} className="h-6 w-6" />
-										Go to Discovery
+										{t('Go to Discovery')}
 									</Button>
 								</div>
 							) : !loading && error == null && rules.length === 0 ? (
 								<EmptyState
 									variant={EmptyStateVariant.Dashed}
 									illustration={<Placeholders.NoRules />}
-									title="No Rules Match Your Search"
+									title={t('No Rules Match Your Search')}
 								/>
 							) : null}
 
@@ -367,7 +369,7 @@ export default function RulesSettingsPage() {
 													<PopoverMenu
 														items={[
 															{
-																label: 'Information',
+																label: t('Information'),
 																icon: (
 																	<Icon
 																		name={IconName.Exploration}
@@ -377,7 +379,7 @@ export default function RulesSettingsPage() {
 																onClick: () => setInformation(rule),
 															},
 															{
-																label: 'Rename Rule',
+																label: t('Rename Rule'),
 																icon: (
 																	<Icon
 																		name={IconName.Pencil}
@@ -387,7 +389,7 @@ export default function RulesSettingsPage() {
 																onClick: () => openRename(rule),
 															},
 															{
-																label: 'Delete Rule',
+																label: t('Delete Rule'),
 																icon: (
 																	<Icon
 																		name={IconName.Trash}
@@ -412,7 +414,12 @@ export default function RulesSettingsPage() {
 																iconOnly
 																type="button"
 																onClick={toggle}
-																aria-label={`Actions for ${rule.name}`}
+																aria-label={t(
+																	'Actions for {name}',
+																	{
+																		name: rule.name,
+																	},
+																)}
 															>
 																<Icon
 																	name={IconName.DotsVertical}
@@ -427,7 +434,7 @@ export default function RulesSettingsPage() {
 											<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs leading-[18px]">
 												<div className="flex items-center gap-2">
 													<span className="text-secondary">
-														Last Modified
+														{t('Last Modified')}
 													</span>
 													<span className="text-body">
 														{formatDate(rule.modified)}
@@ -458,8 +465,8 @@ export default function RulesSettingsPage() {
 				onClose={closeRename}
 				error={renameError}
 				icon={IconName.Lightning}
-				title="Rename Rule"
-				submitLabel={renamingSaving ? 'Saving…' : 'Save'}
+				title={t('Rename Rule')}
+				submitLabel={renamingSaving ? t('Saving…') : t('Save')}
 				canSubmit={canRename}
 				onSubmit={handleRename}
 			>
@@ -469,20 +476,22 @@ export default function RulesSettingsPage() {
 						className="mb-1 flex items-center gap-2 text-sm font-semibold text-body"
 					>
 						<Icon name={IconName.Lightning} className="h-6 w-6 text-secondary" />
-						Rule Name
+						{t('Rule Name')}
 					</label>
 					<TextInput
 						id="rule-name"
 						type="text"
 						value={name}
 						onChange={(event) => setName(event.target.value)}
-						placeholder="Type Rule Name"
+						placeholder={t('Type Rule Name')}
 					/>
 					{/* The tags and the search are on the information card, and are not
 					    editable — worth saying inside the dialog that changes the one
 					    thing about a rule that is. */}
 					<p className="mt-1.5 text-xs text-secondary">
-						Renaming does not change what the rule matches or the tags it applies.
+						{t(
+							'Renaming does not change what the rule matches or the tags it applies.',
+						)}
 					</p>
 				</div>
 				{/* Footer rule, as the tag dialog has: the negative margins cancel the
@@ -496,17 +505,24 @@ export default function RulesSettingsPage() {
 			    given the choice of whether to accept it. */}
 			<ConfirmModal
 				open={confirmDelete !== null}
-				title="Delete Rule"
+				title={t('Delete Rule')}
 				className="w-[520px] max-w-full overflow-hidden rounded-lg! shadow-[0_6px_12px_var(--color-shadow-key),0_8px_24px_var(--color-shadow-ambient)]!"
 				message={
 					confirmDelete == null ? (
 						''
 					) : (
 						<>
-							<p>{`Are you sure you want to delete "${confirmDelete.name}"? This action cannot be undone.`}</p>
+							<p>
+								{t(
+									'Are you sure you want to delete "{name}"? This action cannot be undone.',
+									{
+										name: confirmDelete.name,
+									},
+								)}
+							</p>
 							<fieldset className="mt-4">
 								<legend className="text-sm font-semibold text-body">
-									The tags this rule applied
+									{t('The tags this rule applied')}
 								</legend>
 								<div className="mt-2 space-y-2">
 									{DELETE_OPTIONS.map((option) => (
@@ -522,10 +538,10 @@ export default function RulesSettingsPage() {
 											/>
 											<span>
 												<span className="block text-sm font-semibold text-heading">
-													{option.label}
+													{t(option.label)}
 												</span>
 												<span className="block text-xs text-secondary">
-													{option.description}
+													{t(option.description)}
 												</span>
 											</span>
 										</label>
@@ -537,7 +553,7 @@ export default function RulesSettingsPage() {
 				}
 				// The button says which of the two is about to happen, so the last
 				// thing read before pressing it is the choice that was made.
-				confirmLabel={keepTags ? 'Delete Rule Only' : 'Delete All'}
+				confirmLabel={keepTags ? t('Delete Rule Only') : t('Delete All')}
 				onConfirm={handleConfirmDelete}
 				onCancel={() => {
 					if (deleting) return;

@@ -12,6 +12,7 @@ import { Popover } from '@/common/Popover';
 import { ColorSwatch } from '@/components/settings/ColorSwatch';
 import { ButtonTheme, Size } from '@/enums/button';
 import { Hint } from '@/common/Hint';
+import { useT } from '@/lib/i18n/provider';
 
 /**
  * The design system's "Color Picker" palette (AO-IL Dropdown Menus), in the
@@ -50,6 +51,7 @@ type ColorPickerProps = {
 };
 
 export const ColorPicker = ({ value, onChange }: ColorPickerProps) => {
+	const t = useT();
 	const [hex, setHex] = useState('');
 	const parsed = parseHex(hex);
 	const invalid = hex.trim() !== '' && parsed == null;
@@ -60,13 +62,13 @@ export const ColorPicker = ({ value, onChange }: ColorPickerProps) => {
 			panelClassName="w-[192px]"
 			surfaceClassName="rounded-lg bg-[var(--color-menu-surface)] shadow-menu"
 			trigger={({ toggle }) => (
-				<Hint text="Pick Color">
+				<Hint text={t('Pick Color')}>
 					<ColorSwatch
 						// The colour is user data, so it cannot be a Tailwind class.
 						style={{ backgroundColor: value }}
 						size={Size.LARGE}
 						onClick={toggle}
-						aria-label="Pick Color"
+						aria-label={t('Pick Color')}
 					/>
 				</Hint>
 			)}
@@ -80,7 +82,7 @@ export const ColorPicker = ({ value, onChange }: ColorPickerProps) => {
 									<Hint key={color} text={color}>
 										<button
 											type="button"
-											aria-label={`Color ${color}`}
+											aria-label={t('Color {color}', { color })}
 											aria-pressed={value.toLowerCase() === color}
 											onClick={() => {
 												onChange(color);
@@ -108,10 +110,10 @@ export const ColorPicker = ({ value, onChange }: ColorPickerProps) => {
 							<TextInput
 								size="small"
 								className="min-w-0 flex-1"
-								placeholder="Enter #hex"
+								placeholder={t('Enter #hex')}
 								value={hex}
 								error={invalid}
-								aria-label="Hex colour"
+								aria-label={t('Hex colour')}
 								onChange={(event) => setHex(event.target.value)}
 								onKeyDown={(event) => {
 									if (event.key === 'Enter' && parsed != null) {
@@ -134,7 +136,7 @@ export const ColorPicker = ({ value, onChange }: ColorPickerProps) => {
 									close();
 								}}
 							>
-								Set
+								{t('Set')}
 							</Button>
 						</div>
 					</div>

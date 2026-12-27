@@ -7,6 +7,7 @@
 import type { GraphStep } from '@/types/chat';
 import { Icon, IconName } from '@/common/icons';
 import { SqlBlock } from '@/common/SqlBlock';
+import { useT } from '@/lib/i18n/provider';
 
 type ThinkingMessageProps = {
 	steps: GraphStep[];
@@ -29,6 +30,7 @@ const Dot = ({ delay }: { delay: string }) => (
 );
 
 export const ThinkingMessage = ({ steps, liveSql }: ThinkingMessageProps) => {
+	const t = useT();
 	const activeStep = [...steps].reverse().find((s) => s.status === 'active');
 	const completedSteps = steps.filter((s) => s.status === 'completed');
 
@@ -46,7 +48,9 @@ export const ThinkingMessage = ({ steps, liveSql }: ThinkingMessageProps) => {
 					<div className="flex h-6 w-6 items-center justify-center rounded-md bg-action-light-hover">
 						<Icon name={IconName.NvidiaLogo} className="h-6 w-6 text-action-text" />
 					</div>
-					<span className="text-xs font-semibold text-body">Auto Ontology Agent</span>
+					<span className="text-xs font-semibold text-body">
+						{t('Auto Ontology Agent')}
+					</span>
 				</div>
 
 				{completedSteps.length > 0 && (
@@ -61,7 +65,7 @@ export const ThinkingMessage = ({ steps, liveSql }: ThinkingMessageProps) => {
 									className="mt-0.5 h-6 w-6 shrink-0 text-action-text"
 								/>
 								<span>
-									<span>{step.label}</span>
+									<span>{t(step.label)}</span>
 									{step.thought && (
 										<span className="block text-secondary">{step.thought}</span>
 									)}
@@ -74,7 +78,7 @@ export const ThinkingMessage = ({ steps, liveSql }: ThinkingMessageProps) => {
 				<div className="flex w-full flex-col items-start gap-2">
 					{activeStep && (
 						<span className="text-sm text-heading">
-							<span>{activeStep.label}</span>
+							<span>{t(activeStep.label)}</span>
 							{activeStep.thought && (
 								<span className="block text-xs font-normal text-secondary">
 									{activeStep.thought}

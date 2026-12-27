@@ -8,6 +8,8 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from auto_ontology.connectors.connection_string_factory import build_connection_string
+from auto_ontology.connectors.hive import HiveDatabase, _translate as _translate_hive
+from auto_ontology.connectors.registry import parse_connection_strings
 from auto_ontology.connectors.snowflake import _parse_connection_string
 
 PEM = (
@@ -112,3 +114,65 @@ def test_round_trip_reaches_the_driver_kwargs() -> None:
     # key itself -- proving the value arrived intact rather than being mangled.
     with pytest.raises(ValueError, match="could not be parsed"):
         _parse_connection_string(build_connection_string(connection))
+
+
+def _hive(**overrides: object) -> dict[str, object]:
+    connection = {
+        "type": "hive",
+        "host": "hive.internal",
+        "user": "hive",
+        "password": "p@ss/word",
+        "database": "hive_local",
+    }
+    connection.update(overrides)
+    return connection
+
+
+def test_hive_defaults_port_and_encodes_credentials() -> None:
+    result = build_connection_string(_hive())
+
+    assert result == "hive://hive:p%40ss%2Fword@hive.internal:10000/hive_local"
+
+
+def test_hive_uses_configured_port_and_encodes_the_connection_name() -> None:
+    result = build_connection_string(_hive(port="10001", database="本地数仓"))
+
+    assert (
+        result
+        == "hive://hive:p%40ss%2Fword@hive.internal:10001/%E6%9C%AC%E5%9C%B0%E6%95%B0%E4%BB%93"
+    )
+
+
+def test_hive_host_scheme_is_stripped() -> None:
+    result = build_connection_string(_hive(host="https://hive.internal/"))
+
+    assert result == "hive://hive:p%40ss%2Fword@hive.internal:10000/hive_local"
+
+
+@pytest.mark.parametrize("field", ["host", "user", "password", "database"])
+def test_hive_required_fields_are_enforced(field: str) -> None:
+    connection = _hive()
+    connection[field] = ""
+
+    with pytest.raises(ValueError, match=field):
+        build_connection_string(connection)
+
+
+def test_hive_connection_string_round_trips_through_registry_and_connector() -> None:
+    """The built URL survives the registry and reaches the Hive connector intact."""
+    url = build_connection_string(_hive())
+
+    assert parse_connection_strings(url) == [url]
+
+    kyuubi_url, schemas = _translate_hive(url)
+    assert (
+        kyuubi_url
+        == "kyuubi://hive:p%40ss%2Fword@hive.internal:10000/hive_local?auth=token&ssl=false"
+    )
+    # No schemas parameter: the connection name is the Data-tree name and every
+    # Hive database is discovered as a schema.
+    assert schemas == []
+
+    database = HiveDatabase(url)
+    assert database.dialect == "hive"
+    assert database.database_name == "hive_local"

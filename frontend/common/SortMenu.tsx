@@ -6,6 +6,7 @@
 
 import { Icon, IconName } from '@/common/icons';
 import { Popover } from '@/common/Popover';
+import { useT } from '@/lib/i18n/provider';
 import type { SortDirection, SortMenuOption } from '@/types/sortMenu';
 
 type SortMenuProps<K extends string> = {
@@ -47,74 +48,77 @@ export const SortMenu = <K extends string>({
 	direction,
 	onChange,
 	bordered = false,
-}: SortMenuProps<K>) => (
-	<Popover
-		menu
-		// The anchor wraps the button, so it is a flex box too: as a block it would add a line box and push the button to the top of its row.
-		className="flex items-center"
-		trigger={({ open, toggle }) => (
-			<button
-				type="button"
-				onClick={toggle}
-				aria-label="Sort"
-				aria-haspopup="menu"
-				aria-expanded={open}
-				className={`inline-flex items-center justify-center transition-colors ${bordered ? TOOLBAR_BUTTON : TRIGGER_BARE}`}
-			>
-				<Icon
-					name={direction === 'asc' ? IconName.Sort : IconName.SortDescending}
-					className="h-6 w-6"
-				/>
-			</button>
-		)}
-		panelClassName="w-[220px] overflow-hidden !border-0 !shadow-menu py-1.5"
-	>
-		{() => (
-			<div role="menu">
-				<div role="group" aria-labelledby="sort-order-heading">
-					<p id="sort-order-heading" className={HEADING}>
-						Order By
-					</p>
-					{DIRECTIONS.map((item) => (
-						<button
-							key={item.key}
-							type="button"
-							role="menuitemradio"
-							aria-checked={direction === item.key}
-							className={ITEM}
-							onClick={() => onChange(sortBy, item.key)}
-						>
-							{item.label}
-							{direction === item.key ? (
-								<Icon name={IconName.Checked} className="h-6 w-6" />
-							) : null}
-						</button>
-					))}
+}: SortMenuProps<K>) => {
+	const t = useT();
+	return (
+		<Popover
+			menu
+			// The anchor wraps the button, so it is a flex box too: as a block it would add a line box and push the button to the top of its row.
+			className="flex items-center"
+			trigger={({ open, toggle }) => (
+				<button
+					type="button"
+					onClick={toggle}
+					aria-label={t('Sort')}
+					aria-haspopup="menu"
+					aria-expanded={open}
+					className={`inline-flex items-center justify-center transition-colors ${bordered ? TOOLBAR_BUTTON : TRIGGER_BARE}`}
+				>
+					<Icon
+						name={direction === 'asc' ? IconName.Sort : IconName.SortDescending}
+						className="h-6 w-6"
+					/>
+				</button>
+			)}
+			panelClassName="w-[220px] overflow-hidden !border-0 !shadow-menu py-1.5"
+		>
+			{() => (
+				<div role="menu">
+					<div role="group" aria-labelledby="sort-order-heading">
+						<p id="sort-order-heading" className={HEADING}>
+							{t('Order By')}
+						</p>
+						{DIRECTIONS.map((item) => (
+							<button
+								key={item.key}
+								type="button"
+								role="menuitemradio"
+								aria-checked={direction === item.key}
+								className={ITEM}
+								onClick={() => onChange(sortBy, item.key)}
+							>
+								{t(item.label)}
+								{direction === item.key ? (
+									<Icon name={IconName.Checked} className="h-6 w-6" />
+								) : null}
+							</button>
+						))}
+					</div>
+					<div className="py-1.5" role="separator">
+						<div className="h-px bg-divider" />
+					</div>
+					<div role="group" aria-labelledby="sort-field-heading">
+						<p id="sort-field-heading" className={HEADING}>
+							{t('Sort By')}
+						</p>
+						{options.map((item) => (
+							<button
+								key={item.key}
+								type="button"
+								role="menuitemradio"
+								aria-checked={sortBy === item.key}
+								className={ITEM}
+								onClick={() => onChange(item.key, direction)}
+							>
+								{t(item.label)}
+								{sortBy === item.key ? (
+									<Icon name={IconName.Checked} className="h-6 w-6" />
+								) : null}
+							</button>
+						))}
+					</div>
 				</div>
-				<div className="py-1.5" role="separator">
-					<div className="h-px bg-divider" />
-				</div>
-				<div role="group" aria-labelledby="sort-field-heading">
-					<p id="sort-field-heading" className={HEADING}>
-						Sort By
-					</p>
-					{options.map((item) => (
-						<button
-							key={item.key}
-							type="button"
-							role="menuitemradio"
-							aria-checked={sortBy === item.key}
-							className={ITEM}
-							onClick={() => onChange(item.key, direction)}
-						>
-							{item.label}
-							{sortBy === item.key ? (
-								<Icon name={IconName.Checked} className="h-6 w-6" />
-							) : null}
-						</button>
-					))}
-				</div>
-			</div>
-		)}
-	</Popover>
-);
+			)}
+		</Popover>
+	);
+};

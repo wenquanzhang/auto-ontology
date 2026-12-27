@@ -24,6 +24,8 @@ import { SkeletonVariant } from '@/enums/skeleton';
 import { addTagToVocabulary, tagQueries } from '@/lib/queries/tags';
 import type { RuleTagDraft } from '@/types/rules';
 import type { TagChip } from '@/types/tags';
+import type { TFunction } from '@/lib/i18n';
+import { useT } from '@/lib/i18n/provider';
 
 export type RuleTagPopoverProps = {
 	/** How many items the rule would tag. */
@@ -85,18 +87,21 @@ type RuleTagFormProps = Pick<
  * differently: a result cap is something a person can search their way around,
  * an untaggable kind (a Database, a Schema, an analysis) is not.
  */
-const taggableLabel = (count: number): string =>
-	`${count} taggable ${count === 1 ? 'item' : 'items'}`;
+const taggableLabel = (count: number, t: TFunction): string =>
+	count === 1 ? t('{count} taggable item', { count }) : t('{count} taggable items', { count });
 
 const RULE_HINT = [
 	'All search results will be labelled with the selected tags. Future items that match the search will be tagged automatically as well.',
 	'To manage or delete the rule, use the link below or go to Settings → Rules.',
 ];
 
-const ruleHint = (skipped: string | null): string[] =>
-	skipped ? [...RULE_HINT, skipped] : RULE_HINT;
+const ruleHint = (t: TFunction, skipped: string | null): string[] => {
+	const base = RULE_HINT.map((hint) => t(hint));
+	return skipped ? [...base, skipped] : base;
+};
 
 const skippedHint = (
+	t: TFunction,
 	count: number,
 	matched: number | undefined,
 	listed: number | undefined,
@@ -108,12 +113,23 @@ const skippedHint = (
 	const parts: string[] = [];
 	if (untaggable > 0) {
 		parts.push(
-			`${untaggable} of the ${total} results can't carry tags (Databases, Schemas and analyses can't), so the rule skips ${untaggable === 1 ? 'it' : 'them'}.`,
+			untaggable === 1
+				? t(
+						"{untaggable} of the {total} results can't carry tags (Databases, Schemas and analyses can't), so the rule skips it.",
+						{ untaggable, total },
+					)
+				: t(
+						"{untaggable} of the {total} results can't carry tags (Databases, Schemas and analyses can't), so the rule skips them.",
+						{ untaggable, total },
+					),
 		);
 	}
 	if (capped > 0) {
 		parts.push(
-			`The rule only reaches the first ${listed} results; narrow the search to include the other ${capped}.`,
+			t(
+				'The rule only reaches the first {listed} results; narrow the search to include the other {capped}.',
+				{ listed: listed ?? 0, capped },
+			),
 		);
 	}
 	return parts.join(' ');
@@ -135,8 +151,9 @@ const RuleTagForm = ({
 	onNavigate,
 	onDone,
 }: RuleTagFormProps) => {
+	const t = useT();
 	const queryClient = useQueryClient();
-	const skipped = skippedHint(itemsCount, matchedCount, listedCount);
+	const skipped = skippedHint(t, itemsCount, matchedCount, listedCount);
 	const [selected, setSelected] = useState<TagChip[]>([]);
 	const [search, setSearch] = useState('');
 	const [name, setName] = useState('');
@@ -183,7 +200,7 @@ const RuleTagForm = ({
 		setCreating(false);
 
 		if (response.error) {
-			setWriteError(response.message ?? 'Failed to create tag.');
+			setWriteError(response.message ?? t('Failed to create tag.'));
 			return;
 		}
 		const created = response.data;
@@ -226,9 +243,11 @@ const RuleTagForm = ({
 					name={IconName.Lightning}
 					className="h-6 w-6 shrink-0 self-center text-body"
 				/>
-				<h3 className="text-sm font-semibold text-heading">Create a New Rule Based Tag</h3>
-				<span className="text-xs text-secondary">{taggableLabel(itemsCount)}</span>
-				<InfoHint hint={ruleHint(skipped)} />
+				<h3 className="text-sm font-semibold text-heading">
+					{t('Create a New Rule Based Tag')}
+				</h3>
+				<span className="text-xs text-secondary">{taggableLabel(itemsCount, t)}</span>
+				<InfoHint hint={ruleHint(t, skipped)} />
 			</div>
 
 			<div className="space-y-4 bg-surface-system p-4">
@@ -239,16 +258,20 @@ const RuleTagForm = ({
 							className="h-6 w-6 shrink-0 text-secondary"
 						/>
 						<label htmlFor="rule-name" className="text-sm font-semibold text-heading">
-							Rule Name
+							{t('Rule Name')}
 						</label>
-						<InfoHint hint="Every item this search matches is labelled with these tags, and so is every item that matches it later." />
+						<InfoHint
+							hint={t(
+								'Every item this search matches is labelled with these tags, and so is every item that matches it later.',
+							)}
+						/>
 					</div>
 					<TextInput
 						id="rule-name"
 						type="text"
 						value={name}
 						onChange={(event) => setName(event.target.value)}
-						placeholder="Name This Rule and Save It!"
+						placeholder={t('Name This Rule and Save It!')}
 						autoFocus
 					/>
 				</div>
@@ -256,7 +279,7 @@ const RuleTagForm = ({
 				<div>
 					<p className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-heading">
 						<Icon name={IconName.Tag} className="h-6 w-6 shrink-0 text-secondary" />
-						Add Tag/s…
+						{t('Add Tag/s…')}
 					</p>
 
 					{selected.length > 0 ? (
@@ -281,8 +304,8 @@ const RuleTagForm = ({
 						<InputsSearch
 							value={search}
 							onChange={setSearch}
-							placeholder="Select or Search to Add a Tag…"
-							aria-label="Search tags"
+							placeholder={t('Select or Search to Add a Tag…')}
+							aria-label={t('Search tags')}
 							className="w-full"
 						/>
 						{/* Fixed rather than fitted: the panel hangs off its trigger, so a
@@ -300,7 +323,7 @@ const RuleTagForm = ({
 											className={`h-[26px] ${width}`}
 										/>
 									))}
-									<span className="sr-only">Loading tags</span>
+									<span className="sr-only">{t('Loading tags')}</span>
 								</div>
 							) : matches.length > 0 ? (
 								<ul className="flex flex-wrap gap-2">
@@ -328,15 +351,17 @@ const RuleTagForm = ({
 									className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-action-fill transition-colors hover:bg-action-light-hover disabled:cursor-default disabled:opacity-60 dark:text-action-text dark:hover:bg-action-light-hover"
 								>
 									<Icon name={IconName.Plus} className="h-6 w-6 shrink-0" />
-									{`${trimmedSearch} (Create Tag - Max. ${MAX_TAG_NAME_LENGTH})`}
+									{t('{query} (Create Tag- Max. 25 Characters)', {
+										query: trimmedSearch,
+									})}
 								</button>
 							) : (
 								<p className="px-2 text-xs text-secondary">
 									{options.length === 0
-										? 'No tags exist yet'
+										? t('No tags exist yet')
 										: unselected.length === 0
-											? 'Every tag is already selected'
-											: 'No tag matches this search'}
+											? t('Every tag is already selected')
+											: t('No tag matches this search')}
 								</p>
 							)}
 						</div>
@@ -357,7 +382,7 @@ const RuleTagForm = ({
 					className="inline-flex items-center gap-1.5 text-sm text-link no-underline transition-colors hover:text-link-hover"
 				>
 					<Icon name={IconName.Tag} className="h-6 w-6 shrink-0" />
-					Manage Rule Based Tags
+					{t('Manage Rule Based Tags')}
 				</Link>
 				<Button
 					theme={ButtonTheme.Primary}
@@ -369,7 +394,7 @@ const RuleTagForm = ({
 						void handleApply();
 					}}
 				>
-					{saving ? 'Creating…' : 'Create'}
+					{saving ? t('Creating…') : t('Create')}
 				</Button>
 			</div>
 		</>
@@ -391,14 +416,17 @@ export const RuleTagPopover = ({
 	onNavigate,
 	onOpenChange,
 	disabledReason,
-}: RuleTagPopoverProps) =>
-	disabledReason !== undefined ? (
+}: RuleTagPopoverProps) => {
+	const t = useT();
+	return disabledReason !== undefined ? (
 		<Hint text={disabledReason}>
 			{/* A disabled button swallows pointer events, so the tooltip hangs off this wrapper. */}
 			<span
 				tabIndex={0}
 				role="group"
-				aria-label={`Create a Ruled Tag (unavailable): ${disabledReason}`}
+				aria-label={t('Create a Ruled Tag (unavailable): {reason}', {
+					reason: disabledReason,
+				})}
 				className="inline-flex shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--color-action)]"
 			>
 				<Button
@@ -409,7 +437,7 @@ export const RuleTagPopover = ({
 					iconPosition="left"
 				>
 					<Icon name={IconName.Lightning} className="h-6 w-6" />
-					Create a Ruled Tag
+					{t('Create a Ruled Tag')}
 				</Button>
 			</span>
 		</Hint>
@@ -426,7 +454,7 @@ export const RuleTagPopover = ({
 					iconPosition="left"
 				>
 					<Icon name={IconName.Lightning} className="h-6 w-6" />
-					Create a Ruled Tag
+					{t('Create a Ruled Tag')}
 				</Button>
 			)}
 		>
@@ -442,3 +470,4 @@ export const RuleTagPopover = ({
 			)}
 		</Popover>
 	);
+};

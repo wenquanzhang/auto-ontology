@@ -2,9 +2,12 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+'use client';
+
 import { Icon, IconName } from '@/common/icons';
 import { CertificationStatus } from '@/enums/certification';
 import { Hint } from '@/common/Hint';
+import { useT } from '@/lib/i18n/provider';
 
 export type CertificationBadgeStatus = CertificationStatus | 'error';
 
@@ -104,7 +107,8 @@ export const CertificationBadge = ({
 	focusable = true,
 	className = '',
 }: CertificationBadgeProps) => {
-	const title = CERTIFICATION_LABEL[status];
+	const t = useT();
+	const title = t(CERTIFICATION_LABEL[status]);
 
 	if (iconOnly) {
 		// Named, so only a hover on this icon shows the tooltip: a plain `group` would

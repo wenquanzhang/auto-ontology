@@ -14,6 +14,7 @@ import type { Term } from '@/types/terms';
 import type { TermStatValues } from '@/types/termsListing';
 
 import { TermStats } from './TermStats';
+import { useT } from '@/lib/i18n/provider';
 
 type TermCardProps = {
 	term: Term;
@@ -28,6 +29,7 @@ type TermCardProps = {
  * Attributes stat boxes, the same ones the Data cards use.
  */
 export const TermCard = ({ term, owners, stats, onClick }: TermCardProps) => {
+	const t = useT();
 	return (
 		<li
 			role="button"
@@ -59,7 +61,7 @@ export const TermCard = ({ term, owners, stats, onClick }: TermCardProps) => {
 						{term.description}
 					</p>
 				) : (
-					<p className="text-sm italic text-secondary">No Description Available</p>
+					<p className="text-sm italic text-secondary">{t('No Description Available')}</p>
 				)}
 			</div>
 

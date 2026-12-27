@@ -1678,6 +1678,116 @@
         "x-auto-ontology-proxied": false
       }
     },
+    "/api/configurations/semantic-output-language": {
+      "get": {
+        "tags": ["configurations"],
+        "summary": "Key/value stored in the `configurations` table.",
+        "description": "Key/value stored in the `configurations` table. The ingestion service reads\nthis same key before compiling a semantic layer; an absent row means `en`.\nThe value is the semantic output language (`en` or `zh-CN`), not the UI\nlocale (`zh`).\nReport the instance-wide semantic generation language.",
+        "operationId": "get_api_configurations_semantic_output_language",
+        "responses": {
+          "200": {
+            "description": "The language semantic layers are generated in. `en` when unset. Stored as `en` or `zh-CN`; `zh` and `zh-cn` aliases are read as `zh-CN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "language": {
+                      "type": "string",
+                      "enum": ["en", "zh-CN"],
+                      "description": "Language semantic layers are generated in."
+                    }
+                  },
+                  "required": ["language"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No authenticated caller could be resolved"
+          },
+          "403": {
+            "description": "The caller lacks the required permission"
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          }
+        ],
+        "x-auto-ontology-source": "frontend/app/api/configurations/semantic-output-language/route.ts",
+        "x-auto-ontology-permissions": {
+          "visualization": ["read"]
+        },
+        "x-auto-ontology-proxied": false
+      },
+      "put": {
+        "tags": ["configurations"],
+        "summary": "Set the instance-wide semantic generation language (admin-only).",
+        "description": "Set the instance-wide semantic generation language (admin-only).\n\nRejects anything but the two supported values rather than coercing it: the\nbackend treats an unusable stored value as `en`, so a coerced value would be\nsilently ignored while the page showed it as saved.",
+        "operationId": "put_api_configurations_semantic_output_language",
+        "requestBody": {
+          "required": true,
+          "description": "`language` must be `en` or `zh-CN`.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "type": "string",
+                    "enum": ["en", "zh-CN"],
+                    "description": "Language semantic layers are generated in."
+                  }
+                },
+                "required": ["language"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The stored language. Applies to semantic layers generated or recompiled from now on; existing or imported content is not translated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "language": {
+                      "type": "string",
+                      "enum": ["en", "zh-CN"],
+                      "description": "Language semantic layers are generated in."
+                    }
+                  },
+                  "required": ["language"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body is not JSON, or `language` is not `en` or `zh-CN`."
+          },
+          "401": {
+            "description": "No authenticated caller could be resolved"
+          },
+          "403": {
+            "description": "The caller lacks the required permission"
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          }
+        ],
+        "x-auto-ontology-source": "frontend/app/api/configurations/semantic-output-language/route.ts",
+        "x-auto-ontology-permissions": {
+          "visualization": ["manage"]
+        },
+        "x-auto-ontology-proxied": false
+      }
+    },
     "/api/configurations/sql-query-timeout": {
       "get": {
         "tags": ["configurations"],

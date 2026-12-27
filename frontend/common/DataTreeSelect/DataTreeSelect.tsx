@@ -15,6 +15,7 @@ import { catalogNodeInfo } from '@/components/dataPage/catalog-node-utils';
 import { getTableType } from '@/components/dataPage/get-table-type';
 import { Text } from '@/common/Text';
 import { Hint } from '@/common/Hint';
+import { useT } from '@/lib/i18n/provider';
 
 const treeRowClassName =
 	'flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-heading hover:bg-action-light-hover';
@@ -101,6 +102,7 @@ export const DataTreeSelect = ({
 	framed = true,
 	menu = false,
 }: DataTreeSelectProps) => {
+	const t = useT();
 	const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
 	const [loadingIds, setLoadingIds] = useState<Record<string, boolean>>({});
 	const [appliedExpandKey, setAppliedExpandKey] = useState<number | undefined>(undefined);
@@ -366,10 +368,10 @@ export const DataTreeSelect = ({
 					void onToggle();
 				}}
 				className={`inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded text-body ${menu ? 'group-hover:text-action-text' : ''}`}
-				aria-label={isOpen ? 'Collapse' : 'Expand'}
+				aria-label={isOpen ? t('Collapse') : t('Expand')}
 			>
 				{loadingIds[id] ? (
-					<Spinner aria-label="Loading" />
+					<Spinner aria-label={t('Loading')} />
 				) : hasChildren ? (
 					<Icon
 						name={isOpen ? IconName.ChevronDown : IconName.ChevronRight}
@@ -392,7 +394,7 @@ export const DataTreeSelect = ({
 					groupHover={menu}
 				/>
 			)}
-			<Hint text={catalogNodeInfo[node].title}>
+			<Hint text={t(catalogNodeInfo[node].title)}>
 				<span className="inline-flex shrink-0" aria-hidden>
 					<Icon
 						name={catalogNodeInfo[node].icon}

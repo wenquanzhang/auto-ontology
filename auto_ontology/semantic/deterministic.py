@@ -17,6 +17,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from auto_ontology.dal.datasources import store_column_descriptions
 from auto_ontology.semantic.date_format import is_date_type
 from auto_ontology.semantic.models import ColumnAttributeSpec, ColumnDescriptionResult
+from auto_ontology.semantic.output_language import with_output_language
 from auto_ontology.utils.catalog_reembed import refresh_catalog_embeddings
 from auto_ontology.utils.llm_invoke import (
     get_llm_client,
@@ -123,7 +124,7 @@ def _describe_column_batch(
         lines.append(line)
 
     return describe_columns(
-        _DESCRIPTION_SYSTEM,
+        with_output_language(_DESCRIPTION_SYSTEM, "column_description"),
         "Columns:\n" + "\n".join(lines),
         [c.get("name", "") for c in columns if c.get("name")],
     )

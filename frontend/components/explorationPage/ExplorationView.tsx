@@ -83,6 +83,7 @@ import { ActiveDataCard, buildDataGraph } from './ExplorationData';
 import { ExplorationLoader } from './ExplorationLoader';
 import { ActiveTermCard, buildSemanticGraph } from './ExplorationSemantic';
 import { Hint } from '@/common/Hint';
+import { useT } from '@/lib/i18n/provider';
 
 /** The line under a column while Details is on: its table and data type. */
 const columnDetail = (tableName: string, dataType: string | null | undefined): string =>
@@ -136,6 +137,7 @@ const LegendItem = ({
 	hidden?: boolean;
 	onToggle?: () => void;
 }) => {
+	const t = useT();
 	// AO "System Tags": the type colour at 20% as the fill, the tag text colour for the
 	// icon and count (light and dark values), no border. Set as variables because the
 	// colours are not static class names.
@@ -148,7 +150,7 @@ const LegendItem = ({
 		'--tag-text-dark': NODE_TYPE_TAG_TEXT_COLOR_DARK[kind],
 	} as CSSProperties;
 	return (
-		<Hint text={`${hidden ? 'Show' : 'Hide'} ${label}`}>
+		<Hint text={t(hidden ? 'Show {name}' : 'Hide {name}', { name: label })}>
 			<button
 				type="button"
 				onClick={onToggle}
@@ -273,6 +275,7 @@ let reloadHandled = false;
 let savedExploration: SavedExploration | null = null;
 
 export const ExplorationView = () => {
+	const t = useT();
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const semanticId = searchParams.get('semanticId');
@@ -371,7 +374,7 @@ export const ExplorationView = () => {
 			.then((response) => {
 				if (cancelled) return;
 				if (response.error) {
-					setTermFilterError(response.message ?? 'Failed to filter the terms.');
+					setTermFilterError(response.message ?? t('Failed to filter the terms.'));
 					setSelectedCertifications(appliedTermFilterRef.current.certifications);
 					setSelectedTagIds(appliedTermFilterRef.current.tagIds);
 					return;
@@ -526,7 +529,7 @@ export const ExplorationView = () => {
 			if (cancelled) return;
 
 			if (response.error) {
-				setSemanticError(response.message ?? 'Failed to load terms');
+				setSemanticError(response.message ?? t('Failed to load terms'));
 				setSemanticLoading(false);
 				return;
 			}
@@ -565,7 +568,7 @@ export const ExplorationView = () => {
 				);
 				if (cancelled) return;
 				if (response.error) {
-					throw new Error(response.message ?? 'Failed to load data objects');
+					throw new Error(response.message ?? t('Failed to load data objects'));
 				}
 				const nextGraph = buildDataGraph(response.data ?? { nodes: [], links: [] });
 				if (cancelled) return;
@@ -574,7 +577,9 @@ export const ExplorationView = () => {
 			} catch (loadError) {
 				if (cancelled) return;
 				setDataError(
-					loadError instanceof Error ? loadError.message : 'Failed to load data objects',
+					loadError instanceof Error
+						? loadError.message
+						: t('Failed to load data objects'),
 				);
 			} finally {
 				if (!cancelled) {
@@ -1478,18 +1483,30 @@ export const ExplorationView = () => {
 		<main className={`relative h-full min-h-0 w-full overflow-hidden ${graphBackground}`}>
 			{graphLimitNotice ? (
 				<ExplorationAlertHeader
-					label="Graph limit:"
-					text={`Only the first ${graph.nodes.length} ${graphObjectLabel} are loaded. Filters apply to those results. Select a database to load its full graph.`}
+					label={t('Graph limit:')}
+					text={t(
+						'Only the first {count} {objects} are loaded. Filters apply to those results. Select a database to load its full graph.',
+						{
+							count: graph.nodes.length,
+							objects: t(graphObjectLabel),
+						},
+					)}
 					onDismiss={() => setGraphLimitNoticeDismissed(true)}
 				/>
 			) : (
 				attributeLimitNotice && (
 					<ExplorationAlertHeader
-						label="Limit:"
+						label={t('Limit:')}
 						text={
 							layer === ExplorationLayer.Semantic
-								? `Attributes are shown up to ${TERM_COLUMN_ATTRIBUTE_EXPAND_LIMIT} per term, so a term with more shows only the first ones. Open a term to see them all.`
-								: `Columns are shown up to ${COLUMN_EXPAND_LIMIT} per table, so a table with more shows only the first ones. Open a table to see them all.`
+								? t(
+										'Attributes are shown up to {limit} per term, so a term with more shows only the first ones. Open a term to see them all.',
+										{ limit: TERM_COLUMN_ATTRIBUTE_EXPAND_LIMIT },
+									)
+								: t(
+										'Columns are shown up to {limit} per table, so a table with more shows only the first ones. Open a table to see them all.',
+										{ limit: COLUMN_EXPAND_LIMIT },
+									)
 						}
 						onDismiss={() => setLimitNoticeDismissed(true)}
 					/>
@@ -1517,13 +1534,13 @@ export const ExplorationView = () => {
 							}}
 							placeholder={
 								layer === ExplorationLayer.Semantic
-									? 'Search terms…'
-									: 'Search data objects…'
+									? t('Search terms…')
+									: t('Search data objects…')
 							}
 							aria-label={
 								layer === ExplorationLayer.Semantic
-									? 'Search terms in exploration'
-									: 'Search data objects in exploration'
+									? t('Search terms in exploration')
+									: t('Search data objects in exploration')
 							}
 						/>
 						{filteredNodes.length > 0 && (
@@ -1599,7 +1616,7 @@ export const ExplorationView = () => {
 			{!loading && error != null && (
 				<div className="flex h-full items-center justify-center px-6 text-center">
 					<div className="rounded-xl border border-error-bg bg-surface-default px-8 py-6 text-sm text-error-text shadow-lg dark:border-error-bg">
-						Couldn&apos;t load exploration: {error}
+						{t("Couldn't load exploration: {error}", { error })}
 					</div>
 				</div>
 			)}
@@ -1611,11 +1628,11 @@ export const ExplorationView = () => {
 					title={
 						layer === ExplorationLayer.Semantic
 							? selectedDatabaseId !== null
-								? 'No Terms Match This Filter'
-								: 'No Terms Created Yet'
+								? t('No Terms Match This Filter')
+								: t('No Terms Created Yet')
 							: selectedDatabaseId !== null
-								? 'No Data Objects Match This Filter'
-								: 'No Data Objects Found'
+								? t('No Data Objects Match This Filter')
+								: t('No Data Objects Found')
 					}
 				/>
 			)}
@@ -1646,7 +1663,7 @@ export const ExplorationView = () => {
 					style={{ left: hoveredEdgePosition.x, top: hoveredEdgePosition.y }}
 					className="pointer-events-none absolute z-30 rounded-lg border border-divider bg-surface-default dark:bg-surface-system px-2 py-1 text-xs whitespace-nowrap text-body shadow-menu"
 				>
-					View Connection
+					{t('View Connection')}
 				</div>
 			)}
 
@@ -1714,7 +1731,7 @@ export const ExplorationView = () => {
 
 			{!loading && (
 				<div className="absolute bottom-4 right-4 z-20 flex max-w-[calc(100%-2rem)] flex-wrap items-center justify-end gap-2 rounded-lg border border-divider bg-surface-default px-3 py-2 shadow-menu">
-					<span className="text-sm text-secondary">Viewing:</span>
+					<span className="text-sm text-secondary">{t('Viewing:')}</span>
 					{layer === ExplorationLayer.Semantic ? (
 						<>
 							{legendKinds.map((item) => {
@@ -1724,7 +1741,7 @@ export const ExplorationView = () => {
 										key={item.kind}
 										kind={item.kind}
 										icon={item.icon}
-										label={item.label}
+										label={t(item.label)}
 										count={count}
 										hidden={hiddenKinds.has(item.kind)}
 										onToggle={() => toggleKind(item.kind)}
@@ -1735,9 +1752,9 @@ export const ExplorationView = () => {
 					) : (
 						<>
 							{[
-								{ type: TableType.BASE_TABLE, label: 'Tables' },
-								{ type: TableType.VIEW, label: 'Views' },
-								{ type: TableType.MATERIALIZED_VIEW, label: 'Materialized' },
+								{ type: TableType.BASE_TABLE, label: t('Tables') },
+								{ type: TableType.VIEW, label: t('Views') },
+								{ type: TableType.MATERIALIZED_VIEW, label: t('Materialized') },
 							].map((item) =>
 								(dataLayerTableTypeCounts?.[item.type] ?? 0) > 0 ? (
 									<LegendItem
@@ -1764,7 +1781,7 @@ export const ExplorationView = () => {
 											key={item.kind}
 											kind={item.kind}
 											icon={item.icon}
-											label={item.label}
+											label={t(item.label)}
 											count={count}
 											hidden={hiddenKinds.has(item.kind)}
 											onToggle={() => toggleKind(item.kind)}

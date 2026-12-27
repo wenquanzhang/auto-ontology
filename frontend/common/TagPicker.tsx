@@ -10,6 +10,7 @@ import { InputsSearch } from '@/common/InputsSearch';
 import { Popover } from '@/common/Popover';
 import { Text } from '@/common/Text';
 import type { TagChip } from '@/types/tags';
+import { useT } from '@/lib/i18n/provider';
 
 type TagPickerProps = {
 	/** The tags the object is to end up with, which the menu's header shows. */
@@ -60,6 +61,7 @@ export const TagPicker = ({
 	side = false,
 	disabled = false,
 }: TagPickerProps) => {
+	const t = useT();
 	const [query, setQuery] = useState('');
 	const [error, setError] = useState<string | null>(null);
 	const [creating, setCreating] = useState(false);
@@ -104,7 +106,7 @@ export const TagPicker = ({
 					type="button"
 					disabled={disabled}
 					onClick={toggle}
-					aria-label={triggerKind === 'edit' ? 'Edit tags' : 'Add tags'}
+					aria-label={triggerKind === 'edit' ? t('Edit tags') : t('Add tags')}
 					aria-haspopup="dialog"
 					aria-expanded={open}
 					className="inline-flex h-6 w-6 items-center justify-center rounded text-body transition-colors hover:bg-action-light-hover hover:text-action-text"
@@ -121,7 +123,7 @@ export const TagPicker = ({
 			{() => (
 				<div
 					role="dialog"
-					aria-label="Add tags"
+					aria-label={t('Add tags')}
 					className="flex max-h-[min(560px,calc(100vh-32px))] flex-col"
 				>
 					{/* The picked tags: two rows and the padding above and below them, scrolling inside
@@ -136,7 +138,7 @@ export const TagPicker = ({
 						{selected.length === 0 ? (
 							<span className="flex items-center gap-1">
 								<Icon name={IconName.Tag} className="h-6 w-6 shrink-0" />
-								Add Tag/s...
+								{t('Add Tag/s...')}
 							</span>
 						) : (
 							selected.map((tag) => (
@@ -145,7 +147,7 @@ export const TagPicker = ({
 								<button
 									key={tag.id}
 									type="button"
-									aria-label={`Remove ${tag.name}`}
+									aria-label={t('Remove {name}', { name: tag.name })}
 									onClick={() => onRemove(tag)}
 									className={`${PILL} cursor-pointer gap-0 pr-0 transition-colors hover:bg-action-button hover:text-on-button`}
 								>
@@ -165,7 +167,7 @@ export const TagPicker = ({
 								setQuery(next);
 								setError(null);
 							}}
-							placeholder="Select or Search to Add a Tag..."
+							placeholder={t('Select or Search to Add a Tag...')}
 							onKeyDown={(event) => {
 								// Enter does what the create row below does, when it is offered.
 								// Enter that confirms an IME candidate is not a request to create.
@@ -199,7 +201,9 @@ export const TagPicker = ({
 							>
 								<Icon name={IconName.AddPlus} className="h-6 w-6 shrink-0" />
 								<span className="min-w-0 truncate">
-									{query.trim()} (Create Tag- Max. 25 Characters)
+									{t('{query} (Create Tag- Max. 25 Characters)', {
+										query: query.trim(),
+									})}
 								</span>
 							</button>
 						) : null}
@@ -228,10 +232,10 @@ export const TagPicker = ({
 								/>
 								<p>
 									{options.length === 0
-										? 'No tags were created.'
-										: 'No additional tags were created.'}
+										? t('No tags were created.')
+										: t('No additional tags were created.')}
 									<br />
-									Create a new tag in the field above.
+									{t('Create a new tag in the field above.')}
 								</p>
 							</div>
 						) : null}
@@ -248,7 +252,7 @@ export const TagPicker = ({
 						className="flex items-center gap-1 border-t border-divider px-3 py-2 text-sm text-link transition-colors hover:bg-[var(--color-surface-text-edit)] hover:text-link-hover "
 					>
 						<Icon name={IconName.Tag} className="h-6 w-6 shrink-0" />
-						Manage Tags
+						{t('Manage Tags')}
 						<Icon name={IconName.GoToLink} className="h-6 w-6 shrink-0" />
 					</a>
 				</div>

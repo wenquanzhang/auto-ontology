@@ -11,6 +11,7 @@ import { Text } from '@/common/Text';
 import { Icon, IconName } from '@/common/icons';
 import { Hint } from '@/common/Hint';
 import { useRuledTagIds } from '@/hooks/useRuledTagIds';
+import { useT } from '@/lib/i18n/provider';
 
 // A tag carries a name, so it is capped and clipped rather than allowed to
 // grow: one oversized value would otherwise take over the whole tag list.
@@ -80,6 +81,7 @@ export const Tag = ({
 	onRemove,
 	tagId,
 }: TagProps) => {
+	const t = useT();
 	const ruledIds = useRuledTagIds();
 	const ruled = tagId != null && ruledIds.has(tagId);
 	const accent = !muted && color != null && color !== '';
@@ -104,7 +106,7 @@ export const Tag = ({
 						className="-mr-1 h-5 w-5 shrink-0"
 						aria-hidden
 					/>
-					<span className="sr-only">Has an associated rule</span>
+					<span className="sr-only">{t('Has an associated rule')}</span>
 				</>
 			) : null}
 		</>
@@ -128,11 +130,11 @@ export const Tag = ({
 		<span className={className} style={style}>
 			{content}
 			{onRemove != null && (
-				<Hint text={`Remove ${label}`}>
+				<Hint text={t('Remove {name}', { name: label })}>
 					<button
 						type="button"
 						onClick={onRemove}
-						aria-label={`Remove ${label}`}
+						aria-label={t('Remove {name}', { name: label })}
 						className="-mr-1 ml-1 flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded transition-colors hover:bg-action-light-hover"
 					>
 						<Icon name={IconName.CloseXSmall} className="h-6 w-6" aria-hidden />

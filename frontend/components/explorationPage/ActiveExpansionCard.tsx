@@ -22,6 +22,8 @@ import type {
 	ExpansionEntityKind,
 	ExplorationLinkPathHopDto,
 } from '@/types/exploration';
+import { useT } from '@/lib/i18n/provider';
+import type { TFunction } from '@/lib/i18n';
 
 const TYPE_ICON: Record<ExpansionEntityKind, IconName> = {
 	schema: IconName.Schema,
@@ -114,6 +116,7 @@ const PATH_NODE_ICON_COLOR: Record<string, string> = {
 
 /** One Term/Table/Column/ColumnAttribute stop, connected to the next by its own relationship type. */
 const PathChain = ({ hops }: { hops: ExplorationLinkPathHopDto[] }) => {
+	const t = useT();
 	// Every hop's `target` chains into the next hop's `source` (see
 	// `find_term_link_path`'s ordered chain) — so the full node sequence is
 	// just the first hop's source followed by every hop's target.
@@ -151,45 +154,54 @@ const PathChain = ({ hops }: { hops: ExplorationLinkPathHopDto[] }) => {
  * comment) case where they genuinely share no traceable path.
  */
 const ConnectionDetails = ({ hops }: { hops: ExplorationLinkPathHopDto[] | null | undefined }) => {
+	const t = useT();
 	if (hops == null) {
-		return <p className="text-sm text-secondary">Loading connection…</p>;
+		return <p className="text-sm text-secondary">{t('Loading connection…')}</p>;
 	}
 	if (hops.length === 0) {
 		return (
 			<EmptyState
 				variant={EmptyStateVariant.Inline}
 				icon={IconName.Link}
-				title="No Connection Found"
-				description="These terms no longer share a common table."
+				title={t('No Connection Found')}
+				description={t('These terms no longer share a common table.')}
 			/>
 		);
 	}
 	return (
 		<div className="flex flex-col gap-1.5">
-			<p className="text-sm text-secondary">Details</p>
+			<p className="text-sm text-secondary">{t('Details')}</p>
 			<PathChain hops={hops} />
 		</div>
 	);
 };
 
 /** The muted line under an attribute's description: its Term, type and sample values. */
-const attributeExtra = (node: ExpansionEntity): string | undefined => {
+const attributeExtra = (node: ExpansionEntity, t: TFunction): string | undefined => {
 	const record = node.attributeRecord;
 	if (record == null) return undefined;
-	const parts = [`Term: ${record.term_name}`];
-	if ('datatype' in record && record.datatype != null) parts.push(`Type: ${record.datatype}`);
+	const parts = [t('Term: {term}', { term: record.term_name })];
+	if ('datatype' in record && record.datatype != null) {
+		parts.push(t('Type: {datatype}', { datatype: record.datatype }));
+	}
 	if (
 		'sample_values' in record &&
 		record.sample_values != null &&
 		record.sample_values.length > 0
 	) {
-		parts.push(`Samples: ${record.sample_values.slice(0, 3).join(', ')}`);
+		parts.push(
+			t('Samples: {samples}', { samples: record.sample_values.slice(0, 3).join(', ') }),
+		);
 	}
 	return parts.join(' · ');
 };
 
 /** The bordered boxes of an attribute's info window, as a Term's window has for its counts. */
-const attributeStats = (node: ExpansionEntity, onOpen: (href: string) => void): NodeInfoStat[] => {
+const attributeStats = (
+	node: ExpansionEntity,
+	onOpen: (href: string) => void,
+	t: TFunction,
+): NodeInfoStat[] => {
 	const record = node.attributeRecord;
 	if (record == null) return [];
 	const termHref = `/terms?focus=${encodeURIComponent(node.termId ?? '')}`;
@@ -197,12 +209,12 @@ const attributeStats = (node: ExpansionEntity, onOpen: (href: string) => void): 
 		return [
 			{
 				icon: IconName.Terms,
-				label: 'Term',
+				label: t('Term'),
 				value: record.term_name,
 				onOpen: () => onOpen(`/terms?focus=${encodeURIComponent(record.term_id)}`),
 			},
 			...(record.source != null
-				? [{ icon: IconName.CodeBracket, label: 'Source', value: record.source }]
+				? [{ icon: IconName.CodeBracket, label: t('Source'), value: record.source }]
 				: []),
 		];
 	}
@@ -210,7 +222,7 @@ const attributeStats = (node: ExpansionEntity, onOpen: (href: string) => void): 
 	return [
 		{
 			icon: IconName.Column,
-			label: 'Source Column',
+			label: t('Source Column'),
 			value:
 				column != null
 					? `${column.table_name}.${column.column_name}`
@@ -227,12 +239,12 @@ const attributeStats = (node: ExpansionEntity, onOpen: (href: string) => void): 
 		},
 		{
 			icon: IconName.Connection,
-			label: 'Referenced By',
+			label: t('Referenced By'),
 			value: record.referenced_columns.length,
 		},
 		{
 			icon: IconName.Terms,
-			label: 'Term',
+			label: t('Term'),
 			value: record.term_name,
 			onOpen: () => onOpen(termHref),
 		},
@@ -285,16 +297,22 @@ type ActiveExpansionCardProps = {
  * instead of a single row for the raw composite `id`, and skips the "View"
  * button entirely since it doesn't name a single entity to view.
  */
-export const ActiveExpansionCard = ({ node, onClose, onView, onOpen }: ActiveExpansionCardProps) =>
-	node.kind === 'columnAttribute' || node.kind === 'sqlAttribute' ? (
+export const ActiveExpansionCard = ({
+	node,
+	onClose,
+	onView,
+	onOpen,
+}: ActiveExpansionCardProps) => {
+	const t = useT();
+	return node.kind === 'columnAttribute' || node.kind === 'sqlAttribute' ? (
 		// Attributes are presented like Terms: the bottom info window.
 		<NodeInfoCard
-			heading={TYPE_LABEL[node.kind]}
+			heading={t(TYPE_LABEL[node.kind])}
 			icon={TYPE_ICON[node.kind]}
 			name={node.name}
 			description={node.description ?? null}
-			extra={attributeExtra(node)}
-			stats={attributeStats(node, onOpen)}
+			extra={attributeExtra(node, t)}
+			stats={attributeStats(node, onOpen, t)}
 			tags={attributeTags(node, onOpen)}
 			indicators={
 				node.attributeRecord != null && (
@@ -317,9 +335,11 @@ export const ActiveExpansionCard = ({ node, onClose, onView, onOpen }: ActiveExp
 					iconPosition="right"
 					onClick={onView}
 				>
-					{node.viewHref.startsWith('/terms')
-						? 'View Attribute'
-						: TYPE_VIEW_LABEL[node.kind]}
+					{t(
+						node.viewHref.startsWith('/terms')
+							? 'View Attribute'
+							: TYPE_VIEW_LABEL[node.kind],
+					)}
 					<Icon name={IconName.GoToLink} className="h-6 w-6" aria-hidden />
 				</Button>
 			}
@@ -328,7 +348,9 @@ export const ActiveExpansionCard = ({ node, onClose, onView, onOpen }: ActiveExp
 		<section className="absolute right-4 top-20 bottom-28 z-20 flex w-[380px] flex-col overflow-hidden rounded-lg border border-divider bg-surface-default dark:bg-surface-system shadow-xl">
 			<header className="flex shrink-0 items-center justify-between border-b border-divider px-4 py-2.5">
 				<p className="text-sm font-semibold text-body">
-					Showing info on this {TYPE_LABEL[node.kind]}
+					{t('Showing info on this {heading}', {
+						heading: t(TYPE_LABEL[node.kind]),
+					})}
 				</p>
 				<Button
 					theme={ButtonTheme.IconNeutral}
@@ -336,7 +358,9 @@ export const ActiveExpansionCard = ({ node, onClose, onView, onOpen }: ActiveExp
 					iconOnly
 					type="button"
 					onClick={onClose}
-					aria-label={`Close ${TYPE_LABEL[node.kind].toLowerCase()} details`}
+					aria-label={t('Close {kind} details', {
+						kind: t(TYPE_LABEL[node.kind]).toLowerCase(),
+					})}
 				>
 					<Icon name={IconName.Close} className="h-6 w-6" />
 				</Button>
@@ -349,7 +373,7 @@ export const ActiveExpansionCard = ({ node, onClose, onView, onOpen }: ActiveExp
 					/>
 					<div className="min-w-0 flex-1 space-y-1">
 						<Text as="h2" text={node.name} variant={TextVariant.Heading} />
-						<p className="text-sm text-secondary">{TYPE_LABEL[node.kind]}</p>
+						<p className="text-sm text-secondary">{t(TYPE_LABEL[node.kind])}</p>
 					</div>
 				</div>
 				{node.kind !== 'connection' && (
@@ -360,14 +384,14 @@ export const ActiveExpansionCard = ({ node, onClose, onView, onOpen }: ActiveExp
 							type="button"
 							onClick={onView}
 						>
-							{TYPE_VIEW_LABEL[node.kind]}
+							{t(TYPE_VIEW_LABEL[node.kind])}
 						</Button>
 					</div>
 				)}
 				<div className="flex flex-col gap-2">
-					<PropertyRow label="Name" value={node.name} />
+					<PropertyRow label={t('Name')} value={node.name} />
 					{node.kind === 'column' && node.dataType != null && (
-						<PropertyRow label="Data Type" value={node.dataType} monospace />
+						<PropertyRow label={t('Data Type')} value={node.dataType} monospace />
 					)}
 					{node.kind === 'sql' ? (
 						<SqlBlock sql={node.sqlText ?? ''} />
@@ -375,11 +399,11 @@ export const ActiveExpansionCard = ({ node, onClose, onView, onOpen }: ActiveExp
 						<ConnectionDetails hops={node.connectionHops} />
 					) : (
 						<PropertyRow
-							label="Description"
+							label={t('Description')}
 							value={
 								node.description ??
 								(node.kind === 'column'
-									? 'No description on record for this column.'
+									? t('No description on record for this column.')
 									: '')
 							}
 						/>
@@ -387,20 +411,21 @@ export const ActiveExpansionCard = ({ node, onClose, onView, onOpen }: ActiveExp
 					{node.kind === 'connection' ? (
 						<>
 							<PropertyRow
-								label={node.connectionSource?.name ?? 'Term 1'}
+								label={node.connectionSource?.name ?? t('Term 1')}
 								value={node.connectionSource?.id ?? node.id}
 								monospace
 							/>
 							<PropertyRow
-								label={node.connectionTarget?.name ?? 'Term 2'}
+								label={node.connectionTarget?.name ?? t('Term 2')}
 								value={node.connectionTarget?.id ?? node.id}
 								monospace
 							/>
 						</>
 					) : (
-						<PropertyRow label="ID" value={displayId(node)} monospace />
+						<PropertyRow label={t('ID')} value={displayId(node)} monospace />
 					)}
 				</div>
 			</div>
 		</section>
 	);
+};

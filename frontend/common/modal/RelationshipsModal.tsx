@@ -22,6 +22,7 @@ import { SkeletonTable } from '@/common/Skeleton';
 import { Table, TablePager } from '@/common/Table';
 import { usePagination } from '@/hooks/usePagination';
 import { Modal } from './Modal';
+import { useT } from '@/lib/i18n/provider';
 
 type RelationshipsModalProps = {
 	node: ExplorationNode | null;
@@ -54,6 +55,7 @@ export const RelationshipsModal = ({
 	onFocus,
 	focusableNodeIds,
 }: RelationshipsModalProps) => {
+	const t = useT();
 	const nodeId = node?.id ?? null;
 	const [rows, setRows] = useState<ExplorationNode[]>([]);
 	const [total, setTotal] = useState(0);
@@ -77,7 +79,7 @@ export const RelationshipsModal = ({
 			});
 			if (cancelled) return;
 			if (response.error) {
-				setError(response.message ?? 'Failed to load related entities');
+				setError(response.message ?? t('Failed to load related entities'));
 			} else {
 				setRows(response.data ?? []);
 				setTotal(response.total ?? 0);
@@ -99,8 +101,8 @@ export const RelationshipsModal = ({
 			cell: (row) => {
 				const typeLabel =
 					row.layer === ExplorationLayer.Semantic
-						? 'Term'
-						: catalogNodeInfo[row.nodeType].title;
+						? t('Term')
+						: t(catalogNodeInfo[row.nodeType].title);
 				return (
 					<Hint text={typeLabel}>
 						<span className="inline-flex" aria-label={typeLabel}>
@@ -130,17 +132,21 @@ export const RelationshipsModal = ({
 					<div className="flex items-center justify-between gap-2">
 						<Text text={row.name} fill />
 						{href == null ? (
-							<Hint text={`${row.name} has no catalog location to open`}>
+							<Hint
+								text={t('{name} has no catalog location to open', {
+									name: row.name,
+								})}
+							>
 								<span className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-disabled">
 									<Icon name={IconName.ExternalLink} className="h-6 w-6" />
 								</span>
 							</Hint>
 						) : (
-							<Hint text={`Go to ${row.name}`}>
+							<Hint text={t('Go to {name}', { name: row.name })}>
 								<NextLink
 									href={href}
 									className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-secondary transition-colors hover:bg-action-light-hover hover:text-action-fill dark:hover:bg-action-selected dark:hover:text-action-fill-hover"
-									aria-label={`Open ${row.name}`}
+									aria-label={t('Open {name}', { name: row.name })}
 								>
 									<Icon name={IconName.ExternalLink} className="h-6 w-6" />
 								</NextLink>
@@ -173,8 +179,10 @@ export const RelationshipsModal = ({
 					<Hint
 						text={
 							focusable
-								? `Focus ${row.name} on the graph`
-								: `${row.name} is not shown on the current graph`
+								? t('Focus {name} on the graph', { name: row.name })
+								: t('{name} is not shown on the current graph', {
+										name: row.name,
+									})
 						}
 					>
 						{/* A disabled button gets no pointer events, so the span carries the hint. */}
@@ -186,7 +194,7 @@ export const RelationshipsModal = ({
 								type="button"
 								onClick={() => onFocus(row.id)}
 								disabled={!focusable}
-								aria-label={`Focus ${row.name} on the graph`}
+								aria-label={t('Focus {name} on the graph', { name: row.name })}
 							>
 								<Icon name={IconName.Focus} className="h-6 w-6" />
 							</Button>
@@ -198,7 +206,8 @@ export const RelationshipsModal = ({
 	];
 
 	// Named for what the layer relates: terms, or tables and views.
-	const related = node?.layer === ExplorationLayer.Semantic ? 'Related Terms' : 'Related Tables';
+	const related =
+		node?.layer === ExplorationLayer.Semantic ? t('Related Terms') : t('Related Tables');
 	return (
 		<Modal
 			docked
@@ -219,14 +228,17 @@ export const RelationshipsModal = ({
 					iconOnly
 					type="button"
 					onClick={onClose}
-					aria-label={`Close ${related.toLowerCase()}`}
+					aria-label={t('Close {name}', { name: related.toLowerCase() })}
 				>
 					<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
 				</Button>
 			</header>
 			<div className="max-h-[45dvh] overflow-y-auto bg-surface-system p-4">
 				{loading ? (
-					<div role="status" aria-label={`Loading ${related.toLowerCase()}`}>
+					<div
+						role="status"
+						aria-label={t('Loading {name}', { name: related.toLowerCase() })}
+					>
 						<SkeletonTable columns={columns.length} rows={pageRowCount} />
 					</div>
 				) : error != null ? (
@@ -236,7 +248,7 @@ export const RelationshipsModal = ({
 						columns={columns}
 						rows={rows}
 						rowKey={(row) => row.id}
-						emptyMessage={`No ${related}`}
+						emptyMessage={t('No {name}', { name: related })}
 					/>
 				)}
 			</div>

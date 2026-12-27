@@ -17,6 +17,7 @@ import {
 import { Icon, IconName } from '@/common/icons';
 import { Text } from '@/common/Text';
 import { isImeComposing } from '@/lib/imeComposition';
+import { useT } from '@/lib/i18n/provider';
 
 export type TagInputHandle = {
 	/** Forces any pending text in the input to be committed as a tag. */
@@ -68,7 +69,7 @@ export const TagInput = forwardRef<TagInputHandle, TagInputProps>(function TagIn
 	{
 		value,
 		onChange,
-		placeholder = 'Type and press Enter',
+		placeholder,
 		commitKeys = DEFAULT_COMMIT_KEYS,
 		splitPattern = DEFAULT_SPLIT,
 		id,
@@ -81,6 +82,8 @@ export const TagInput = forwardRef<TagInputHandle, TagInputProps>(function TagIn
 	},
 	ref,
 ) {
+	const t = useT();
+	const resolvedPlaceholder = placeholder ?? t('Type and press Enter');
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [draft, setDraft] = useState('');
 
@@ -198,7 +201,7 @@ export const TagInput = forwardRef<TagInputHandle, TagInputProps>(function TagIn
 						<button
 							type="button"
 							disabled={disabled}
-							aria-label={`Remove ${tag}`}
+							aria-label={t('Remove {name}', { name: tag })}
 							onClick={(ev) => {
 								ev.stopPropagation();
 								removeAt(idx);
@@ -223,7 +226,7 @@ export const TagInput = forwardRef<TagInputHandle, TagInputProps>(function TagIn
 									ev.stopPropagation();
 									removeAt(idx);
 								}}
-								aria-label={`Remove ${tag}`}
+								aria-label={t('Remove {name}', { name: tag })}
 								className="-mr-1 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full text-action-fill-hover transition-colors hover:bg-action/25 dark:hover:bg-action/30"
 							>
 								<Icon name={IconName.CloseXSmall} className="h-6 w-6" aria-hidden />
@@ -243,8 +246,8 @@ export const TagInput = forwardRef<TagInputHandle, TagInputProps>(function TagIn
 				onKeyDown={handleKeyDown}
 				onPaste={handlePaste}
 				onBlur={handleBlur}
-				placeholder={value.length === 0 ? placeholder : ''}
-				aria-label={ariaLabel ?? 'Add tag'}
+				placeholder={value.length === 0 ? resolvedPlaceholder : ''}
+				aria-label={ariaLabel ?? t('Add tag')}
 				className="min-w-[6rem] flex-1 border-0 bg-transparent px-1 py-0.5 text-sm text-heading outline-none placeholder:text-secondary disabled:cursor-not-allowed"
 			/>
 		</div>

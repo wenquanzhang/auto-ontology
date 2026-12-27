@@ -16,6 +16,7 @@ import { downloadCsvText, tableToCsv } from '@/components/ResultChart';
 import { DynamicTable } from './DynamicTable';
 import { FormattedContent } from './FormattedContent';
 import { Icon, IconName } from '@/common/icons';
+import { useT } from '@/lib/i18n/provider';
 
 type SingleCellResult = { column: string; value: string };
 
@@ -41,46 +42,49 @@ const QueryResultsSection = ({
 	singleCell,
 	timestamp,
 	className,
-}: QueryResultsSectionProps) => (
-	<div className={className}>
-		<div className="mb-1 flex items-center justify-between">
-			<span className="text-xs font-semibold text-secondary">Query results</span>
-			{parsedTable && (
-				<Hint text="Download the Query Results as CSV">
-					<Button
-						theme={ButtonTheme.Secondary}
-						size={Size.SMALL}
-						iconPosition="left"
-						onClick={() => exportTable(parsedTable, timestamp)}
-					>
-						<Icon name={IconName.Download} className="h-6 w-6" />
-						CSV
-					</Button>
-				</Hint>
+}: QueryResultsSectionProps) => {
+	const t = useT();
+	return (
+		<div className={className}>
+			<div className="mb-1 flex items-center justify-between">
+				<span className="text-xs font-semibold text-secondary">{t('Query results')}</span>
+				{parsedTable && (
+					<Hint text={t('Download the Query Results as CSV')}>
+						<Button
+							theme={ButtonTheme.Secondary}
+							size={Size.SMALL}
+							iconPosition="left"
+							onClick={() => exportTable(parsedTable, timestamp)}
+						>
+							<Icon name={IconName.Download} className="h-6 w-6" />
+							{t('CSV')}
+						</Button>
+					</Hint>
+				)}
+			</div>
+			{!sqlResponse && <p className="text-xs italic text-secondary">{t('null')}</p>}
+			{sqlResponse && singleCell && (
+				<div className="rounded-lg border border-divider bg-surface-default px-3 py-2">
+					<span className="text-xs text-secondary">{singleCell.column}: </span>
+					<span className="text-sm font-semibold text-heading">{singleCell.value}</span>
+				</div>
+			)}
+			{sqlResponse && parsedTable && !singleCell && <DynamicTable table={parsedTable} />}
+			{sqlResponse && !parsedTable && (
+				<div className="group relative overflow-hidden rounded-lg bg-surface-code">
+					<div className="flex items-center justify-between border-b border-divider px-3 py-1.5">
+						{/* Dark in both themes, so the light-theme text tokens do not apply here. */}
+						<span className="text-xs font-semibold text-disabled">{t('Raw')}</span>
+						<CopyButton className="text-disabled!" text={sqlResponse} />
+					</div>
+					<pre className="overflow-x-auto p-3 text-xs text-light">
+						<code>{sqlResponse}</code>
+					</pre>
+				</div>
 			)}
 		</div>
-		{!sqlResponse && <p className="text-xs italic text-secondary">null</p>}
-		{sqlResponse && singleCell && (
-			<div className="rounded-lg border border-divider bg-surface-default px-3 py-2">
-				<span className="text-xs text-secondary">{singleCell.column}: </span>
-				<span className="text-sm font-semibold text-heading">{singleCell.value}</span>
-			</div>
-		)}
-		{sqlResponse && parsedTable && !singleCell && <DynamicTable table={parsedTable} />}
-		{sqlResponse && !parsedTable && (
-			<div className="group relative overflow-hidden rounded-lg bg-surface-code">
-				<div className="flex items-center justify-between border-b border-divider px-3 py-1.5">
-					{/* Dark in both themes, so the light-theme text tokens do not apply here. */}
-					<span className="text-xs font-semibold text-disabled">Raw</span>
-					<CopyButton className="text-disabled!" text={sqlResponse} />
-				</div>
-				<pre className="overflow-x-auto p-3 text-xs text-light">
-					<code>{sqlResponse}</code>
-				</pre>
-			</div>
-		)}
-	</div>
-);
+	);
+};
 
 type MessageBubbleProps = {
 	message: ChatMessage;
@@ -91,6 +95,7 @@ const hasEmbeddedChart = (content: string): boolean =>
 	/(^|\n)```(?:chart|chart-carousel)\b/.test(content);
 
 export const MessageBubble = ({ message }: MessageBubbleProps) => {
+	const t = useT();
 	const isUser = message.role === 'user';
 	const parsedTable = useMemo(() => parseSqlResponse(message.sqlResponse), [message.sqlResponse]);
 

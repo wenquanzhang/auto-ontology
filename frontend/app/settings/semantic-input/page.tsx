@@ -24,6 +24,8 @@ import { PopoverMenu } from '@/common/PopoverMenu';
 import { acronymsApi, promptsApi, type Acronym, type Prompt } from '@/api/settings';
 import { promptsAfterFailedCreate } from '@/lib/customPrompts';
 import { SkeletonVariant } from '@/enums/skeleton';
+import { useT } from '@/lib/i18n/provider';
+import type { TFunction } from '@/lib/i18n';
 
 type CustomPromptsSectionProps = {
 	title: string;
@@ -39,23 +41,24 @@ type CustomPromptsSectionProps = {
 const acronymColumns = (
 	onEdit: (a: Acronym) => void,
 	onDelete: (a: Acronym) => void,
+	t: TFunction,
 ): TableColumn<Acronym>[] => [
 	{
 		key: 'name',
-		header: 'Name',
+		header: t('Name'),
 		width: 'w-56',
 		className: 'font-semibold',
 		cell: (acronym) => acronym.name,
 	},
 	{
 		key: 'description',
-		header: 'Description',
+		header: t('Description'),
 		className: 'wrap-anywhere',
 		cell: (acronym) => acronym.description,
 	},
 	{
 		key: 'actions',
-		header: <span className="sr-only">Actions</span>,
+		header: <span className="sr-only">{t('Actions')}</span>,
 		width: 'w-px',
 		nowrap: true,
 		// Hugs its button: tighter side padding than the other columns.
@@ -66,12 +69,12 @@ const acronymColumns = (
 				<PopoverMenu
 					items={[
 						{
-							label: 'Edit',
+							label: t('Edit'),
 							icon: <Icon name={IconName.Pencil} className="h-6 w-6" />,
 							onClick: () => onEdit(acronym),
 						},
 						{
-							label: 'Delete',
+							label: t('Delete'),
 							icon: <Icon name={IconName.Trash} className="h-6 w-6" />,
 							onClick: () => onDelete(acronym),
 							danger: true,
@@ -95,6 +98,7 @@ const acronymColumns = (
 ];
 
 const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
+	const t = useT();
 	const [acronyms, setAcronyms] = useState<Acronym[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [modalOpen, setModalOpen] = useState(false);
@@ -215,8 +219,8 @@ const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
 
 	return (
 		<SettingsSection
-			title="Glossary Definition"
-			hint="Define definitions for your account, department, or database context"
+			title={t('Glossary Definition')}
+			hint={t('Define definitions for your account, department, or database context')}
 			action={
 				<Button
 					theme={ButtonTheme.Primary}
@@ -226,17 +230,17 @@ const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
 					iconPosition="left"
 				>
 					<Icon name={IconName.ChatBubble} className="h-6 w-6" />
-					Add
+					{t('Add')}
 				</Button>
 			}
 		>
 			{loading ? (
-				<div role="status" aria-label="Loading glossary definitions">
+				<div role="status" aria-label={t('Loading glossary definitions')}>
 					<SkeletonTable columns={3} rows={5} />
 				</div>
 			) : hasAcronyms ? (
 				<Table
-					columns={acronymColumns(openEditModal, setConfirmDelete)}
+					columns={acronymColumns(openEditModal, setConfirmDelete, t)}
 					rows={acronyms}
 					rowKey={(a) => a.id}
 					layout="auto"
@@ -244,7 +248,7 @@ const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
 			) : (
 				<EmptyState
 					variant={EmptyStateVariant.Inline}
-					title="No Glossary Definitions Created Yet"
+					title={t('No Glossary Definitions Created Yet')}
 					icon={IconName.ChatBubble}
 					className={TABLE_CARD_CONTAINER_CLASSNAME}
 				/>
@@ -254,33 +258,35 @@ const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
 				open={modalOpen}
 				onClose={handleClose}
 				icon={IconName.ChatBubble}
-				title={isEditing ? 'Edit Glossary Definition' : 'Add Glossary Definition'}
-				submitLabel={isEditing ? 'Save' : 'Add'}
+				title={isEditing ? t('Edit Glossary Definition') : t('Add Glossary Definition')}
+				submitLabel={isEditing ? t('Save') : t('Add')}
 				onSubmit={handleSubmit}
 				canSubmit={Boolean(canSubmit)}
-				error={nameExists ? 'An acronym with this name already exists' : null}
+				error={nameExists ? t('An acronym with this name already exists') : null}
 			>
 				<div>
-					<label className="mb-1 block text-sm font-semibold text-body">Name</label>
+					<label className="mb-1 block text-sm font-semibold text-body">
+						{t('Name')}
+					</label>
 					<TextInput
 						type="text"
 						value={name}
 						onChange={(e) => setName(e.target.value)}
-						placeholder="Name"
+						placeholder={t('Name')}
 						error={nameExists}
 					/>
 					{checkingName && name.trim() && (
-						<p className="mt-1 text-xs text-secondary">Checking name…</p>
+						<p className="mt-1 text-xs text-secondary">{t('Checking name…')}</p>
 					)}
 				</div>
 				<div>
 					<label className="mb-1 block text-sm font-semibold text-body">
-						Description
+						{t('Description')}
 					</label>
 					<Textarea
 						value={description}
 						onChange={(e) => setDescription(e.target.value)}
-						placeholder="Add Short Description"
+						placeholder={t('Add Short Description')}
 						rows={4}
 					/>
 				</div>
@@ -288,8 +294,10 @@ const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
 
 			<ConfirmModal
 				open={confirmDelete !== null}
-				title="Delete Acronym"
-				message="Are you sure you want to delete this acronym? This action cannot be undone."
+				title={t('Delete Acronym')}
+				message={t(
+					'Are you sure you want to delete this acronym? This action cannot be undone.',
+				)}
 				onConfirm={handleDelete}
 				onCancel={() => setConfirmDelete(null)}
 			/>
@@ -306,6 +314,7 @@ const CustomPromptsSection = ({
 	onUpdate,
 	onDelete,
 }: CustomPromptsSectionProps) => {
+	const t = useT();
 	const hasPrompts = prompts.length > 0;
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState('');
@@ -336,7 +345,7 @@ const CustomPromptsSection = ({
 			}
 			// Stays open on a failed write, with the draft, so nothing typed is lost.
 			if (ok) setEditing(false);
-			else setSaveError('The prompt could not be saved. Try again.');
+			else setSaveError(t('The prompt could not be saved. Try again.'));
 		} finally {
 			setSaving(false);
 		}
@@ -362,7 +371,7 @@ const CustomPromptsSection = ({
 						iconPosition="left"
 					>
 						<Icon name={IconName.Pencil} className="h-6 w-6" />
-						{hasPrompts ? 'Edit' : 'Add'}
+						{hasPrompts ? t('Edit') : t('Add')}
 					</Button>
 				}
 			>
@@ -370,7 +379,7 @@ const CustomPromptsSection = ({
 					<div className="space-y-3">
 						<div className="rounded-lg border border-[var(--color-menu-divider)] bg-surface-default p-4">
 							<span className="mb-1 block text-sm font-semibold text-body">
-								Prompt
+								{t('Prompt')}
 							</span>
 							<p className="whitespace-pre-wrap wrap-anywhere text-sm text-body">
 								{prompts[0].content}
@@ -381,7 +390,7 @@ const CustomPromptsSection = ({
 					<div
 						className={`space-y-3 p-4 ${TABLE_CARD_CONTAINER_CLASSNAME}`}
 						role="status"
-						aria-label="Loading custom prompts"
+						aria-label={t('Loading custom prompts')}
 					>
 						<SkeletonBlock className="h-3 w-20" />
 						<SkeletonBlock
@@ -393,7 +402,7 @@ const CustomPromptsSection = ({
 					<EmptyState
 						variant={EmptyStateVariant.Inline}
 						icon={IconName.ChatBubble}
-						title="No Prompt"
+						title={t('No Prompt')}
 						className={TABLE_CARD_CONTAINER_CLASSNAME}
 					/>
 				)}
@@ -403,19 +412,21 @@ const CustomPromptsSection = ({
 				open={editing}
 				onClose={handleCancel}
 				icon={IconName.Pencil}
-				title={hasPrompts ? 'Edit Custom Prompt' : 'Add Custom Prompt'}
-				submitLabel={hasPrompts ? 'Save' : 'Add'}
+				title={hasPrompts ? t('Edit Custom Prompt') : t('Add Custom Prompt')}
+				submitLabel={hasPrompts ? t('Save') : t('Add')}
 				submitting={saving}
 				error={saveError ?? undefined}
 				onSubmit={handleSave}
 				canSubmit={!saving && (hasPrompts || draft.trim() !== '')}
 			>
 				<div>
-					<label className="mb-1 block text-sm font-semibold text-body">Prompt</label>
+					<label className="mb-1 block text-sm font-semibold text-body">
+						{t('Prompt')}
+					</label>
 					<Textarea
 						value={draft}
 						onChange={(e) => setDraft(e.target.value)}
-						placeholder="Enter Your Custom Prompt Prefix…"
+						placeholder={t('Enter Your Custom Prompt Prefix…')}
 						rows={5}
 						readOnly={saving}
 						autoFocus
@@ -427,6 +438,7 @@ const CustomPromptsSection = ({
 };
 
 export default function SemanticInputSettingsPage() {
+	const t = useT();
 	const [prompts, setPrompts] = useState<Prompt[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -445,7 +457,7 @@ export default function SemanticInputSettingsPage() {
 				if (!cancelled) setPrompts(data);
 			})
 			.catch(() => {
-				if (!cancelled) setError('Failed to load custom prompts.');
+				if (!cancelled) setError(t('Failed to load custom prompts.'));
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -473,7 +485,7 @@ export default function SemanticInputSettingsPage() {
 			} catch {
 				// Keep the failure below.
 			}
-			setError('Failed to create custom prompt.');
+			setError(t('Failed to create custom prompt.'));
 			return false;
 		}
 	};
@@ -485,7 +497,7 @@ export default function SemanticInputSettingsPage() {
 			setPrompts((prev) => prev.map((p) => (p.id === id ? updated : p)));
 			return true;
 		} catch {
-			setError('Failed to save custom prompt.');
+			setError(t('Failed to save custom prompt.'));
 			return false;
 		}
 	};
@@ -498,7 +510,7 @@ export default function SemanticInputSettingsPage() {
 			setPrompts((prev) => prev.filter((p) => p.id !== id));
 			return true;
 		} catch {
-			setError('Failed to delete custom prompt.');
+			setError(t('Failed to delete custom prompt.'));
 			return false;
 		}
 	};
@@ -517,7 +529,7 @@ export default function SemanticInputSettingsPage() {
 				    them. The sections stay mounted, hidden, because they do the loading. */}
 				{!ready && (
 					<div className="flex flex-1 items-center justify-center">
-						<ProductSpinner aria-label="Loading semantic input" />
+						<ProductSpinner aria-label={t('Loading semantic input')} />
 					</div>
 				)}
 				{ready ? (
@@ -528,15 +540,17 @@ export default function SemanticInputSettingsPage() {
 								className="h-6 w-6 shrink-0 text-body"
 							/>
 							<Text as="h1" variant={TextVariant.PageTitle}>
-								Semantic Input
+								{t('Semantic Input')}
 							</Text>
 						</div>
 					</StickyPageHeader>
 				) : null}
 				<div className={`mx-auto w-full max-w-[900px] space-y-5 ${ready ? '' : 'hidden'}`}>
 					<CustomPromptsSection
-						title="Custom Prompts"
-						subtitle="Default prompt prefixes automatically applied to all user prompts in this account"
+						title={t('Custom Prompts')}
+						subtitle={t(
+							'Default prompt prefixes automatically applied to all user prompts in this account',
+						)}
 						prompts={prompts}
 						loading={loading}
 						onCreate={handleCreate}

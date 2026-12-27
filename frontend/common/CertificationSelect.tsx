@@ -10,6 +10,7 @@ import { Popover } from '@/common/Popover';
 import { CertificationStatus } from '@/enums/certification';
 import { Icon, IconName } from '@/common/icons';
 import { fieldStatus } from '@/lib/certification';
+import { useT } from '@/lib/i18n/provider';
 
 export type CertificationSelectProps = {
 	/** Current value of the single boolean flag this control edits. */
@@ -32,6 +33,7 @@ export const CertificationSelect = ({
 	disabled = false,
 	showLabel = false,
 }: CertificationSelectProps) => {
+	const t = useT();
 	const [saving, setSaving] = useState(false);
 	const status = fieldStatus(certified);
 
@@ -75,8 +77,10 @@ export const CertificationSelect = ({
 					// status it is about to change as well as the action.
 					aria-label={
 						saving
-							? 'Saving Certification…'
-							: `Set Certification (${CERTIFICATION_LABEL[status]})`
+							? t('Saving Certification…')
+							: t('Set Certification ({status})', {
+									status: t(CERTIFICATION_LABEL[status]),
+								})
 					}
 					className={`group inline-flex items-center gap-1 rounded-lg transition-colors ${saving ? '' : 'hover:bg-action-light-hover'} ${saving ? 'cursor-default opacity-70' : 'cursor-pointer'}`}
 				>
@@ -105,7 +109,7 @@ export const CertificationSelect = ({
 						>
 							<span className="flex items-center gap-1">
 								<CertificationBadge status={choice.status} iconOnly decorative />
-								{CERTIFICATION_LABEL[choice.status]}
+								{t(CERTIFICATION_LABEL[choice.status])}
 							</span>
 							{certified === choice.certified ? (
 								<Icon name={IconName.Checked} className="h-6 w-6 shrink-0" />

@@ -11,12 +11,14 @@ import { Table } from '@/common/Table';
 import { EmptyStateVariant } from '@/enums/emptyState';
 import { usePagination } from '@/hooks/usePagination';
 import type { TableColumn } from '@/types/table';
+import { useT } from '@/lib/i18n/provider';
 
 type DynamicTableProps = {
 	table: ParsedTable;
 };
 
 export const DynamicTable = ({ table }: DynamicTableProps) => {
+	const t = useT();
 	const { columns, rows } = table;
 	const { skip, pageSize, pagination } = usePagination({ totalItems: rows.length });
 	// A fresh array every render would re-render `Table` on every parent render,
@@ -38,7 +40,7 @@ export const DynamicTable = ({ table }: DynamicTableProps) => {
 	);
 
 	if (columns.length === 0 || rows.length === 0) {
-		return <EmptyState variant={EmptyStateVariant.Inline} title="No Data Available" />;
+		return <EmptyState variant={EmptyStateVariant.Inline} title={t('No Data Available')} />;
 	}
 
 	return (

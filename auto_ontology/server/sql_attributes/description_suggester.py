@@ -15,11 +15,13 @@ from auto_ontology.dal.sql_attributes import (
     get_full_sql_attribute_by_id,
     set_sql_attribute_description_suggestion,
 )
+from auto_ontology.semantic.output_language import with_output_language
 from auto_ontology.utils.llm_invoke import get_llm_client, invoke_with_structured_output
 
 logger = logging.getLogger(__name__)
 
 _DESCRIPTION_SUGGESTION_MAX_CHARS = 500
+_SENTENCE_ENDINGS = ".!?。！？"
 
 _SYSTEM_PROMPT = f"""\
 You're a helpful AI assistant
@@ -61,12 +63,10 @@ def _fit_description_suggestion(description: str) -> str:
     if len(suggestion) > _DESCRIPTION_SUGGESTION_MAX_CHARS:
         suggestion = suggestion[:_DESCRIPTION_SUGGESTION_MAX_CHARS].rstrip()
 
-    if suggestion and suggestion[-1] in ".!?":
+    if suggestion and suggestion[-1] in _SENTENCE_ENDINGS:
         return suggestion
 
-    sentence_end = max(
-        suggestion.rfind("."), suggestion.rfind("!"), suggestion.rfind("?")
-    )
+    sentence_end = max(suggestion.rfind(char) for char in _SENTENCE_ENDINGS)
     if sentence_end > 0:
         return suggestion[: sentence_end + 1]
     return ""
@@ -101,7 +101,12 @@ def suggest_sql_attribute_description(attr_id: str) -> str | None:
     llm = get_llm_client(temperature=0.0, max_tokens=4096)
     response = invoke_with_structured_output(
         llm,
-        [SystemMessage(content=_SYSTEM_PROMPT), HumanMessage(content=prompt)],
+        [
+            SystemMessage(
+                content=with_output_language(_SYSTEM_PROMPT, "description_suggestion")
+            ),
+            HumanMessage(content=prompt),
+        ],
         _DescriptionSuggestionResponse,
     )
     if response is None:

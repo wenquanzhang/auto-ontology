@@ -10,6 +10,7 @@ import { IconName } from '@/common/icons';
 import { SkeletonCard } from '@/common/Skeleton';
 import { EmptyStateVariant } from '@/enums/emptyState';
 import type { Connection } from '@/types/connection';
+import { useT } from '@/lib/i18n/provider';
 
 type ConnectionsInfoCardViewProps = {
 	connections: Connection[];
@@ -29,6 +30,7 @@ export const ConnectionsInfoCardView = ({
 	onSsoFederationChange,
 	ssoFederationPending = null,
 }: ConnectionsInfoCardViewProps) => {
+	const t = useT();
 	if (loading) {
 		return (
 			<div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
@@ -44,7 +46,7 @@ export const ConnectionsInfoCardView = ({
 			<EmptyState
 				variant={EmptyStateVariant.Borderless}
 				icon={IconName.Connection}
-				title="No Results"
+				title={t('No Results')}
 			/>
 		);
 	}

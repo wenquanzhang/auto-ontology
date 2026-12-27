@@ -7,6 +7,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, IconName } from '@/common/icons';
+import { useT } from '@/lib/i18n/provider';
 
 /** Menu icons the design ships, each in default, hover and selected versions. */
 type DesignIconName =
@@ -140,6 +141,7 @@ export const NavRail = ({
 	/** False when no kind of analysis is enabled, so the page is not offered. */
 	showAnalysis?: boolean;
 }) => {
+	const t = useT();
 	const pathname = usePathname();
 	const visibleItems = navItems.filter(
 		(item) => (!item.adminOnly || isAdmin) && (showAnalysis || item.href !== '/analysis'),
@@ -179,7 +181,7 @@ export const NavRail = ({
 				<span
 					className={`relative flex h-9 min-w-0 flex-1 items-center rounded-r-lg pr-3 text-sm whitespace-nowrap ${labelColor}`}
 				>
-					<span className="truncate">{item.label}</span>
+					<span className="truncate">{t(item.label)}</span>
 				</span>
 			</Link>
 		);

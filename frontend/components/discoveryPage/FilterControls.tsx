@@ -18,12 +18,14 @@ import { ButtonTheme, SelectButtonTheme, Size } from '@/enums/button';
 import { PopoverAlign } from '@/enums/popover';
 import type { CountFilter, CountFilterOp } from '@/types/search';
 import { FilterMenuHeader } from './FilterMenuHeader';
+import type { TFunction } from '@/lib/i18n';
+import { useT } from '@/lib/i18n/provider';
 
 /** What the closed select field says about a list selection. */
-export const selectionSummary = (selected: string[] | null): string => {
-	if (selected === null) return 'All';
-	if (selected.length === 0) return 'None';
-	return `Selected (${selected.length})`;
+export const selectionSummary = (selected: string[] | null, t: TFunction): string => {
+	if (selected === null) return t('All');
+	if (selected.length === 0) return t('None');
+	return t('Selected ({count})', { count: selected.length });
 };
 
 /** The select field every filter shows: its summary, and the chevron. */
@@ -102,10 +104,11 @@ export const MultiSelectFilter = ({
 	panelClassName = 'w-[220px] py-1.5',
 	allLabel,
 }: MultiSelectFilterProps) => {
+	const t = useT();
 	const [search, setSearch] = useState('');
 	const ready = status === 'ready';
 	const query = search.trim().toLowerCase();
-	const matches = options.filter((option) => option.label.toLowerCase().includes(query));
+	const matches = options.filter((option) => t(option.label).toLowerCase().includes(query));
 
 	const every = options.map((option) => option.value);
 	const effective = selected ?? every;
@@ -120,13 +123,13 @@ export const MultiSelectFilter = ({
 
 	const emptyMessage =
 		status === 'error'
-			? `Could not load ${label.toLowerCase()}`
+			? t('Could not load {label}', { label: label.toLowerCase() })
 			: status === 'loading'
-				? `Loading ${label.toLowerCase()}…`
+				? t('Loading {label}…', { label: label.toLowerCase() })
 				: options.length === 0
 					? emptyText
 					: matches.length === 0
-						? 'Nothing matches this search'
+						? t('Nothing matches this search')
 						: null;
 
 	return (
@@ -136,10 +139,10 @@ export const MultiSelectFilter = ({
 			panelClassName={panelClassName}
 			trigger={({ open, toggle: togglePanel }) => (
 				<SelectField
-					summary={selectionSummary(selected)}
+					summary={selectionSummary(selected, t)}
 					open={open}
 					onClick={togglePanel}
-					label={`Filter by ${label.toLowerCase()}`}
+					label={t('Filter by {label}', { label: label.toLowerCase() })}
 				/>
 			)}
 		>
@@ -185,7 +188,7 @@ export const MultiSelectFilter = ({
 										className="flex w-full cursor-pointer items-center justify-between gap-1 py-1 pr-2 pl-3 text-left text-sm leading-5 whitespace-nowrap text-body transition-colors hover:bg-action-light-hover hover:text-action-text"
 									>
 										{option.content ?? (
-											<span className="truncate">{option.label}</span>
+											<span className="truncate">{t(option.label)}</span>
 										)}
 										{effective.includes(option.value) && (
 											<Icon
@@ -203,11 +206,11 @@ export const MultiSelectFilter = ({
 										<Checkbox
 											checked={effective.includes(option.value)}
 											onChange={() => toggle(option.value)}
-											aria-label={option.label}
+											aria-label={t(option.label)}
 											groupHover
 										/>
 										{option.content ?? (
-											<span className="truncate">{option.label}</span>
+											<span className="truncate">{t(option.label)}</span>
 										)}
 									</label>
 								),
@@ -240,48 +243,51 @@ export const SingleSelectFilter = <T extends string>({
 	onChange,
 	options,
 	label,
-}: SingleSelectFilterProps<T>) => (
-	<Popover
-		className="w-full"
-		align={PopoverAlign.Right}
-		panelClassName="w-[170px] py-1.5"
-		trigger={({ open, toggle }) => (
-			<SelectField
-				summary={options.find((option) => option.value === value)?.label ?? ''}
-				open={open}
-				onClick={toggle}
-				label={`Filter by ${label.toLowerCase()}`}
-			/>
-		)}
-	>
-		{({ close }) => (
-			<div role="listbox" aria-label={label} className="flex flex-col">
-				{options.map((option) => {
-					const chosen = option.value === value;
-					return (
-						<button
-							key={option.label}
-							type="button"
-							role="option"
-							aria-selected={chosen}
-							onClick={() => {
-								onChange(option.value);
-								close();
-							}}
-							className={`w-full cursor-pointer py-1.5 pl-4 text-left text-sm leading-5 whitespace-nowrap focus-visible:outline-none ${
-								chosen
-									? 'bg-action-selected text-action-text'
-									: 'text-body hover:bg-action-light-hover hover:text-action-text focus-visible:bg-action-light-hover focus-visible:text-action-text'
-							}`}
-						>
-							{option.label}
-						</button>
-					);
-				})}
-			</div>
-		)}
-	</Popover>
-);
+}: SingleSelectFilterProps<T>) => {
+	const t = useT();
+	return (
+		<Popover
+			className="w-full"
+			align={PopoverAlign.Right}
+			panelClassName="w-[170px] py-1.5"
+			trigger={({ open, toggle }) => (
+				<SelectField
+					summary={t(options.find((option) => option.value === value)?.label ?? '')}
+					open={open}
+					onClick={toggle}
+					label={t('Filter by {label}', { label: label.toLowerCase() })}
+				/>
+			)}
+		>
+			{({ close }) => (
+				<div role="listbox" aria-label={t(label)} className="flex flex-col">
+					{options.map((option) => {
+						const chosen = option.value === value;
+						return (
+							<button
+								key={option.label}
+								type="button"
+								role="option"
+								aria-selected={chosen}
+								onClick={() => {
+									onChange(option.value);
+									close();
+								}}
+								className={`w-full cursor-pointer py-1.5 pl-4 text-left text-sm leading-5 whitespace-nowrap focus-visible:outline-none ${
+									chosen
+										? 'bg-action-selected text-action-text'
+										: 'text-body hover:bg-action-light-hover hover:text-action-text focus-visible:bg-action-light-hover focus-visible:text-action-text'
+								}`}
+							>
+								{t(option.label)}
+							</button>
+						);
+					})}
+				</div>
+			)}
+		</Popover>
+	);
+};
 
 const COUNT_OPTIONS: { op: CountFilterOp; label: string; symbol: string }[] = [
 	{ op: 'gt', label: 'Greater than', symbol: '>' },
@@ -293,8 +299,8 @@ const COUNT_OPTIONS: { op: CountFilterOp; label: string; symbol: string }[] = [
 ];
 
 /** What the closed field says about a comparison. */
-export const countSummary = (value: CountFilter | null): string => {
-	if (value === null) return 'All';
+export const countSummary = (value: CountFilter | null, t: TFunction): string => {
+	if (value === null) return t('All');
 	if (value.op === 'between') return `${value.value} – ${value.value_to}`;
 	const symbol = COUNT_OPTIONS.find((option) => option.op === value.op)?.symbol ?? '';
 	return `${symbol} ${value.value}`;
@@ -314,6 +320,7 @@ const CountMenu = ({
 	onApply: (value: CountFilter | null) => void;
 	close: () => void;
 }) => {
+	const t = useT();
 	// Edited as a draft and committed by Apply, as the design's footer has it:
 	// picking an operator or typing a value changes nothing until then.
 	const [op, setOp] = useState<CountFilterOp | null>(value?.op ?? null);
@@ -360,18 +367,18 @@ const CountMenu = ({
 
 	return (
 		<div className="flex flex-col">
-			{radio(null, 'All')}
+			{radio(null, t('All'))}
 			{divider}
 			{COUNT_OPTIONS.map((option) => (
-				<div key={option.op}>{radio(option.op, option.label)}</div>
+				<div key={option.op}>{radio(option.op, t(option.label))}</div>
 			))}
 			{divider}
-			<p className="py-1.5 pl-4 text-sm leading-5 text-secondary">Enter Values</p>
+			<p className="py-1.5 pl-4 text-sm leading-5 text-secondary">{t('Enter Values')}</p>
 			<div className="flex items-center gap-2 px-4 pb-1.5">
 				<TextInput
 					inputMode="numeric"
-					placeholder="Value"
-					aria-label={needsTo ? 'From value' : 'Value'}
+					placeholder={t('Value')}
+					aria-label={needsTo ? t('From value') : t('Value')}
 					value={from}
 					disabled={op === null}
 					error={from !== '' && fromNumber === null}
@@ -383,8 +390,8 @@ const CountMenu = ({
 						<span className="text-base text-secondary">-</span>
 						<TextInput
 							inputMode="numeric"
-							placeholder="Value"
-							aria-label="To value"
+							placeholder={t('Value')}
+							aria-label={t('To value')}
 							value={to}
 							error={to !== '' && toNumber === null}
 							onChange={(e) => setTo(e.target.value)}
@@ -396,7 +403,7 @@ const CountMenu = ({
 			{divider}
 			<div className="flex items-center justify-end gap-[5px] px-4 py-2">
 				<Button theme={ButtonTheme.Outline} size={Size.SMALL} onClick={close}>
-					Cancel
+					{t('Cancel')}
 				</Button>
 				<Button
 					theme={ButtonTheme.Primary}
@@ -404,7 +411,7 @@ const CountMenu = ({
 					onClick={apply}
 					disabled={!valid}
 				>
-					Apply
+					{t('Apply')}
 				</Button>
 			</div>
 		</div>
@@ -423,20 +430,23 @@ export const CountFilterField = ({
 	value: CountFilter | null;
 	onChange: (value: CountFilter | null) => void;
 	label: string;
-}) => (
-	<Popover
-		className="w-full"
-		align={PopoverAlign.Right}
-		panelClassName="w-[280px] py-1.5"
-		trigger={({ open, toggle }) => (
-			<SelectField
-				summary={countSummary(value)}
-				open={open}
-				onClick={toggle}
-				label={`Filter by ${label.toLowerCase()}`}
-			/>
-		)}
-	>
-		{({ close }) => <CountMenu value={value} onApply={onChange} close={close} />}
-	</Popover>
-);
+}) => {
+	const t = useT();
+	return (
+		<Popover
+			className="w-full"
+			align={PopoverAlign.Right}
+			panelClassName="w-[280px] py-1.5"
+			trigger={({ open, toggle }) => (
+				<SelectField
+					summary={countSummary(value, t)}
+					open={open}
+					onClick={toggle}
+					label={t('Filter by {label}', { label: label.toLowerCase() })}
+				/>
+			)}
+		>
+			{({ close }) => <CountMenu value={value} onApply={onChange} close={close} />}
+		</Popover>
+	);
+};

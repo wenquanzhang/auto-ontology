@@ -11,6 +11,7 @@ import { Icon, IconName } from '@/common/icons';
 import { Text } from '@/common/Text';
 import { TextVariant } from '@/enums/text';
 import { Modal } from './Modal';
+import { useT } from '@/lib/i18n/provider';
 
 export type StepperFooterAction = {
 	label: string;
@@ -73,6 +74,7 @@ export const ModalWithSteps = ({
 	alert = null,
 	className = 'flex w-[760px] max-w-full flex-col overflow-hidden',
 }: ModalWithStepsProps) => {
+	const t = useT();
 	const contentRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
@@ -91,7 +93,7 @@ export const ModalWithSteps = ({
 					theme={ButtonTheme.Icon}
 					size={Size.SMALL}
 					iconOnly
-					aria-label="Close"
+					aria-label={t('Close')}
 				>
 					<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
 				</Button>
@@ -99,7 +101,7 @@ export const ModalWithSteps = ({
 
 			<nav
 				className="flex min-h-[42px] flex-wrap items-center gap-1 border-b border-[var(--color-menu-divider)] bg-surface-default px-5 py-2"
-				aria-label="Connection wizard steps"
+				aria-label={t('Connection wizard steps')}
 			>
 				{steps.map((label, index) => {
 					const status = getStepStatus(index, activeStep, disabledSteps);

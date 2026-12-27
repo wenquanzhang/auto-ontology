@@ -34,6 +34,8 @@ import {
 	type MultiOption,
 } from './FilterControls';
 import { FilterMenuHeader } from './FilterMenuHeader';
+import type { TFunction } from '@/lib/i18n';
+import { useT } from '@/lib/i18n/provider';
 
 export type DiscoveryFiltersPanelProps = {
 	/** The filters being edited, which are not yet the ones a search ran with. */
@@ -240,16 +242,19 @@ type ObjectOptionProps = {
 	onToggle: () => void;
 };
 
-const ObjectOption = ({ type, checked, onToggle }: ObjectOptionProps) => (
-	<label className="flex w-full cursor-pointer items-center justify-between gap-2 py-1 pr-2 pl-3 text-sm leading-5 text-body hover:bg-action-light-hover hover:text-action-text has-focus-visible:bg-action-light-hover has-focus-visible:text-action-text">
-		<input type="checkbox" checked={checked} onChange={onToggle} className="sr-only" />
-		<span className="flex min-w-0 items-center gap-1">
-			<Icon name={OBJECT_FILTER_ICON[type]} className="h-6 w-6 shrink-0" aria-hidden />
-			<span className="truncate">{SEARCH_TYPE_TAB_LABEL[type]}</span>
-		</span>
-		{checked && <Icon name={IconName.Checked} className="h-6 w-6 shrink-0" aria-hidden />}
-	</label>
-);
+const ObjectOption = ({ type, checked, onToggle }: ObjectOptionProps) => {
+	const t = useT();
+	return (
+		<label className="flex w-full cursor-pointer items-center justify-between gap-2 py-1 pr-2 pl-3 text-sm leading-5 text-body hover:bg-action-light-hover hover:text-action-text has-focus-visible:bg-action-light-hover has-focus-visible:text-action-text">
+			<input type="checkbox" checked={checked} onChange={onToggle} className="sr-only" />
+			<span className="flex min-w-0 items-center gap-1">
+				<Icon name={OBJECT_FILTER_ICON[type]} className="h-6 w-6 shrink-0" aria-hidden />
+				<span className="truncate">{t(SEARCH_TYPE_TAB_LABEL[type])}</span>
+			</span>
+			{checked && <Icon name={IconName.Checked} className="h-6 w-6 shrink-0" aria-hidden />}
+		</label>
+	);
+};
 
 /**
  * Which kinds of object a search may hit.
@@ -272,6 +277,7 @@ const ObjectsFilter = ({
 	onChange: (selected: SearchObjectType[] | null) => void;
 	types: readonly SearchObjectType[];
 }) => {
+	const t = useT();
 	const effective = selected ?? types;
 	const allSelected = selected === null;
 	const groups = OBJECT_FILTER_GROUPS.map((group) => ({
@@ -302,9 +308,9 @@ const ObjectsFilter = ({
 					theme={SelectButtonTheme.SelectField}
 					onClick={toggle}
 					aria-expanded={open}
-					aria-label="Filter by object type"
+					aria-label={t('Filter by object type')}
 				>
-					<span className="truncate">{selectionSummary(selected)}</span>
+					<span className="truncate">{selectionSummary(selected, t)}</span>
 					<Icon
 						name={IconName.ChevronRight}
 						className="h-6 w-6 shrink-0 rotate-90 text-secondary transition-colors group-hover:text-action-dark-hover"
@@ -322,9 +328,9 @@ const ObjectsFilter = ({
 						<div className="h-px bg-(--color-menu-divider)" />
 					</div>
 					{groups.map((group) => (
-						<div key={group.title} role="group" aria-label={group.title}>
+						<div key={group.title} role="group" aria-label={t(group.title)}>
 							<p className="py-1.5 pl-4 text-xs leading-[18px] text-secondary">
-								{group.title}
+								{t(group.title)}
 							</p>
 							{group.types.map((type) => (
 								<ObjectOption
@@ -386,6 +392,7 @@ const TagsFilter = ({
 	selected: string[] | null;
 	onChange: (selected: string[] | null) => void;
 }) => {
+	const t = useT();
 	const [search, setSearch] = useState('');
 	// The vocabulary the rest of the app already holds — the layout prefetches
 	// it, so this panel usually opens on the tags rather than on "Loading".
@@ -405,13 +412,13 @@ const TagsFilter = ({
 	// worth naming, and neither is "no tag matches this search".
 	const emptyMessage =
 		error !== null
-			? 'Could not load tags'
+			? t('Could not load tags')
 			: isPending
-				? 'Loading tags…'
+				? t('Loading tags…')
 				: options.length === 0
-					? 'No tags exist yet'
+					? t('No tags exist yet')
 					: matches.length === 0 && !untaggedMatches
-						? 'No tag matches this search'
+						? t('No tag matches this search')
 						: null;
 
 	// Every option there is, in the order they are listed. Built from the
@@ -433,7 +440,7 @@ const TagsFilter = ({
 	// Named by count rather than by name: tag names run to 25 characters and
 	// the field is one column of a narrow panel, so a single name would be
 	// truncated to nothing recognisable and two would not fit at all.
-	const summary = selectionSummary(selected);
+	const summary = selectionSummary(selected, t);
 
 	return (
 		<Popover
@@ -445,7 +452,7 @@ const TagsFilter = ({
 					theme={SelectButtonTheme.SelectField}
 					onClick={togglePanel}
 					aria-expanded={open}
-					aria-label="Filter by tag"
+					aria-label={t('Filter by tag')}
 				>
 					<span className="truncate">{summary}</span>
 					<Icon
@@ -461,19 +468,19 @@ const TagsFilter = ({
 						borderless
 						value={search}
 						onChange={setSearch}
-						placeholder="Search tags…"
-						aria-label="Search tags"
+						placeholder={t('Search tags…')}
+						aria-label={t('Search tags')}
 						className="mb-1.5 w-full"
 					/>
 					<MenuAllRow
-						label="All Tags"
+						label={t('All Tags')}
 						active={allSelected}
 						onClick={() => onChange(null)}
 					/>
 					<div className="max-h-56 overflow-y-auto [scrollbar-gutter:stable]">
 						{untaggedMatches && (
 							<TagOption
-								label="(Blanks)"
+								label={t('(Blanks)')}
 								checked={effective.includes(UNTAGGED_TAG_FILTER)}
 								onToggle={() => toggle(UNTAGGED_TAG_FILTER)}
 							/>
@@ -535,11 +542,11 @@ const certificationOption = (value: CertificationIconFile, label: string): Multi
 	),
 });
 
-const CERTIFICATION_OPTIONS: MultiOption[] = [
-	certificationOption('certified', 'Certified'),
-	certificationOption('partial', 'Partially Certified'),
-	certificationOption('pending', 'Pending Approval'),
-	certificationOption('error', 'Error'),
+const certificationOptions = (t: TFunction): MultiOption[] => [
+	certificationOption('certified', t('Certified')),
+	certificationOption('partial', t('Partially Certified')),
+	certificationOption('pending', t('Pending Approval')),
+	certificationOption('error', t('Error')),
 ];
 
 const queryStatus = (pending: boolean, failed: boolean): 'ready' | 'loading' | 'error' =>
@@ -556,13 +563,14 @@ const OwnersFilter = ({
 	selected: string[] | null;
 	onChange: (selected: string[] | null) => void;
 }) => {
+	const t = useT();
 	const { data: owners = [], isPending, error } = useQuery(ownerQueries.all());
 	const options: MultiOption[] = [
 		// First, as "(Blanks)" is in the tag menu: the question this
 		// most often answers is which objects nobody owns yet.
 		{
 			value: UNASSIGNED_OWNER_FILTER,
-			label: 'Unassigned',
+			label: t('Unassigned'),
 			content: <OwnerLabel owner={null} inheritColor />,
 		},
 		...owners.map((owner) => ({
@@ -573,14 +581,14 @@ const OwnersFilter = ({
 	];
 	return (
 		<MultiSelectFilter
-			label="Owners"
+			label={t('Owners')}
 			selected={selected}
 			onChange={onChange}
 			options={options}
 			status={queryStatus(isPending, error !== null)}
-			emptyText="No owners exist yet"
-			searchPlaceholder="Search owners…"
-			allLabel="All Owners"
+			emptyText={t('No owners exist yet')}
+			searchPlaceholder={t('Search owners…')}
+			allLabel={t('All Owners')}
 			panelClassName="w-[241px] overflow-hidden !border-0 !shadow-menu pb-1.5"
 		/>
 	);
@@ -603,6 +611,7 @@ export const DiscoveryFiltersPanel = ({
 	dirty,
 	hiddenTypes = [],
 }: DiscoveryFiltersPanelProps) => {
+	const t = useT();
 	const changedCount = changedDiscoveryFilterCount(filters);
 	const types = SEARCH_TYPE_TAB_ORDER.filter((type) => !hiddenTypes.includes(type));
 
@@ -613,7 +622,7 @@ export const DiscoveryFiltersPanel = ({
 			    defaults and searches at once, as it always has. */}
 			<div className="flex h-[60px] shrink-0 items-center justify-between gap-3 border-b border-divider px-4">
 				<span className="flex items-center gap-1.5">
-					<span className="text-base font-semibold text-heading">Filters</span>
+					<span className="text-base font-semibold text-heading">{t('Filters')}</span>
 					<Icon name={IconName.Filter} className="h-6 w-6 text-body" />
 				</span>
 				{changedCount > 0 && (
@@ -622,16 +631,18 @@ export const DiscoveryFiltersPanel = ({
 						onClick={onReset}
 						className="cursor-pointer truncate text-xs text-link transition-colors hover:text-link-hover focus-visible:text-link-hover focus-visible:outline-none"
 					>
-						Reset All ({changedCount} {changedCount === 1 ? 'filter' : 'filters'})
+						{changedCount === 1
+							? t('Reset All ({count} filter)', { count: changedCount })
+							: t('Reset All ({count} filters)', { count: changedCount })}
 					</button>
 				)}
 			</div>
 			{/* One grid for every section, so the controls of all of them share a column. */}
 			<div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto] content-start overflow-y-auto">
-				<FilterSection title="General">
+				<FilterSection title={t('General')}>
 					<FilterRow
 						icon={IconName.Exploration}
-						title="Objects"
+						title={t('Objects')}
 						changed={filters.objects !== null}
 					>
 						<ObjectsFilter
@@ -640,7 +651,11 @@ export const DiscoveryFiltersPanel = ({
 							types={types}
 						/>
 					</FilterRow>
-					<FilterRow icon={IconName.Tag} title="Tags" changed={filters.tags !== null}>
+					<FilterRow
+						icon={IconName.Tag}
+						title={t('Tags')}
+						changed={filters.tags !== null}
+					>
 						<TagsFilter
 							selected={filters.tags}
 							onChange={(tags) => onChange({ ...filters, tags })}
@@ -648,7 +663,7 @@ export const DiscoveryFiltersPanel = ({
 					</FilterRow>
 					<FilterRow
 						icon={IconName.UserRole}
-						title="Owners"
+						title={t('Owners')}
 						changed={filters.owners !== null}
 					>
 						<OwnersFilter
@@ -658,11 +673,11 @@ export const DiscoveryFiltersPanel = ({
 					</FilterRow>
 					<FilterRow
 						icon={IconName.Date}
-						title="Last Modified"
+						title={t('Last Modified')}
 						changed={filters.modified !== null}
 					>
 						<SingleSelectFilter
-							label="Last modified"
+							label={t('Last modified')}
 							value={filters.modified}
 							onChange={(modified) => onChange({ ...filters, modified })}
 							options={MODIFIED_OPTIONS}
@@ -670,11 +685,11 @@ export const DiscoveryFiltersPanel = ({
 					</FilterRow>
 					<FilterRow
 						icon={IconName.Description}
-						title="Documentation"
+						title={t('Documentation')}
 						changed={filters.documentation !== null}
 					>
 						<SingleSelectFilter
-							label="Documentation"
+							label={t('Documentation')}
 							value={filters.documentation}
 							onChange={(documentation) => onChange({ ...filters, documentation })}
 							options={DOCUMENTATION_OPTIONS}
@@ -682,29 +697,33 @@ export const DiscoveryFiltersPanel = ({
 					</FilterRow>
 					<FilterRow
 						icon={IconName.Tag}
-						title="Search In Tags"
+						title={t('Search In Tags')}
 						changed={filters.tagNames !== DEFAULT_DISCOVERY_FILTERS.tagNames}
 					>
 						<Checkbox
 							checked={filters.tagNames}
 							onChange={(tagNames) => onChange({ ...filters, tagNames })}
-							aria-label="Search in tags"
+							aria-label={t('Search in tags')}
 						/>
 					</FilterRow>
 					<FilterRow
 						icon={IconName.Pencil}
-						title="Search In Description"
+						title={t('Search In Description')}
 						changed={filters.description !== DEFAULT_DISCOVERY_FILTERS.description}
 					>
 						<Checkbox
 							checked={filters.description}
 							onChange={(description) => onChange({ ...filters, description })}
-							aria-label="Search in description"
+							aria-label={t('Search in description')}
 						/>
 					</FilterRow>
 				</FilterSection>
-				<FilterSection title="Data">
-					<FilterRow icon={IconName.Table} title="Data" changed={filters.data !== null}>
+				<FilterSection title={t('Data')}>
+					<FilterRow
+						icon={IconName.Table}
+						title={t('Data')}
+						changed={filters.data !== null}
+					>
 						<DataFilter
 							selected={filters.data}
 							onChange={(data) => onChange({ ...filters, data })}
@@ -712,53 +731,53 @@ export const DiscoveryFiltersPanel = ({
 					</FilterRow>
 					<FilterRow
 						icon={IconName.DataObjects}
-						title="Data Types"
+						title={t('Data Types')}
 						changed={filters.dataTypes !== null}
 					>
 						<MultiSelectFilter
-							label="Data types"
+							label={t('Data types')}
 							selected={filters.dataTypes}
 							onChange={(dataTypes) => onChange({ ...filters, dataTypes })}
 							options={DATA_TYPE_OPTIONS}
-							emptyText="No data types"
+							emptyText={t('No data types')}
 							panelClassName="w-[185px] py-1.5"
 						/>
 					</FilterRow>
 					<FilterRow
 						icon={IconName.Column}
-						title="Columns Count"
+						title={t('Columns Count')}
 						changed={filters.columnsCount !== null}
 					>
 						<CountFilterField
-							label="Columns count"
+							label={t('Columns count')}
 							value={filters.columnsCount}
 							onChange={(columnsCount) => onChange({ ...filters, columnsCount })}
 						/>
 					</FilterRow>
 				</FilterSection>
-				<FilterSection title="Semantic">
+				<FilterSection title={t('Semantic')}>
 					<FilterRow
 						icon={IconName.Certification}
-						title="Certification"
+						title={t('Certification')}
 						changed={filters.certification !== null}
 					>
 						<MultiSelectFilter
-							label="Certification"
+							label={t('Certification')}
 							selected={filters.certification}
 							onChange={(certification) => onChange({ ...filters, certification })}
-							options={CERTIFICATION_OPTIONS}
-							allLabel="All Status"
-							emptyText="No statuses"
+							options={certificationOptions(t)}
+							allLabel={t('All Status')}
+							emptyText={t('No statuses')}
 							panelClassName="w-[197px] overflow-hidden !border-0 !shadow-menu py-1.5"
 						/>
 					</FilterRow>
 					<FilterRow
 						icon={IconName.Attributes}
-						title="Attributes Count"
+						title={t('Attributes Count')}
 						changed={filters.attributesCount !== null}
 					>
 						<CountFilterField
-							label="Attributes count"
+							label={t('Attributes count')}
 							value={filters.attributesCount}
 							onChange={(attributesCount) =>
 								onChange({ ...filters, attributesCount })
@@ -776,7 +795,7 @@ export const DiscoveryFiltersPanel = ({
 					onClick={onApply}
 					disabled={!dirty}
 				>
-					Apply Filters
+					{t('Apply Filters')}
 				</Button>
 			</div>
 		</div>

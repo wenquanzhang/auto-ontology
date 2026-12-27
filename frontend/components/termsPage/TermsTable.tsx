@@ -13,6 +13,7 @@ import { OwnersSelect } from '@/common/OwnersSelect';
 import { TagOverflow } from '@/common/TagOverflow';
 import { Table } from '@/common/Table';
 import { findOwner, ownerChoices } from '@/lib/owners';
+import { useT } from '@/lib/i18n/provider';
 import { OwnerPermission, type Owner } from '@/types/owners';
 import type { TableColumn } from '@/types/table';
 import type { Term } from '@/types/terms';
@@ -34,10 +35,11 @@ const termPath = (term: Term): string => `/terms?focus=${encodeURIComponent(term
  * list does not carry usage.
  */
 export const TermsTable = ({ terms, owners, counts, edit }: TermsTableProps) => {
+	const t = useT();
 	const columns: TableColumn<Term>[] = [
 		{
 			key: 'name',
-			header: 'Term Name',
+			header: t('Term Name'),
 			truncate: true,
 			cell: (term) =>
 				edit != null ? (
@@ -49,7 +51,7 @@ export const TermsTable = ({ terms, owners, counts, edit }: TermsTableProps) => 
 								onChange={(event) =>
 									edit.onChange(term, { name: event.target.value })
 								}
-								aria-label={`Name of ${term.name}`}
+								aria-label={t('Name of {name}', { name: term.name })}
 								className="min-w-0 flex-1"
 								fieldClassName="h-auto! border-transparent! bg-transparent! px-0! py-0.5! focus:border-transparent! focus:ring-0!"
 							/>
@@ -64,7 +66,7 @@ export const TermsTable = ({ terms, owners, counts, edit }: TermsTableProps) => 
 		},
 		{
 			key: 'owner',
-			header: 'Owner',
+			header: t('Owner'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (term) =>
@@ -88,31 +90,31 @@ export const TermsTable = ({ terms, owners, counts, edit }: TermsTableProps) => 
 		},
 		{
 			key: 'certification',
-			header: 'Certification',
+			header: t('Certification'),
 			width: 'w-px',
 			cell: (term) => <CertificationBadge status={term.certification} iconOnly decorative />,
 		},
 		{
 			key: 'columnAttributes',
-			header: 'Column Attributes',
+			header: t('Column Attributes'),
 			width: 'w-px',
 			cell: (term) => counts.columnAttributes.get(term.id) ?? 0,
 		},
 		{
 			key: 'sqlAttributes',
-			header: 'SQL Attributes',
+			header: t('SQL Attributes'),
 			width: 'w-px',
 			cell: (term) => counts.sqlAttributes.get(term.id) ?? 0,
 		},
 		{
 			key: 'related',
-			header: 'Related Terms',
+			header: t('Related Terms'),
 			width: 'w-px',
 			cell: (term) => counts.related.get(term.id) ?? 0,
 		},
 		{
 			key: 'tags',
-			header: 'Tags',
+			header: t('Tags'),
 			width: 'w-80',
 			className: 'max-w-0 whitespace-nowrap',
 			cell: (term) => <TagOverflow tags={(term.tags ?? []).map((tag) => tag.name)} />,

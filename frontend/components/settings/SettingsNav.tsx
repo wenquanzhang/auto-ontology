@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, IconName } from '@/common/icons';
 import { Hint } from '@/common/Hint';
+import { useT } from '@/lib/i18n/provider';
 type NavItem = { label: string; href: string; icon: IconName };
 type NavSection = { title: string; items: NavItem[] };
 
@@ -41,6 +42,11 @@ const CONFIGURATION_NAV_ITEM: NavItem = {
 const THEMES_NAV_ITEM: NavItem = {
 	label: 'Themes',
 	href: '/settings/themes',
+	icon: IconName.Theme,
+};
+const LANGUAGE_NAV_ITEM: NavItem = {
+	label: 'Language',
+	href: '/settings/language',
 	icon: IconName.Theme,
 };
 const USERS_NAV_ITEM: NavItem = {
@@ -79,12 +85,13 @@ export type SettingsNavProps = {
 // The whole Settings section is admin-only (gated in app/settings/layout.tsx),
 // so no per-item role checks are needed here.
 export const SettingsNav = ({ collapsed = false }: SettingsNavProps) => {
+	const t = useT();
 	const pathname = usePathname();
 
 	// The design system's Settings panel: its section names and the order of its rows.
 	const sections: NavSection[] = [
 		{
-			title: 'Content Setup',
+			title: t('Content Setup'),
 			items: [
 				CONNECTIONS_NAV_ITEM,
 				FILE_MANAGEMENT_NAV_ITEM,
@@ -94,12 +101,12 @@ export const SettingsNav = ({ collapsed = false }: SettingsNavProps) => {
 				RULES_NAV_ITEM,
 			],
 		},
-		{ title: 'Appearance', items: [THEMES_NAV_ITEM] },
+		{ title: t('Appearance'), items: [THEMES_NAV_ITEM, LANGUAGE_NAV_ITEM] },
 		{
-			title: 'Access & Security',
+			title: t('Access & Security'),
 			items: [USERS_NAV_ITEM, GROUPS_NAV_ITEM, SSO_NAV_ITEM],
 		},
-		{ title: 'Data Management', items: [IMPORT_EXPORT_NAV_ITEM] },
+		{ title: t('Data Management'), items: [IMPORT_EXPORT_NAV_ITEM] },
 	];
 
 	const isSelected = (item: NavItem) =>
@@ -109,7 +116,7 @@ export const SettingsNav = ({ collapsed = false }: SettingsNavProps) => {
 		return (
 			<nav
 				className="flex flex-col items-center gap-3 px-1 pt-4"
-				aria-label="Settings sections"
+				aria-label={t('Settings sections')}
 			>
 				{sections.map((section, index) => (
 					<div key={section.title} className="flex w-full flex-col items-center gap-3">
@@ -117,10 +124,10 @@ export const SettingsNav = ({ collapsed = false }: SettingsNavProps) => {
 							<div className="h-px w-full bg-[var(--color-menu-divider)]" />
 						)}
 						{section.items.map((item) => (
-							<Hint key={item.href} text={item.label}>
+							<Hint key={item.href} text={t(item.label)}>
 								<Link
 									href={item.href}
-									aria-label={item.label}
+									aria-label={t(item.label)}
 									aria-current={isSelected(item) ? 'page' : undefined}
 									className={`flex h-6 w-6 items-center justify-center rounded ${
 										isSelected(item)
@@ -141,7 +148,7 @@ export const SettingsNav = ({ collapsed = false }: SettingsNavProps) => {
 	return (
 		<nav
 			className="flex min-h-0 flex-1 flex-col gap-y-1 overflow-y-auto p-4"
-			aria-label="Settings sections"
+			aria-label={t('Settings sections')}
 		>
 			{sections.map((section) => (
 				<div key={section.title} className="flex flex-col gap-y-1">
@@ -154,7 +161,7 @@ export const SettingsNav = ({ collapsed = false }: SettingsNavProps) => {
 							className={rowClassName(isSelected(item))}
 						>
 							<Icon name={item.icon} className="h-6 w-6 shrink-0" aria-hidden />
-							<span className="whitespace-nowrap">{item.label}</span>
+							<span className="whitespace-nowrap">{t(item.label)}</span>
 						</Link>
 					))}
 				</div>

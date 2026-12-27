@@ -6,6 +6,7 @@
 
 import { Hint } from '@/common/Hint';
 import { Icon, IconName } from '@/common/icons';
+import { useT } from '@/lib/i18n/provider';
 
 type UndoRedoControlsProps = {
 	canUndo: boolean;
@@ -17,30 +18,33 @@ type UndoRedoControlsProps = {
 const BUTTON_CLASS =
 	'flex h-6 w-6 items-center justify-center rounded border border-transparent text-body transition-colors enabled:hover:border-action-selected enabled:hover:bg-action-light-hover enabled:hover:text-action-text disabled:cursor-not-allowed disabled:text-divider-strong';
 
-export const UndoRedoControls = ({ canUndo, canRedo, onUndo, onRedo }: UndoRedoControlsProps) => (
-	<div className="flex h-10 items-center gap-1 rounded-lg bg-surface-default px-2 shadow-menu">
-		<Hint text="Undo">
-			<button
-				type="button"
-				aria-label="Undo"
-				disabled={!canUndo}
-				onClick={onUndo}
-				className={BUTTON_CLASS}
-			>
-				<Icon name={IconName.Undo} className="h-6 w-6" />
-			</button>
-		</Hint>
-		<div className="h-5 w-px bg-divider" />
-		<Hint text="Redo">
-			<button
-				type="button"
-				aria-label="Redo"
-				disabled={!canRedo}
-				onClick={onRedo}
-				className={BUTTON_CLASS}
-			>
-				<Icon name={IconName.Redo} className="h-6 w-6" />
-			</button>
-		</Hint>
-	</div>
-);
+export const UndoRedoControls = ({ canUndo, canRedo, onUndo, onRedo }: UndoRedoControlsProps) => {
+	const t = useT();
+	return (
+		<div className="flex h-10 items-center gap-1 rounded-lg bg-surface-default px-2 shadow-menu">
+			<Hint text={t('Undo')}>
+				<button
+					type="button"
+					aria-label={t('Undo')}
+					disabled={!canUndo}
+					onClick={onUndo}
+					className={BUTTON_CLASS}
+				>
+					<Icon name={IconName.Undo} className="h-6 w-6" />
+				</button>
+			</Hint>
+			<div className="h-5 w-px bg-divider" />
+			<Hint text={t('Redo')}>
+				<button
+					type="button"
+					aria-label={t('Redo')}
+					disabled={!canRedo}
+					onClick={onRedo}
+					className={BUTTON_CLASS}
+				>
+					<Icon name={IconName.Redo} className="h-6 w-6" />
+				</button>
+			</Hint>
+		</div>
+	);
+};

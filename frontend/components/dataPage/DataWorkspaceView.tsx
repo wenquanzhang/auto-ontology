@@ -49,6 +49,7 @@ import { saveSchemaTags } from '@/lib/data/schema-tags';
 import { datasources } from '@/api/datasources';
 import { useCelebrateOnSave } from '@/hooks/useCelebrateOnSave';
 import type { TagChip } from '@/types/tags';
+import { useT } from '@/lib/i18n/provider';
 
 export type DataWorkspaceViewProps = Record<string, never>;
 
@@ -115,6 +116,7 @@ const focusedTagType = (focusId: string | null): TagItemType | null => {
 };
 
 export function DataWorkspaceView() {
+	const t = useT();
 	// Where the tag picker's options are read from — shared with every other
 	// page that offers them, so walking the tree doesn't re-read the
 	// vocabulary at each table and column.
@@ -158,7 +160,7 @@ export function DataWorkspaceView() {
 		try {
 			const res = await datasources.getDBs();
 			if (res.error) {
-				setLoadError(res.message ?? 'Failed to load databases');
+				setLoadError(res.message ?? t('Failed to load databases'));
 				return;
 			}
 			const next = res.data ?? [];
@@ -177,7 +179,7 @@ export function DataWorkspaceView() {
 			inFlightRef.current = false;
 			setLoading(false);
 		}
-	}, []);
+	}, [t]);
 
 	useEffect(() => {
 		void fetchDatabases();
@@ -271,9 +273,10 @@ export function DataWorkspaceView() {
 				databasesRef.current,
 				tagOptions,
 				ownerDirectory,
+				t,
 			);
 		},
-		[hydrateBranchForFocus, queryClient],
+		[hydrateBranchForFocus, queryClient, t],
 	);
 
 	const focusedEntityId = useMemo(() => {
@@ -358,7 +361,7 @@ export function DataWorkspaceView() {
 	const handleSave = useCallback(
 		async (edits: Record<string, ComposerEditValue>) => {
 			if (focusedEntityId == null) {
-				return { error: true, message: 'No catalog node is selected' };
+				return { error: true, message: t('No catalog node is selected') };
 			}
 			const { [TAGS_SECTION_ID]: tagEdit, ...nodeEdits } = edits;
 
@@ -395,14 +398,14 @@ export function DataWorkspaceView() {
 				if (nodePatch.owner_id === '') nodePatch.owner_id = null;
 				const res = await datasources.updateNode(focusedEntityId, nodePatch);
 				if (res.error) {
-					return { error: true, message: res.message ?? 'Failed to save changes' };
+					return { error: true, message: res.message ?? t('Failed to save changes') };
 				}
 				applyNodePatch(focusedEntityId, nodePatch as CatalogNodePatch);
 			}
 
 			return { error: false };
 		},
-		[applyNodePatch, focusedEntityId, treeFocusId],
+		[applyNodePatch, focusedEntityId, treeFocusId, t],
 	);
 
 	// Saves one schema from the database page's edit mode, then patches the tree
@@ -426,23 +429,28 @@ export function DataWorkspaceView() {
 			if (Object.keys(nodePatch).length > 0) {
 				const res = await datasources.updateNode(schemaId, nodePatch);
 				if (res.error) {
-					return { error: true, message: res.message ?? 'Failed to save changes', tags };
+					return {
+						error: true,
+						message: res.message ?? t('Failed to save changes'),
+						tags,
+					};
 				}
 				applyNodePatch(schemaId, nodePatch as CatalogNodePatch);
 			}
 			return { error: false, tags };
 		},
-		[applyNodePatch],
+		[applyNodePatch, t],
 	);
 
 	const handleSaveDatabase = useCallback(
 		async (databaseId: string, patch: ConnectorEdit) => {
 			const res = await datasources.updateNode(databaseId, patch);
-			if (res.error) return { error: true, message: res.message ?? 'Failed to save changes' };
+			if (res.error)
+				return { error: true, message: res.message ?? t('Failed to save changes') };
 			applyNodePatch(databaseId, patch);
 			return { error: false };
 		},
-		[applyNodePatch],
+		[applyNodePatch, t],
 	);
 
 	// Saves one table from the schema page's edit mode (owner, description), then patches
@@ -470,13 +478,17 @@ export function DataWorkspaceView() {
 			if (Object.keys(patch).length > 0) {
 				const res = await datasources.updateNode(table.id, patch);
 				if (res.error) {
-					return { error: true, message: res.message ?? 'Failed to save changes', tags };
+					return {
+						error: true,
+						message: res.message ?? t('Failed to save changes'),
+						tags,
+					};
 				}
 				applyNodePatch(table.id, patch as CatalogNodePatch);
 			}
 			return { error: false, tags };
 		},
-		[applyNodePatch],
+		[applyNodePatch, t],
 	);
 
 	// Certification saves immediately, independent of the description Save
@@ -490,14 +502,14 @@ export function DataWorkspaceView() {
 				description_certified: certified,
 			});
 			if (res.error) {
-				setCertError(res.message ?? 'Failed to update certification');
+				setCertError(res.message ?? t('Failed to update certification'));
 				return;
 			}
 			setCertError(null);
 			record(focusedEntityId, certified);
 			applyNodePatch(focusedEntityId, { description_certified: certified });
 		},
-		[applyNodePatch, beginCelebration, focusedEntityId],
+		[applyNodePatch, beginCelebration, focusedEntityId, t],
 	);
 
 	const handleChildCertificationChange = useCallback(
@@ -507,7 +519,7 @@ export function DataWorkspaceView() {
 				description_certified: certified,
 			});
 			if (res.error) {
-				setCertError(res.message ?? 'Failed to update certification');
+				setCertError(res.message ?? t('Failed to update certification'));
 				return false;
 			}
 			setCertError(null);
@@ -515,7 +527,7 @@ export function DataWorkspaceView() {
 			applyNodePatch(rowId, { description_certified: certified });
 			return true;
 		},
-		[applyNodePatch, beginCelebration],
+		[applyNodePatch, beginCelebration, t],
 	);
 
 	const catalogActor = session?.user
@@ -575,7 +587,7 @@ export function DataWorkspaceView() {
 						<Icon name={IconName.StatusError} className="h-10 w-10" />
 					</div>
 					<h2 className="text-xl font-semibold text-error-text">
-						Couldn&apos;t load databases
+						{t("Couldn't load databases")}
 					</h2>
 					<pre className="mt-4 max-w-full overflow-x-auto rounded-lg border border-error-bg bg-error-bg p-3 text-left text-xs text-error-text dark:border-error-bg dark:bg-error-bg">
 						{loadError}
@@ -594,16 +606,16 @@ export function DataWorkspaceView() {
 			<EmptyState
 				variant={EmptyStateVariant.Borderless}
 				icon={IconName.Database}
-				title="No Databases Found"
+				title={t('No Databases Found')}
 			/>
 		);
 	}
 
 	return (
 		<SidePanelLayout
-			panelAriaLabel="Datasource tree"
-			expandAriaLabel="Expand explorer"
-			collapseAriaLabel="Collapse explorer"
+			panelAriaLabel={t('Datasource tree')}
+			expandAriaLabel={t('Expand explorer')}
+			collapseAriaLabel={t('Collapse explorer')}
 			expandedWidthClass="w-[248px]"
 			resizable
 			panel={

@@ -152,3 +152,63 @@ SPDX-License-Identifier: Apache-2.0
   - rerank：百炼 v1 路径为 /reranks（复数），上游只认 /rerank。
 - 已补移植（commit 0ccbb3fe），并按本文档第 5 节验证清单实测：四个 triplet 指向百炼、dimensions=2048、LLM 客户端为 ChatOpenAI 且结构化输出成功、embed 2048 维、rerank 正常返回分数。
 - 教训：同步后**必须逐文件对照旧分支 diff**，并跑验证清单，不能凭"配置能覆盖"的推断省略代码移植。
+
+## 2026-12-28 — S2-01 界面中英文切换（i18n）+ S2-02 语义层中文化
+
+- 分支/提交：`custom/qwen-dashscope-v2`（在 `04e0f9a2` 之后的新提交），push 到
+  `origin`（`wenquanzhang/auto-ontology`）同名分支；本台账随该提交一起入库。
+- 需求：① 界面支持中英文切换（S2-01，2026-12-26 交付）；② 语义层（Term / 列属性 /
+  描述等）按中文生成、并支持后管切换“语义生成语言”（S2-02，依据
+  `协作/reports/S2-02-语义层中文化-详细设计方案-v5.md`）。
+- 主要修改点：
+  - **语言层**：新增 `auto_ontology/semantic/output_language.py` ——
+    `output_language()` 读 `frontend.configurations['semantic_output_language']` >
+    env `SEMANTIC_OUTPUT_LANGUAGE` > 默认 `en`（`zh`/`zh-cn` 归一 `zh-CN`）；
+    `with_output_language()` 在 zh-CN 时为 11 个语义/辅助 prompt 追加中文输出契约
+    （term / term description / attribute descriptions / fk suggester / extension
+    tables / sql attribute extractor & suggester / semantic_fk ×4 / bridge tables /
+    sql attributes description_suggester）。中文兜底模板、`_normalize_label` 对含 CJK
+    的合格标签原样保留（不再 `to_term_name`）、`_fit_description_suggestion` 句末补
+    `。！？`；description_suggester 保持独立预算（≤3 句 / ≤500 字符）。
+  - **unmatched FK 补挂路径**：`semantic/unmatched_fks.py` 在 zh 模式下调用新增的
+    `term_extractor.suggest_column_labels`（`column_label` 任务）生成中文列名，
+    避免回落到 `_column_to_attr_name` 的英文驼峰（实测修复 372 个英文属性名）。
+  - **后管配置**：新增 `GET/PUT /api/configurations/semantic-output-language`
+    （含同目录 `openapi.ts`）；`Settings → Management` 加 “Semantic generation
+    language” 下拉（`SemanticLanguageCard` / `frontend/lib/semanticLanguage.ts`）。
+  - **Hive 连接类型**：`connectors/connection_string_factory.py` 增加 `hive://`
+    分支（默认端口 10000）；前端 `ConnectionType.HIVE` 枚举/字段/类型补齐。
+    本机连接改为 DB 连接配置（`catalog_database.connection`），连接级
+    `table_allow_regex` 承载 100 表白名单，`CONNECTION_STRINGS` 置空。
+  - **检索 / 问答**：`dal/search.py` 中文切词（`_WORD_RE` 增 CJK 段、同义词边界与
+    SQL 正则同步）；Chat 回答语言跟随提问（`text_to_sql/models.py`、
+    `react/prompts.py`）；SQL 仍要求使用真实物理表列名。
+  - **i18n（S2-01）**：自建 `frontend/lib/i18n`（en/zh 字典 + LocaleProvider、
+    `User.language` + `ao-locale` cookie、Settings→Appearance→Language 页 +
+    UserMenu 语言菜单），全量界面文案抽取与中文翻译。T-001/T-004 文案：
+    `zh.ts` 的 `Data`→数据目录 等 6 值；`Entities`→承载表。
+  - **测试与生成物**：新增 `semantic/tests/test_output_language*.py`、
+    `test_term_normalize.py`、`test_language_fallbacks.py`、`test_search_cjk.py`、
+    `server/sql_attributes/tests/`，增补 `test_unmatched_fks.py` /
+    `test_connection_string_factory.py`；`ingestion_service/tests/test_completion_logs.py`
+    增 `record_run_start` / `record_run_finish` stub（防单测写真实编译历史）；
+    重新生成 `docs/openapi/auto-ontology-api.json` 与
+    `mcp/auto_ontology_mcp/auto-ontology-api.json`。
+- 数据变更（本机库 `auto_ontology`）：清 3 库（wideworldimporters / open_admin /
+  hive_local）后，经 2 条 DB 连接重载 121 表 / 2,508 列（hive_local 100 表 2,279 列
+  + open_admin 21 表 229 列），中文重编译后 121 Term / 2,506 ColumnAttribute 全部中文，
+  eligible 列中文覆盖 100%；semantic_fk 0、term_family 0、sql_attribute 0、
+  sql_query 0。清库前备份在
+  `../协作/reports/S2-02-runbook-20261227/auto_ontology_before_s2_02_v5.dump`（2.24 GB）
+  + `model_before_s2_02_v5.yaml`。
+- 验证：pytest 2,869 passed / 1,067 skipped / 1 failed（`test_react_catalog.py` 缺
+  `POSTGRES_USER` 的环境相关失败，与本次改动无关；修复后定向 108 + 29 passed）；
+  前端 tsc / build / `pnpm openapi` 无 diff；live 验证中文描述建议（全角句末）、
+  语言配置切换（en/zh 即时生效、重启保持）、中文搜索、中文 Chat（open_admin 上
+  「订单信息表有多少条订单」→ 24,644 条，SQL 用物理表 `open_admin.order_info`）。
+- 已知取舍 / 备注：3 个同名 Term 保留既有 ` (db.schema.table)` 消歧后缀
+  （`信用申请事件`、`信贷风险评级`、`客户基础信息`）；2 个 `is_not_useful` 列
+  （`dict.col2`、`dict.demo`）按产品口径不编；`en` 配置只关闭中文 prompt 契约、
+  不翻译已有内容，中文输入的名称模型仍可能回中文；`semantic_compilation_history`
+  含 1 条调度器自动 run（id 35，0 表）与 1 条并发 aborted（id 23）。
+- 详见 `../协作/reports/S2-02-语义层中文化-实施与验收报告-v1.md`。

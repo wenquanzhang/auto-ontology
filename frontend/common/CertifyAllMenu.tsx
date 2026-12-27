@@ -12,6 +12,7 @@ import { Toast } from '@/common/Toast';
 import { ToastVariant } from '@/enums/toast';
 import { CertificationStatus } from '@/enums/certification';
 import { Hint } from '@/common/Hint';
+import { useT } from '@/lib/i18n/provider';
 
 type CertifyAllMenuProps = {
 	/**
@@ -36,6 +37,7 @@ const CHOICES = [
  * icon with a drop-down arrow, offering Certify All and Pending Approval All.
  */
 export const CertifyAllMenu = ({ onApply }: CertifyAllMenuProps) => {
+	const t = useT();
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +48,7 @@ export const CertifyAllMenu = ({ onApply }: CertifyAllMenuProps) => {
 		try {
 			await onApply(certified);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Failed to update certification');
+			setError(err instanceof Error ? err.message : t('Failed to update certification'));
 		} finally {
 			setSaving(false);
 		}
@@ -65,14 +67,14 @@ export const CertifyAllMenu = ({ onApply }: CertifyAllMenuProps) => {
 				className="flex items-center"
 				panelClassName="min-w-[197px] overflow-hidden !border-0 !shadow-menu py-1.5"
 				trigger={({ open, toggle }) => (
-					<Hint text={saving ? 'Saving Certification…' : 'Certify All'}>
+					<Hint text={saving ? t('Saving Certification…') : t('Certify All')}>
 						<button
 							type="button"
 							onClick={(event) => {
 								if (saving) return;
 								toggle(event);
 							}}
-							aria-label="Certify All"
+							aria-label={t('Certify All')}
 							aria-haspopup="menu"
 							aria-expanded={open}
 							// `aria-disabled` rather than `disabled`, so the focus survives the save.
@@ -99,7 +101,7 @@ export const CertifyAllMenu = ({ onApply }: CertifyAllMenuProps) => {
 								className="flex h-8 w-full items-center gap-1 pr-2 pl-3 text-left text-sm whitespace-nowrap text-body transition-colors hover:bg-action-light-hover hover:text-action-text"
 							>
 								<CertificationBadge status={choice.status} iconOnly decorative />
-								{choice.label}
+								{t(choice.label)}
 							</button>
 						))}
 					</div>

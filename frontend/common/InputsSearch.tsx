@@ -6,6 +6,7 @@
 
 import type { KeyboardEvent } from 'react';
 import { Icon, IconName } from '@/common/icons';
+import { useT } from '@/lib/i18n/provider';
 
 export type InputsSearchProps = {
 	value: string;
@@ -35,51 +36,59 @@ export type InputsSearchProps = {
 export const InputsSearch = ({
 	value,
 	onChange,
-	placeholder = 'Search',
+	placeholder,
 	disabled = false,
 	autoFocus = false,
 	onKeyDown,
 	className = '',
 	borderless = false,
 	'aria-label': ariaLabel,
-}: InputsSearchProps) => (
-	<div
-		className={`group flex h-9 items-center justify-between bg-surface-default transition-colors ${
-			borderless
-				? 'border-b border-[var(--color-menu-divider)] pr-2 pl-4 focus-within:border-divider-strong'
-				: 'rounded-lg px-1.5 border border-divider focus-within:border-divider-strong'
-		} ${className}`}
-	>
+}: InputsSearchProps) => {
+	const t = useT();
+	const resolvedPlaceholder = placeholder ?? t('Search');
+	return (
 		<div
-			className={`flex min-w-0 flex-1 items-center gap-1 ${borderless ? 'flex-row-reverse' : ''}`}
+			className={`group flex h-9 items-center justify-between bg-surface-default transition-colors ${
+				borderless
+					? 'border-b border-[var(--color-menu-divider)] pr-2 pl-4 focus-within:border-divider-strong'
+					: 'rounded-lg px-1.5 border border-divider focus-within:border-divider-strong'
+			} ${className}`}
 		>
-			{/* A dropdown's search row shows the clear button instead once there is text. */}
-			{!(borderless && value !== '') && (
-				<Icon name={IconName.Search} className="h-6 w-6 shrink-0 text-body" aria-hidden />
-			)}
-			<input
-				type="text"
-				value={value}
-				disabled={disabled}
-				autoFocus={autoFocus}
-				onChange={(event) => onChange(event.target.value)}
-				onKeyDown={onKeyDown}
-				placeholder={placeholder}
-				aria-label={ariaLabel ?? placeholder}
-				className={`min-w-0 flex-1 bg-transparent text-sm text-body outline-none placeholder:text-secondary disabled:text-disabled disabled:placeholder:text-disabled ${
-					disabled ? '' : 'group-hover:placeholder:text-body'
-				}`}
-			/>
-		</div>
-		{value !== '' && !disabled && (
-			<button
-				type="button"
-				onClick={() => onChange('')}
-				aria-label="Clear search"
-				className="h-6 w-6 shrink-0 rounded text-body transition-colors hover:bg-action-light-hover hover:text-action-text focus-visible:bg-action-light-hover focus-visible:text-action-text focus-visible:outline-none"
+			<div
+				className={`flex min-w-0 flex-1 items-center gap-1 ${borderless ? 'flex-row-reverse' : ''}`}
 			>
-				<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
-			</button>
-		)}
-	</div>
-);
+				{/* A dropdown's search row shows the clear button instead once there is text. */}
+				{!(borderless && value !== '') && (
+					<Icon
+						name={IconName.Search}
+						className="h-6 w-6 shrink-0 text-body"
+						aria-hidden
+					/>
+				)}
+				<input
+					type="text"
+					value={value}
+					disabled={disabled}
+					autoFocus={autoFocus}
+					onChange={(event) => onChange(event.target.value)}
+					onKeyDown={onKeyDown}
+					placeholder={resolvedPlaceholder}
+					aria-label={ariaLabel ?? resolvedPlaceholder}
+					className={`min-w-0 flex-1 bg-transparent text-sm text-body outline-none placeholder:text-secondary disabled:text-disabled disabled:placeholder:text-disabled ${
+						disabled ? '' : 'group-hover:placeholder:text-body'
+					}`}
+				/>
+			</div>
+			{value !== '' && !disabled && (
+				<button
+					type="button"
+					onClick={() => onChange('')}
+					aria-label={t('Clear search')}
+					className="h-6 w-6 shrink-0 rounded text-body transition-colors hover:bg-action-light-hover hover:text-action-text focus-visible:bg-action-light-hover focus-visible:text-action-text focus-visible:outline-none"
+				>
+					<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
+				</button>
+			)}
+		</div>
+	);
+};

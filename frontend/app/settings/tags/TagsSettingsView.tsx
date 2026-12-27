@@ -58,6 +58,8 @@ import {
 	tagPath,
 } from './tags-path';
 import { initials } from '@/lib/initials';
+import { useT } from '@/lib/i18n/provider';
+import type { TFunction } from '@/lib/i18n';
 
 /** As long as the Rules list waits: long enough to type a word into the box. */
 const SEARCH_DEBOUNCE_MS = 1000;
@@ -81,8 +83,8 @@ type NameDialog = { mode: 'create' } | { mode: 'rename'; tag: Tag };
  * untouched tag has them byte-identical and no date parsing is needed to tell.
  * Rendering the creation date twice would read as an edit that never happened.
  */
-const modifiedLabel = (tag: Tag): string =>
-	tag.modified === tag.created ? 'Never' : formatDate(tag.modified);
+const modifiedLabel = (tag: Tag, t: TFunction): string =>
+	tag.modified === tag.created ? t('Never') : formatDate(tag.modified);
 
 /**
  * Every cell keeps its content on a 20px line — the height of an author avatar
@@ -106,8 +108,9 @@ const TAG_PILL =
  * beside `AUTO_GENERATED_LABEL` in `constants/tags.ts` says.
  */
 const TagAuthorCell = ({ author }: { author: TagAuthor | null | undefined }) => {
+	const t = useT();
 	const name = author?.name || author?.email || '';
-	const label = name || AUTO_GENERATED_LABEL;
+	const label = name || t(AUTO_GENERATED_LABEL);
 
 	return (
 		<span className="flex min-w-0 items-center gap-2">
@@ -134,64 +137,76 @@ const TAGS_SKELETON_COLUMNS = [
  * search row ending in Create New Tag, the table with its real header and 36px rows, and the
  * pager under it. The panel clips what does not fit, as it does the real rows.
  */
-const TagsListSkeleton = () => (
-	<div role="status" aria-label="Loading tags" className="flex w-full flex-1 flex-col gap-5">
-		<div aria-hidden className="flex items-center gap-3">
-			<SkeletonBlock onPage variant={SkeletonVariant.CIRCLE} className="h-6 w-6 shrink-0" />
-			<SkeletonBlock onPage className="h-6 w-16" />
-		</div>
-		<div aria-hidden className="flex items-center gap-2">
-			<SkeletonBlock
-				onPage
-				variant={SkeletonVariant.RECTANGLE}
-				className="h-9 min-w-0 flex-1"
-			/>
-			<SkeletonBlock
-				onPage
-				variant={SkeletonVariant.RECTANGLE}
-				className="h-9 w-9 shrink-0"
-			/>
-			<SkeletonBlock
-				onPage
-				variant={SkeletonVariant.RECTANGLE}
-				className="h-9 w-9 shrink-0"
-			/>
-			<SkeletonBlock
-				onPage
-				variant={SkeletonVariant.RECTANGLE}
-				className="h-9 w-[136px] shrink-0"
-			/>
-		</div>
-		<div aria-hidden className={`${TABLE_CARD_CONTAINER_CLASSNAME} min-h-0`}>
-			<div className="flex h-8 items-center bg-surface-header dark:bg-divider">
-				{TAGS_SKELETON_COLUMNS.map((column) => (
-					<div
-						key={column.label}
-						className={`${column.className} px-5 text-sm font-semibold whitespace-nowrap text-heading`}
-					>
-						{column.label}
-					</div>
-				))}
+const TagsListSkeleton = () => {
+	const t = useT();
+	return (
+		<div
+			role="status"
+			aria-label={t('Loading tags')}
+			className="flex w-full flex-1 flex-col gap-5"
+		>
+			<div aria-hidden className="flex items-center gap-3">
+				<SkeletonBlock
+					onPage
+					variant={SkeletonVariant.CIRCLE}
+					className="h-6 w-6 shrink-0"
+				/>
+				<SkeletonBlock onPage className="h-6 w-16" />
 			</div>
-			{Array.from({ length: 12 }).map((_, row) => (
-				<div key={row} className="flex h-9 items-center border-t border-divider">
+			<div aria-hidden className="flex items-center gap-2">
+				<SkeletonBlock
+					onPage
+					variant={SkeletonVariant.RECTANGLE}
+					className="h-9 min-w-0 flex-1"
+				/>
+				<SkeletonBlock
+					onPage
+					variant={SkeletonVariant.RECTANGLE}
+					className="h-9 w-9 shrink-0"
+				/>
+				<SkeletonBlock
+					onPage
+					variant={SkeletonVariant.RECTANGLE}
+					className="h-9 w-9 shrink-0"
+				/>
+				<SkeletonBlock
+					onPage
+					variant={SkeletonVariant.RECTANGLE}
+					className="h-9 w-[136px] shrink-0"
+				/>
+			</div>
+			<div aria-hidden className={`${TABLE_CARD_CONTAINER_CLASSNAME} min-h-0`}>
+				<div className="flex h-8 items-center bg-surface-header dark:bg-divider">
 					{TAGS_SKELETON_COLUMNS.map((column) => (
-						<div key={column.label} className={`${column.className} px-5`}>
-							<SkeletonBlock className={column.cell} />
+						<div
+							key={column.label}
+							className={`${column.className} px-5 text-sm font-semibold whitespace-nowrap text-heading`}
+						>
+							{t(column.label)}
 						</div>
 					))}
 				</div>
-			))}
+				{Array.from({ length: 12 }).map((_, row) => (
+					<div key={row} className="flex h-9 items-center border-t border-divider">
+						{TAGS_SKELETON_COLUMNS.map((column) => (
+							<div key={column.label} className={`${column.className} px-5`}>
+								<SkeletonBlock className={column.cell} />
+							</div>
+						))}
+					</div>
+				))}
+			</div>
+			<div aria-hidden className="mt-auto flex items-center gap-3 px-2 pb-4">
+				<SkeletonBlock onPage variant={SkeletonVariant.CIRCLE} className="h-8 w-8" />
+				<SkeletonBlock onPage variant={SkeletonVariant.CIRCLE} className="h-8 w-8" />
+				<SkeletonBlock onPage className="h-3 w-24" />
+			</div>
 		</div>
-		<div aria-hidden className="mt-auto flex items-center gap-3 px-2 pb-4">
-			<SkeletonBlock onPage variant={SkeletonVariant.CIRCLE} className="h-8 w-8" />
-			<SkeletonBlock onPage variant={SkeletonVariant.CIRCLE} className="h-8 w-8" />
-			<SkeletonBlock onPage className="h-3 w-24" />
-		</div>
-	</div>
-);
+	);
+};
 
 const TagsList = () => {
+	const t = useT();
 	const router = useRouter();
 	// This page is the only one that writes the vocabulary, and every picker in
 	// the app reads it. Each write below tells the cache so, which is what
@@ -232,8 +247,8 @@ const TagsList = () => {
 	}, []);
 	const userOptions = users.map((user) => ({ value: user.id, label: user.name || user.email }));
 	const filterGroups: FilterGroup[] = [
-		{ key: 'createdBy', label: 'Created By', options: userOptions, single: true },
-		{ key: 'modifiedBy', label: 'Modified By', options: userOptions, single: true },
+		{ key: 'createdBy', label: t('Created By'), options: userOptions, single: true },
+		{ key: 'modifiedBy', label: t('Modified By'), options: userOptions, single: true },
 	];
 
 	// The height of the panel the list sits in, which is what sets the page size.
@@ -279,10 +294,10 @@ const TagsList = () => {
 				limit,
 			});
 			setHasLoaded(true);
-			if (response.error) return { error: response.message ?? 'Failed to load tags.' };
+			if (response.error) return { error: response.message ?? t('Failed to load tags.') };
 			return { items: response.data ?? [], total: response.total ?? 0 };
 		},
-		[debouncedQuery, sortBy, direction, filter, page, pageSize],
+		[debouncedQuery, sortBy, direction, filter, page, pageSize, t],
 	);
 
 	const {
@@ -348,7 +363,10 @@ const TagsList = () => {
 		setSubmitting(false);
 
 		if (response.error) {
-			setSubmitError(response.message ?? `Failed to ${creating ? 'create' : 'rename'} tag.`);
+			setSubmitError(
+				response.message ??
+					(creating ? t('Failed to create tag.') : t('Failed to rename tag.')),
+			);
 			return;
 		}
 
@@ -382,7 +400,7 @@ const TagsList = () => {
 		setDeleting(false);
 
 		if (response.error) {
-			setDeleteError(response.message ?? 'Failed to delete tag.');
+			setDeleteError(response.message ?? t('Failed to delete tag.'));
 			return;
 		}
 
@@ -406,7 +424,7 @@ const TagsList = () => {
 	const columns: TableColumn<Tag>[] = [
 		{
 			key: 'name',
-			header: 'Name',
+			header: t('Name'),
 			// A real link rather than the row's click handler alone: it keeps
 			// middle-click and "open in new tab" on the tag's name. The row stays
 			// clickable too, so the whole width still opens the tag.
@@ -425,14 +443,14 @@ const TagsList = () => {
 		},
 		{
 			key: 'created_by',
-			header: 'Created By',
+			header: t('Created By'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (tag) => <TagAuthorCell author={tag.created_by_user} />,
 		},
 		{
 			key: 'created',
-			header: 'Created Date',
+			header: t('Created Date'),
 			width: 'w-px',
 			nowrap: true,
 			className: CELL_LINE,
@@ -440,7 +458,7 @@ const TagsList = () => {
 		},
 		{
 			key: 'modified_by',
-			header: 'Modified By',
+			header: t('Modified By'),
 			width: 'w-px',
 			nowrap: true,
 			// Blank rather than an author for a tag nothing has edited: there is no
@@ -452,15 +470,15 @@ const TagsList = () => {
 		},
 		{
 			key: 'modified',
-			header: 'Modified Date',
+			header: t('Modified Date'),
 			width: 'w-px',
 			nowrap: true,
 			className: CELL_LINE,
-			cell: (tag) => modifiedLabel(tag),
+			cell: (tag) => modifiedLabel(tag, t),
 		},
 		{
 			key: 'actions',
-			header: <span className="sr-only">Actions</span>,
+			header: <span className="sr-only">{t('Actions')}</span>,
 			width: 'w-px',
 			nowrap: true,
 			// Hugs the menu button: tighter side padding than the other columns.
@@ -477,12 +495,12 @@ const TagsList = () => {
 						<PopoverMenu
 							items={[
 								{
-									label: 'Rename Tag',
+									label: t('Rename Tag'),
 									icon: <Icon name={IconName.Pencil} className="h-6 w-6" />,
 									onClick: () => openRenameModal(tag),
 								},
 								{
-									label: 'Delete Tag',
+									label: t('Delete Tag'),
 									icon: <Icon name={IconName.Trash} className="h-6 w-6" />,
 									onClick: () => handleRequestDelete(tag),
 									danger: true,
@@ -495,7 +513,7 @@ const TagsList = () => {
 									iconOnly
 									type="button"
 									onClick={toggle}
-									aria-label={`Actions for ${tag.name}`}
+									aria-label={t('Actions for {name}', { name: tag.name })}
 								>
 									<Icon name={IconName.DotsVertical} className="h-6 w-6" />
 								</Button>
@@ -525,7 +543,7 @@ const TagsList = () => {
 							<div className="flex items-center gap-3">
 								<Icon name={IconName.Tag} className="h-6 w-6 shrink-0 text-body" />
 								<Text as="h1" variant={TextVariant.PageTitle}>
-									Tags
+									{t('Tags')}
 								</Text>
 							</div>
 
@@ -542,8 +560,8 @@ const TagsList = () => {
 									<InputsSearch
 										value={query}
 										onChange={setQuery}
-										placeholder="Search Tags…"
-										aria-label="Search tags"
+										placeholder={t('Search Tags…')}
+										aria-label={t('Search tags')}
 										className="min-w-0 flex-1"
 									/>
 									<FilterMenu
@@ -566,7 +584,10 @@ const TagsList = () => {
 									/>
 									<SortMenu
 										bordered
-										options={SORT_OPTIONS}
+										options={SORT_OPTIONS.map((option) => ({
+											...option,
+											label: t(option.label),
+										}))}
 										sortBy={sortBy}
 										direction={direction}
 										onChange={(nextSortBy, nextDirection) => {
@@ -582,7 +603,7 @@ const TagsList = () => {
 										iconPosition="left"
 									>
 										<Icon name={IconName.Tag} className="h-6 w-6" />
-										Create New Tag
+										{t('Create New Tag')}
 									</Button>
 								</div>
 							) : null}
@@ -594,7 +615,7 @@ const TagsList = () => {
 							) : null}
 
 							{loading ? (
-								<div className="py-2" role="status" aria-label="Loading tags">
+								<div className="py-2" role="status" aria-label={t('Loading tags')}>
 									<SkeletonRows rows={4} />
 								</div>
 							) : tags.length > 0 ? (
@@ -630,7 +651,11 @@ const TagsList = () => {
 												lastItemIndex,
 												totalItems,
 											}) =>
-												`${firstItemIndex}-${lastItemIndex} out of ${totalItems}`
+												t('{first}-{last} out of {total}', {
+													first: firstItemIndex,
+													last: lastItemIndex,
+													total: totalItems,
+												})
 											}
 										/>
 									</PaginationRoot>
@@ -648,19 +673,23 @@ const TagsList = () => {
 										className="flex-1"
 										message={
 											debouncedQuery
-												? `'${debouncedQuery}' Tag Not Found`
-												: 'No Tags Match The Filters'
+												? t("'{query}' Tag Not Found", {
+														query: debouncedQuery,
+													})
+												: t('No Tags Match The Filters')
 										}
 									/>
 								) : (
 									<EmptyState
 										variant={EmptyStateVariant.Inline}
 										icon={IconName.Tag}
-										title="No Tags Yet"
-										description="Tags label catalog items so they can be found and governed together."
+										title={t('No Tags Yet')}
+										description={t(
+											'Tags label catalog items so they can be found and governed together.',
+										)}
 										action={{
 											shadow: false,
-											label: 'Create New Tag',
+											label: t('Create New Tag'),
 											icon: IconName.Tag,
 											onClick: openCreateModal,
 										}}
@@ -677,8 +706,8 @@ const TagsList = () => {
 				open={dialog !== null}
 				onClose={closeDialog}
 				icon={IconName.Tag}
-				title={renaming == null ? 'Create New Tag' : 'Rename Tag'}
-				submitLabel={renaming == null ? 'Create' : 'Save'}
+				title={renaming == null ? t('Create New Tag') : t('Rename Tag')}
+				submitLabel={renaming == null ? t('Create') : t('Save')}
 				canSubmit={canSubmit}
 				onSubmit={handleSubmit}
 				error={submitError}
@@ -689,9 +718,9 @@ const TagsList = () => {
 						className="mb-1 flex items-center gap-2 text-sm font-semibold text-body"
 					>
 						<Icon name={IconName.Tag} className="h-6 w-6 text-secondary" />
-						Tag Name
+						{t('Tag Name')}
 						<span className="font-normal text-secondary">
-							(Max. {MAX_TAG_NAME_LENGTH})
+							{t('(Max. {max})', { max: MAX_TAG_NAME_LENGTH })}
 						</span>
 					</label>
 					<TextInput
@@ -706,7 +735,7 @@ const TagsList = () => {
 							// makes it stale rather than helpful.
 							setSubmitError(null);
 						}}
-						placeholder="Type Tag Name"
+						placeholder={t('Type Tag Name')}
 					/>
 				</div>
 
@@ -716,11 +745,16 @@ const TagsList = () => {
 
 			<ConfirmModal
 				open={confirmDeleteTag !== null}
-				title="Delete Tag"
+				title={t('Delete Tag')}
 				message={
 					confirmDeleteTag == null
 						? ''
-						: `Are you sure you want to delete "${confirmDeleteTag.name}"? This action cannot be undone.`
+						: t(
+								'Are you sure you want to delete "{name}"? This action cannot be undone.',
+								{
+									name: confirmDeleteTag.name,
+								},
+							)
 				}
 				onConfirm={handleConfirmDelete}
 				onCancel={handleCancelDelete}

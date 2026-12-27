@@ -116,6 +116,8 @@ model User {
   image              String?
   // YYYY-MM-DD, set by the user on their My Profile page.
   birthday           String?
+  // UI language preference: 'en' or 'zh' (see lib/i18n). Null means English.
+  language           String?
   createdAt          DateTime                @default(now())
   updatedAt          DateTime                @updatedAt
   role               String?

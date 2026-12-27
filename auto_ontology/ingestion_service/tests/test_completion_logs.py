@@ -401,6 +401,11 @@ def _patch_semantic_scheduler(
     monkeypatch.setattr(mod, "is_flag_enabled", lambda key: True)
     monkeypatch.setattr(mod, "resolve_database_names", lambda: databases)
     monkeypatch.setattr(mod, "run_semantic_compilation", run)
+    # The run-history rows are written to the live Postgres the test process is
+    # pointed at; stubbing them keeps a unit test of the pass from recording
+    # bogus compilation runs in a real deployment's history.
+    monkeypatch.setattr(mod, "record_run_start", lambda: 7)
+    monkeypatch.setattr(mod, "record_run_finish", lambda *_args, **_kwargs: None)
 
     async def _record_propagation(_label: str) -> None:
         _PROPAGATED.append(True)

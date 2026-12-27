@@ -73,12 +73,15 @@ import { Size, ButtonTheme } from '@/enums/button';
 import { TextVariant } from '@/enums/text';
 import { ToastVariant } from '@/enums/toast';
 import { Hint } from '@/common/Hint';
+import type { TFunction } from '@/lib/i18n';
+import { useT } from '@/lib/i18n/provider';
 
 export type ComposerEditValue = string | string[];
 
 export const LabelList = ({ values }: { values: string[] }) => {
+	const t = useT();
 	const nonEmptyValues = values.filter((v) => v.trim() !== '');
-	if (nonEmptyValues.length === 0) return <span className="text-disabled">None</span>;
+	if (nonEmptyValues.length === 0) return <span className="text-disabled">{t('None')}</span>;
 	return (
 		<ul className="flex flex-wrap gap-1">
 			{nonEmptyValues.map((v, i) => (
@@ -90,18 +93,21 @@ export const LabelList = ({ values }: { values: string[] }) => {
 	);
 };
 
-export const ZonesRow = ({ zones }: { zones: TermZone[] }) => (
-	<div className="mt-2 flex flex-wrap items-center gap-1.5">
-		<span className="text-xs text-secondary">Zones:</span>
-		{zones.length > 0 ? (
-			zones.map((zone) => (
-				<Tag key={zone.id} label={zone.name} color={zone.color} muted={!zone.enabled} />
-			))
-		) : (
-			<span className="text-xs text-secondary">-</span>
-		)}
-	</div>
-);
+export const ZonesRow = ({ zones }: { zones: TermZone[] }) => {
+	const t = useT();
+	return (
+		<div className="mt-2 flex flex-wrap items-center gap-1.5">
+			<span className="text-xs text-secondary">{t('Zones:')}</span>
+			{zones.length > 0 ? (
+				zones.map((zone) => (
+					<Tag key={zone.id} label={zone.name} color={zone.color} muted={!zone.enabled} />
+				))
+			) : (
+				<span className="text-xs text-secondary">-</span>
+			)}
+		</div>
+	);
+};
 
 export type ComposerPageHeader = {
 	/** Rendered as the page title. Every composed page names the entity it shows. */
@@ -208,33 +214,41 @@ const CatalogCard = ({
 	info?: string;
 	trailing?: ReactNode;
 	children: ReactNode;
-}) => (
-	<section
-		id={id}
-		// No overflow clipping: tooltips inside the card (a certification badge near the edge) must
-		// be able to extend past it.
-		className="rounded-lg border border-divider bg-surface-default  "
-	>
-		<div className="flex h-8 items-center gap-1 border-b border-divider px-2 py-1 ">
-			{icon ? <Icon name={icon} className="h-6 w-6 shrink-0 text-body" /> : null}
-			<h2 className="min-w-0 truncate text-sm font-semibold text-body">{title}</h2>
-			{info ? (
-				<Tooltip slotContent={info} side="bottom" align="start" className={TOOLTIP_CLASS}>
-					<button
-						type="button"
-						aria-label={`About ${title}`}
-						className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-body transition-colors hover:bg-action-light-hover hover:text-action-text"
+}) => {
+	const t = useT();
+	return (
+		<section
+			id={id}
+			// No overflow clipping: tooltips inside the card (a certification badge near the edge) must
+			// be able to extend past it.
+			className="rounded-lg border border-divider bg-surface-default  "
+		>
+			<div className="flex h-8 items-center gap-1 border-b border-divider px-2 py-1 ">
+				{icon ? <Icon name={icon} className="h-6 w-6 shrink-0 text-body" /> : null}
+				<h2 className="min-w-0 truncate text-sm font-semibold text-body">{t(title)}</h2>
+				{info ? (
+					<Tooltip
+						slotContent={t(info)}
+						side="bottom"
+						align="start"
+						className={TOOLTIP_CLASS}
 					>
-						<Icon name={IconName.Info} className="h-6 w-6" />
-					</button>
-				</Tooltip>
-			) : null}
-			<span className="flex-1" />
-			{trailing}
-		</div>
-		{children}
-	</section>
-);
+						<button
+							type="button"
+							aria-label={t('About {name}', { name: t(title) })}
+							className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-body transition-colors hover:bg-action-light-hover hover:text-action-text"
+						>
+							<Icon name={IconName.Info} className="h-6 w-6" />
+						</button>
+					</Tooltip>
+				) : null}
+				<span className="flex-1" />
+				{trailing}
+			</div>
+			{children}
+		</section>
+	);
+};
 
 /**
  * "AO-IL Status Ribbon": the entity's certification beside its title, one
@@ -255,14 +269,17 @@ const RIBBON: Record<CertificationStatus, { label: string; tone: string }> = {
 	},
 };
 
-const StatusRibbon = ({ status }: { status: CertificationStatus }) => (
-	<span
-		className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg pr-2 pl-1 text-sm font-semibold ${RIBBON[status].tone}`}
-	>
-		<CertificationBadge status={status} iconOnly decorative />
-		{RIBBON[status].label}
-	</span>
-);
+const StatusRibbon = ({ status }: { status: CertificationStatus }) => {
+	const t = useT();
+	return (
+		<span
+			className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg pr-2 pl-1 text-sm font-semibold ${RIBBON[status].tone}`}
+		>
+			<CertificationBadge status={status} iconOnly decorative />
+			{t(RIBBON[status].label)}
+		</span>
+	);
+};
 
 /**
  * A catalog data table with the design's sort control in its title row. Every
@@ -352,34 +369,37 @@ const CertificationCellsCard = ({
 	cells: NonNullable<ComposerCertification['cells']>;
 	editing: boolean;
 	onChange?: (id: string, certified: boolean) => void | boolean | Promise<void | boolean>;
-}) => (
-	<CatalogCard title="Certification" icon={IconName.CertificationMark}>
-		<ul className="grid auto-cols-fr grid-flow-col divide-x divide-divider">
-			{cells.map((cell) => (
-				<li
-					key={cell.label}
-					className="flex min-w-0 items-center justify-between gap-2 p-3 text-sm text-body"
-				>
-					<span className="flex min-w-0 items-center gap-1">
-						<Icon name={cell.icon} className="h-6 w-6 shrink-0" />
-						<span className="truncate">{cell.label}</span>
-					</span>
-					{editing &&
-					onChange != null &&
-					cell.id != null &&
-					cell.status !== CertificationStatus.Partial ? (
-						<CertificationSelect
-							certified={cell.status === CertificationStatus.Certified}
-							onChange={(next) => onChange(cell.id as string, next)}
-						/>
-					) : (
-						<CertificationBadge status={cell.status} iconOnly />
-					)}
-				</li>
-			))}
-		</ul>
-	</CatalogCard>
-);
+}) => {
+	const t = useT();
+	return (
+		<CatalogCard title={t('Certification')} icon={IconName.CertificationMark}>
+			<ul className="grid auto-cols-fr grid-flow-col divide-x divide-divider">
+				{cells.map((cell) => (
+					<li
+						key={cell.label}
+						className="flex min-w-0 items-center justify-between gap-2 p-3 text-sm text-body"
+					>
+						<span className="flex min-w-0 items-center gap-1">
+							<Icon name={cell.icon} className="h-6 w-6 shrink-0" />
+							<span className="truncate">{cell.label}</span>
+						</span>
+						{editing &&
+						onChange != null &&
+						cell.id != null &&
+						cell.status !== CertificationStatus.Partial ? (
+							<CertificationSelect
+								certified={cell.status === CertificationStatus.Certified}
+								onChange={(next) => onChange(cell.id as string, next)}
+							/>
+						) : (
+							<CertificationBadge status={cell.status} iconOnly />
+						)}
+					</li>
+				))}
+			</ul>
+		</CatalogCard>
+	);
+};
 
 /**
  * "Entities (n)" / "Related Terms (n)" in the catalog side column: a titled card of green chips
@@ -394,6 +414,7 @@ const SideChipsCard = ({
 	onTermClick: (termId: string) => void;
 	onEntityClick: (focusId: string) => void;
 }) => {
+	const t = useT();
 	const chips =
 		section.type === ComposerSectionKind.ENTITY_CHIPS
 			? section.entities.map((entity) => ({
@@ -408,7 +429,7 @@ const SideChipsCard = ({
 				}));
 	return (
 		<CatalogCard
-			title={`${section.title} (${chips.length})`}
+			title={`${t(section.title)} (${chips.length})`}
 			icon={
 				section.type === ComposerSectionKind.ENTITY_CHIPS
 					? IconName.BiElements
@@ -417,7 +438,7 @@ const SideChipsCard = ({
 		>
 			<ul className="flex flex-wrap gap-2 p-3">
 				{chips.length === 0 ? (
-					<li className="flex h-6 items-center text-sm text-disabled">None</li>
+					<li className="flex h-6 items-center text-sm text-disabled">{t('None')}</li>
 				) : (
 					chips.map((chip) => (
 						<li key={chip.id} className="max-w-full">
@@ -438,20 +459,20 @@ const isSideChips = (
 		section.type === ComposerSectionKind.RELATED_TERMS_CHIPS) &&
 	section.side === 'right';
 
-function composerSectionHeading(section: ComposerSection): string {
+function composerSectionHeading(t: TFunction, section: ComposerSection): string {
 	switch (section.type) {
 		case ComposerSectionKind.LOADING_PANEL:
-			return section.message;
+			return t(section.message);
 		case ComposerSectionKind.ZONES_CHIPS:
-			return `${section.title} (${section.zones.length})`;
+			return `${t(section.title)} (${section.zones.length})`;
 		case ComposerSectionKind.RELATED_TERMS_CHIPS:
-			return `${section.title} (${section.terms.length})`;
+			return `${t(section.title)} (${section.terms.length})`;
 		case ComposerSectionKind.ENTITY_TAGS:
-			return `${section.title} (${section.tags.length})`;
+			return `${t(section.title)} (${section.tags.length})`;
 		case ComposerSectionKind.OWNER:
-			return section.title;
+			return t(section.title);
 		default:
-			return section.title;
+			return t(section.title);
 	}
 }
 
@@ -465,6 +486,7 @@ const DescriptionSuggestion = ({
 	/** Draws the design's "AO-IL AI / Description" block: full width, under the field. */
 	catalog?: boolean;
 }) => {
+	const t = useT();
 	const [suggestion, setSuggestion] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -485,13 +507,13 @@ const DescriptionSuggestion = ({
 			.then((result) => {
 				if (cancelled) return;
 				if (result == null || result.trim() === '') {
-					setError('No suggestion available');
+					setError(t('No suggestion available'));
 					return;
 				}
 				setSuggestion(result);
 			})
 			.catch(() => {
-				if (!cancelled) setError('Failed to generate a suggestion');
+				if (!cancelled) setError(t('Failed to generate a suggestion'));
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -517,14 +539,16 @@ const DescriptionSuggestion = ({
 							width={24}
 							height={16}
 						/>
-						<h3 className="text-sm font-semibold text-body">Description Suggestion</h3>
+						<h3 className="text-sm font-semibold text-body">
+							{t('Description Suggestion')}
+						</h3>
 					</div>
 					<div className="flex items-center gap-1">
 						{suggestion != null ? (
 							<>
 								<button
 									type="button"
-									aria-label="Copy suggestion"
+									aria-label={t('Copy suggestion')}
 									onClick={() => void navigator.clipboard?.writeText(suggestion)}
 									className="inline-flex h-6 w-6 items-center justify-center rounded text-body transition-colors hover:bg-action-light-hover hover:text-action-text"
 								>
@@ -535,7 +559,7 @@ const DescriptionSuggestion = ({
 									size={Size.SMALL}
 									onClick={() => onApply(suggestion)}
 								>
-									Apply as Description
+									{t('Apply as Description')}
 								</Button>
 							</>
 						) : null}
@@ -544,8 +568,11 @@ const DescriptionSuggestion = ({
 				<div className="px-3 py-2 text-sm text-body">
 					{loading ? (
 						<span className="flex items-center gap-2 text-secondary">
-							<Spinner aria-label="Generating suggestion" className="h-3.5 w-3.5" />
-							Generating suggestion…
+							<Spinner
+								aria-label={t('Generating suggestion')}
+								className="h-3.5 w-3.5"
+							/>
+							{t('Generating suggestion…')}
 						</span>
 					) : suggestion != null ? (
 						suggestion
@@ -561,7 +588,7 @@ const DescriptionSuggestion = ({
 		<div className="mt-3 rounded-lg border border-action/40 bg-action/[0.06] p-4 dark:border-action/30 dark:bg-action-light-hover">
 			<div className="flex items-center justify-between gap-3">
 				<h3 className="text-xs font-semibold uppercase text-action-fill dark:text-action-text">
-					Description Suggestion
+					{t('Description Suggestion')}
 				</h3>
 				{suggestion != null && (
 					<Button
@@ -570,15 +597,15 @@ const DescriptionSuggestion = ({
 						type="button"
 						onClick={() => onApply(suggestion)}
 					>
-						Apply as Description
+						{t('Apply as Description')}
 					</Button>
 				)}
 			</div>
 			<div className="mt-2 text-sm text-body">
 				{loading ? (
 					<span className="flex items-center gap-2 italic text-action-fill/70 dark:text-action-text/70">
-						<Spinner aria-label="Generating suggestion" className="h-3.5 w-3.5" />
-						Generating suggestion…
+						<Spinner aria-label={t('Generating suggestion')} className="h-3.5 w-3.5" />
+						{t('Generating suggestion…')}
 					</span>
 				) : suggestion != null ? (
 					suggestion
@@ -611,6 +638,7 @@ const EditableTextCard = ({
 	onSuggest?: () => Promise<string | null>;
 	certificationSlot?: ReactNode;
 }) => {
+	const t = useT();
 	const textareaRef = useRef<HTMLTextAreaElement>(null);
 	const [value, setValue] = useState(section.body);
 
@@ -644,8 +672,8 @@ const EditableTextCard = ({
 						value={value}
 						onChange={handleChange}
 						rows={Math.max(1, value.split('\n').length)}
-						placeholder="Enter Description Text"
-						aria-label={section.title}
+						placeholder={t('Enter Description Text')}
+						aria-label={t(section.title)}
 					/>
 				</div>
 				{section.suggestable === true && onSuggest != null && (
@@ -662,7 +690,7 @@ const EditableTextCard = ({
 	return (
 		<div className="rounded-lg border border-action/60 bg-surface-default/90 p-5 ring-1 ring-action/10">
 			<div className="flex items-start justify-between gap-3">
-				<h2 className="text-sm font-semibold text-heading">{section.title}</h2>
+				<h2 className="text-sm font-semibold text-heading">{t(section.title)}</h2>
 				{certificationSlot}
 			</div>
 			<Textarea ref={textareaRef} value={value} onChange={handleChange} rows={4} />
@@ -681,13 +709,13 @@ const EditableTextCard = ({
 					>
 						{saving ? (
 							<>
-								<Spinner aria-label="Saving" className="h-3.5 w-3.5" />
-								Saving…
+								<Spinner aria-label={t('Saving')} className="h-3.5 w-3.5" />
+								{t('Saving…')}
 							</>
 						) : (
 							<>
 								<Icon name={IconName.Save} className="h-6 w-6" aria-hidden />
-								Save
+								{t('Save')}
 							</>
 						)}
 					</Button>
@@ -708,6 +736,7 @@ const EditableTagListCard = ({
 	onChange: (sectionId: string, value: string[]) => void;
 	autoFocus?: boolean;
 }) => {
+	const t = useT();
 	const [tags, setTags] = useState<string[]>(section.values);
 
 	const handleChange = (next: string[]) => {
@@ -734,8 +763,8 @@ const EditableTagListCard = ({
 						value={tags}
 						onChange={handleChange}
 						autoFocus={autoFocus}
-						placeholder="Type a Value And Press Enter"
-						ariaLabel={section.title}
+						placeholder={t('Type a Value And Press Enter')}
+						ariaLabel={t(section.title)}
 					/>
 				</div>
 			</CatalogCard>
@@ -744,19 +773,22 @@ const EditableTagListCard = ({
 
 	return (
 		<div className="rounded-lg border border-action/60 bg-surface-default/90 p-5 ring-1 ring-action/10">
-			<h2 className="text-sm font-semibold text-heading">{section.title}</h2>
+			<h2 className="text-sm font-semibold text-heading">{t(section.title)}</h2>
 			<div className="mt-3">
 				<TagInput
 					value={tags}
 					onChange={handleChange}
 					autoFocus={autoFocus}
-					placeholder="Type a Value And Press Enter"
-					ariaLabel={section.title}
+					placeholder={t('Type a Value And Press Enter')}
+					ariaLabel={t(section.title)}
 				/>
 			</div>
 			<p className="mt-2 text-xs text-secondary">
-				{section.hint ??
-					'Press Enter or comma to add. Backspace to remove the last tag. Paste comma-separated values to add many at once.'}
+				{section.hint != null
+					? t(section.hint)
+					: t(
+							'Press Enter or comma to add. Backspace to remove the last tag. Paste comma-separated values to add many at once.',
+						)}
 			</p>
 		</div>
 	);
@@ -774,15 +806,18 @@ const ReadOnlyTagList = ({
 	/** Shown under the values; used to say why they stayed read-only in edit mode. */
 	hint?: string;
 }) => {
+	const t = useT();
 	const nonEmptyValues = values.filter((v) => v.trim() !== '');
 	return (
 		<div
 			id={sectionId === 'sample_values' ? 'sample-values-section' : undefined}
 			className="rounded-lg border border-divider bg-surface-default/90 p-5"
 		>
-			<h2 className="text-sm font-semibold text-heading">{title}</h2>
+			<h2 className="text-sm font-semibold text-heading">{t(title)}</h2>
 			{nonEmptyValues.length === 0 ? (
-				<p className="mt-3 flex h-6 items-center text-sm italic text-disabled">None</p>
+				<p className="mt-3 flex h-6 items-center text-sm italic text-disabled">
+					{t('None')}
+				</p>
 			) : (
 				<ul className="mt-3 flex flex-wrap gap-1.5">
 					{nonEmptyValues.map((v, i) => (
@@ -792,7 +827,7 @@ const ReadOnlyTagList = ({
 					))}
 				</ul>
 			)}
-			{hint ? <p className="mt-3 text-xs text-secondary">{hint}</p> : null}
+			{hint ? <p className="mt-3 text-xs text-secondary">{t(hint)}</p> : null}
 		</div>
 	);
 };
@@ -819,6 +854,7 @@ const EditableEntityTagsCard = ({
 	section: ComposerEntityTagsSection;
 	onChange: (sectionId: string, value: string[]) => void;
 }) => {
+	const t = useT();
 	const [tags, setTags] = useState<ComposerTagChip[]>(() => [...section.tags].sort(byName));
 
 	const apply = (next: ComposerTagChip[]) => {
@@ -836,7 +872,7 @@ const EditableEntityTagsCard = ({
 		<div className="rounded-lg border border-action/60 bg-surface-default/90 p-5 ring-1 ring-action/10">
 			<div className="flex items-center justify-between gap-3">
 				<h2 className="text-sm font-semibold text-heading">
-					{section.title} ({tags.length})
+					{t(section.title)} ({tags.length})
 				</h2>
 				<PopoverMenu
 					items={unassigned.map((tag) => ({
@@ -847,8 +883,8 @@ const EditableEntityTagsCard = ({
 						unassigned.length === 0 ? (
 							<p className="px-3 py-1.5 text-xs text-secondary">
 								{section.options.length === 0
-									? 'No tags exist yet'
-									: 'Every tag is already applied'}
+									? t('No tags exist yet')
+									: t('Every tag is already applied')}
 							</p>
 						) : undefined
 					}
@@ -861,7 +897,7 @@ const EditableEntityTagsCard = ({
 							iconPosition="left"
 						>
 							<Icon name={IconName.Plus} className="h-6 w-6" />
-							Add Tag
+							{t('Add Tag')}
 						</Button>
 					)}
 				/>
@@ -907,11 +943,12 @@ const useLiveOwnerOptions = (section: ComposerOwnerSection): ComposerOwnerOption
 };
 
 const OwnerSection = ({ section }: { section: ComposerOwnerSection }) => {
+	const t = useT();
 	const options = useLiveOwnerOptions(section);
 	const owner = options.find((option) => option.id === section.ownerId);
 	return (
 		<div className="rounded-lg border border-divider bg-surface-default/90 p-5">
-			<h2 className="text-sm font-semibold text-heading">{section.title}</h2>
+			<h2 className="text-sm font-semibold text-heading">{t(section.title)}</h2>
 			<div className="mt-3">
 				<OwnerLabel owner={owner} />
 			</div>
@@ -926,11 +963,12 @@ const EditableOwnerCard = ({
 	section: ComposerOwnerSection;
 	onChange: (sectionId: string, value: string) => void;
 }) => {
+	const t = useT();
 	const options = useLiveOwnerOptions(section);
 	const [ownerId, setOwnerId] = useState(section.ownerId ?? '');
 	return (
 		<div className="rounded-lg border border-action/60 bg-surface-default/90 p-5 ring-1 ring-action/10">
-			<h2 className="text-sm font-semibold text-heading">{section.title}</h2>
+			<h2 className="text-sm font-semibold text-heading">{t(section.title)}</h2>
 			<div className="mt-3">
 				<OwnersSelect
 					owners={options}
@@ -945,32 +983,36 @@ const EditableOwnerCard = ({
 	);
 };
 
-const EntityTagsSection = ({ section }: { section: ComposerEntityTagsSection }) => (
-	<div className="rounded-lg border border-divider bg-surface-default/90 p-5">
-		<h2 className="text-sm font-semibold text-heading">
-			{section.title} ({section.tags.length})
-		</h2>
-		{section.tags.length === 0 ? (
-			<p className="mt-3 text-sm italic text-secondary">—</p>
-		) : (
-			<ul className="mt-3 flex flex-wrap gap-2">
-				{section.tags.map((tag) => (
-					<li key={tag.id}>
-						<Tag label={tag.name} tagId={tag.id} />
-					</li>
-				))}
-			</ul>
-		)}
-	</div>
-);
+const EntityTagsSection = ({ section }: { section: ComposerEntityTagsSection }) => {
+	const t = useT();
+	return (
+		<div className="rounded-lg border border-divider bg-surface-default/90 p-5">
+			<h2 className="text-sm font-semibold text-heading">
+				{t(section.title)} ({section.tags.length})
+			</h2>
+			{section.tags.length === 0 ? (
+				<p className="mt-3 text-sm italic text-secondary">—</p>
+			) : (
+				<ul className="mt-3 flex flex-wrap gap-2">
+					{section.tags.map((tag) => (
+						<li key={tag.id}>
+							<Tag label={tag.name} tagId={tag.id} />
+						</li>
+					))}
+				</ul>
+			)}
+		</div>
+	);
+};
 
 const ZonesSection = ({ section }: { section: ComposerZonesSection }) => {
+	const t = useT();
 	const displayedZones = section.zones;
 
 	return (
 		<div className="rounded-lg border border-divider bg-surface-default/90 p-5">
 			<h2 className="text-sm font-semibold text-heading">
-				{section.title} ({displayedZones.length})
+				{t(section.title)} ({displayedZones.length})
 			</h2>
 			{displayedZones.length === 0 ? (
 				<p className="mt-3 text-sm italic text-secondary">—</p>
@@ -988,6 +1030,7 @@ const ZonesSection = ({ section }: { section: ComposerZonesSection }) => {
 };
 
 function renderComposerSection(
+	t: TFunction,
 	section: ComposerSection,
 	onTermClick?: (termId: string) => void,
 	onDataTableRowClick?: (sectionId: string, rowId: string) => void,
@@ -1034,7 +1077,7 @@ function renderComposerSection(
 										height={32}
 										className="hidden dark:block"
 									/>
-									<p>Enter Description Text</p>
+									<p>{t('Enter Description Text')}</p>
 								</div>
 							) : (
 								<p className="p-3 text-sm text-body">{section.body}</p>
@@ -1047,7 +1090,10 @@ function renderComposerSection(
 							/>
 						) : null}
 						{section.certification?.entity ? (
-							<CatalogCard title="Certification" icon={IconName.CertificationMark}>
+							<CatalogCard
+								title={t('Certification')}
+								icon={IconName.CertificationMark}
+							>
 								<div className="flex items-center justify-between gap-4 p-3 text-sm text-body">
 									<span className="flex items-center gap-1">
 										<Icon
@@ -1072,7 +1118,7 @@ function renderComposerSection(
 					className="space-y-3 rounded-lg border border-divider bg-surface-default/90 p-5"
 				>
 					<div className="flex items-start justify-between gap-3">
-						<h2 className="text-sm font-semibold text-heading">{section.title}</h2>
+						<h2 className="text-sm font-semibold text-heading">{t(section.title)}</h2>
 						{section.certification ? (
 							<CertificationBadge
 								status={fieldStatus(section.certification.certified)}
@@ -1101,7 +1147,9 @@ function renderComposerSection(
 					>
 						<div className="px-2 py-1.5 text-sm text-body">
 							{values.length === 0 ? (
-								<span className="flex h-6 items-center text-disabled">None</span>
+								<span className="flex h-6 items-center text-disabled">
+									{t('None')}
+								</span>
 							) : (
 								<ul className="flex flex-wrap gap-1">
 									{values.map((v, i) => (
@@ -1142,7 +1190,7 @@ function renderComposerSection(
 										{item.icon ? (
 											<Icon name={item.icon} className="h-6 w-6 shrink-0" />
 										) : null}
-										{item.label}
+										{t(item.label)}
 									</dt>
 									<dd className="min-w-0 truncate text-right">{item.value}</dd>
 								</div>
@@ -1153,7 +1201,7 @@ function renderComposerSection(
 			}
 			return (
 				<div className="rounded-lg border border-divider bg-surface-default/90 p-5">
-					<h2 className="text-sm font-semibold text-heading">{section.title}</h2>
+					<h2 className="text-sm font-semibold text-heading">{t(section.title)}</h2>
 					<dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
 						{section.items.map((item) => (
 							<div
@@ -1161,7 +1209,7 @@ function renderComposerSection(
 								className="rounded-lg border border-divider bg-surface-header p-3.5"
 							>
 								<dt className="text-xs font-semibold uppercase text-secondary">
-									{item.label}
+									{t(item.label)}
 								</dt>
 								<dd className="mt-1.5 text-sm text-heading">{item.value}</dd>
 							</div>
@@ -1224,7 +1272,7 @@ function renderComposerSection(
 										: [];
 									if (catalog && tagValues.length === 0) {
 										// The design's disabled text colour: there is nothing to show.
-										return <span className="text-disabled">None</span>;
+										return <span className="text-disabled">{t('None')}</span>;
 									}
 									if (catalog) {
 										// One line: the tags that fit, then "…" with the rest in a tooltip.
@@ -1243,7 +1291,7 @@ function renderComposerSection(
 													className="h-6 w-6 shrink-0"
 												/>
 												<span className="truncate">
-													{typeName || 'Unknown type'}
+													{typeName || t('Unknown type')}
 												</span>
 											</span>
 										</Hint>
@@ -1329,7 +1377,9 @@ function renderComposerSection(
 								}
 							: undefined
 					}
-					emptyMessage={section.emptyMessage}
+					emptyMessage={
+						section.emptyMessage != null ? t(section.emptyMessage) : undefined
+					}
 				/>
 			);
 			if (catalog) {
@@ -1379,7 +1429,10 @@ function renderComposerSection(
 								}
 								if (failed > 0) {
 									throw new Error(
-										`Could not update the certification of ${failed} of ${attempted} rows.`,
+										t(
+											'Could not update the certification of {failed} of {attempted} rows.',
+											{ failed, attempted },
+										),
 									);
 								}
 							}
@@ -1394,7 +1447,7 @@ function renderComposerSection(
 			}
 			return (
 				<div className="rounded-lg border border-divider bg-surface-default/90 p-5">
-					<h2 className="text-sm font-semibold text-heading">{section.title}</h2>
+					<h2 className="text-sm font-semibold text-heading">{t(section.title)}</h2>
 					{buildTable(section.rows)}
 				</div>
 			);
@@ -1405,8 +1458,8 @@ function renderComposerSection(
 					className="flex min-h-[min(50dvh,420px)] flex-col items-center justify-center gap-4 rounded-lg border border-divider bg-surface-default/70 px-8 py-12"
 					role="status"
 				>
-					<Spinner aria-label="Loading" />
-					<p className="text-sm font-semibold text-secondary">{section.message}</p>
+					<Spinner aria-label={t('Loading')} />
+					<p className="text-sm font-semibold text-secondary">{t(section.message)}</p>
 				</div>
 			);
 		case ComposerSectionKind.ZONES_CHIPS:
@@ -1419,7 +1472,7 @@ function renderComposerSection(
 			return (
 				<div className="rounded-lg border border-divider bg-surface-default/90 p-5">
 					<h2 className="text-sm font-semibold text-heading">
-						{section.title} ({section.terms.length})
+						{t(section.title)} ({section.terms.length})
 					</h2>
 					{section.terms.length === 0 ? (
 						<p className="mt-3 text-sm italic text-secondary">—</p>
@@ -1443,7 +1496,7 @@ function renderComposerSection(
 			return (
 				<div className="rounded-lg border border-divider bg-surface-default/90 p-5">
 					<h2 className="text-sm font-semibold text-heading">
-						{section.title} ({section.entities.length})
+						{t(section.title)} ({section.entities.length})
 					</h2>
 					{section.entities.length === 0 ? (
 						<p className="mt-3 text-sm italic text-secondary">—</p>
@@ -1483,8 +1536,8 @@ function renderComposerSection(
 										}
 										console.log('edit sql section', section.id);
 									}}
-									aria-label={`Edit ${section.title}`}
-									title="Edit"
+									aria-label={t('Edit {name}', { name: t(section.title) })}
+									title={t('Edit')}
 								>
 									<Icon name={IconName.Pencil} className="h-6 w-6" />
 								</Button>
@@ -1541,6 +1594,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 			back,
 		} = props;
 		const router = useRouter();
+		const t = useT();
 
 		const handleTermClick = useCallback(
 			(termId: string) => {
@@ -1690,7 +1744,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 			setSaving(false);
 
 			if (res.error) {
-				setSaveError(res.message ?? 'Failed to save changes');
+				setSaveError(res.message ?? t('Failed to save changes'));
 				return;
 			}
 
@@ -1721,7 +1775,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 				>
 					<div className="border-b border-divider pb-4">
 						<p className="text-xs font-semibold uppercase text-secondary">
-							PDF preview
+							{t('PDF preview')}
 							{pdfPageName ? (
 								<span className="ml-2 font-normal normal-case text-body dark:text-secondary">
 									{pdfPageName}
@@ -1742,7 +1796,9 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 						{sections.map((s, i) => (
 							<li key={i} className="text-body">
 								<span className="font-semibold">
-									{isComposerSection(s) ? composerSectionHeading(s) : 'Section'}
+									{isComposerSection(s)
+										? composerSectionHeading(t, s)
+										: t('Section')}
 								</span>
 							</li>
 						))}
@@ -1755,7 +1811,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 								type="button"
 								onClick={() => handleIsPDF(false)}
 							>
-								Close PDF Preview
+								{t('Close PDF Preview')}
 							</Button>
 						</div>
 					) : null}
@@ -1778,7 +1834,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 							}}
 						>
 							<Icon name={IconName.Edit} className="h-6 w-6" />
-							Edit
+							{t('Edit')}
 						</Button>
 					)}
 					{!catalogStyle && hasEditableSections && entityId && !isEditingActive && (
@@ -1794,7 +1850,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 							iconPosition="left"
 						>
 							<Icon name={IconName.Pencil} className="h-6 w-6" />
-							Edit
+							{t('Edit')}
 						</Button>
 					)}
 					{catalogStyle && isEditingActive && (
@@ -1810,7 +1866,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 									onCancel?.();
 								}}
 							>
-								Discard
+								{t('Discard')}
 							</Button>
 							{inlineSaveSectionId == null && (
 								<Button
@@ -1822,10 +1878,10 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 									}}
 								>
 									{saving ? (
-										<Spinner aria-label="Saving" className="h-6 w-6" />
+										<Spinner aria-label={t('Saving')} className="h-6 w-6" />
 									) : null}
 									{saving ? (
-										'Saving…'
+										t('Saving…')
 									) : (
 										<>
 											<Icon
@@ -1833,7 +1889,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 												className="h-6 w-6"
 												aria-hidden
 											/>
-											Save
+											{t('Save')}
 										</>
 									)}
 								</Button>
@@ -1854,7 +1910,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 									onCancel?.();
 								}}
 							>
-								Cancel
+								{t('Cancel')}
 							</Button>
 							{inlineSaveSectionId == null && (
 								<Button
@@ -1869,8 +1925,11 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 								>
 									{saving ? (
 										<>
-											<Spinner aria-label="Saving" className="h-3.5 w-3.5" />
-											Saving…
+											<Spinner
+												aria-label={t('Saving')}
+												className="h-3.5 w-3.5"
+											/>
+											{t('Saving…')}
 										</>
 									) : (
 										<>
@@ -1879,7 +1938,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 												className="h-6 w-6"
 												aria-hidden
 											/>
-											Save
+											{t('Save')}
 										</>
 									)}
 								</Button>
@@ -1920,10 +1979,10 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 		const titleBlock = (
 			<div className="flex min-w-0 flex-1 items-center gap-2">
 				{back != null && !isEditingActive && !saving ? (
-					<Hint text={`Go back to ${back.label}`}>
+					<Hint text={t('Go back to {name}', { name: back.label })}>
 						<Link
 							href={back.href}
-							aria-label={`Go back to ${back.label}`}
+							aria-label={t('Go back to {name}', { name: back.label })}
 							className={`inline-flex shrink-0 items-center justify-center transition-colors ${TOOLBAR_BUTTON}`}
 						>
 							<Icon name={IconName.ChevronDoubleLeft} className="h-6 w-6" />
@@ -1946,7 +2005,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 							onChange={(e) => {
 								pendingEditsRef.current.name = e.target.value;
 							}}
-							aria-label="Name"
+							aria-label={t('Name')}
 							className="min-w-0"
 							// The box hugs the name: the field is as wide as its text.
 							fieldClassName="h-auto! field-sizing-content min-w-24 border-transparent! bg-transparent! px-0! py-0.5! text-sm! font-normal text-body focus:border-transparent! focus:ring-0!"
@@ -1962,7 +2021,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 						onChange={(e) => {
 							pendingEditsRef.current.name = e.target.value;
 						}}
-						aria-label="Name"
+						aria-label={t('Name')}
 					/>
 				) : (
 					<div className="min-w-0">
@@ -2063,8 +2122,10 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 											◇
 										</div>
 									}
-									title="Nothing Selected Yet"
-									description="Pick a database, schema, table, column, or field in the explorer to load metadata, descriptions, and related entities."
+									title={t('Nothing Selected Yet')}
+									description={t(
+										'Pick a database, schema, table, column, or field in the explorer to load metadata, descriptions, and related entities.',
+									)}
 								/>
 							) : (
 								sections.map((section, i) => {
@@ -2082,7 +2143,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 													typeof (section as { title: unknown }).title ===
 														'string'
 														? (section as { title: string }).title
-														: 'Section'}
+														: t('Section')}
 												</h2>
 												<pre className="mt-2 max-h-40 overflow-auto rounded bg-surface-header p-2 text-xs text-body">
 													{JSON.stringify(section, null, 2)}
@@ -2164,7 +2225,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 													{catalogStyle &&
 													section.certification?.entity ? (
 														<CatalogCard
-															title="Certification"
+															title={t('Certification')}
 															icon={IconName.CertificationMark}
 														>
 															<div className="flex items-center justify-between gap-4 p-3 text-sm text-body">
@@ -2217,6 +2278,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 												/>
 											) : (
 												renderComposerSection(
+													t,
 													section,
 													handleTermClick,
 													onDataTableRowClick,
@@ -2238,7 +2300,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 						Object.keys(entityUpdatingProperties).length > 0 ? (
 							<div className="mt-6 rounded-lg border border-dashed border-divider p-3">
 								<p className="mb-2 text-xs font-semibold uppercase text-secondary">
-									Entity updates (preview)
+									{t('Entity updates (preview)')}
 								</p>
 								<ul className="space-y-1 text-xs text-body dark:text-secondary">
 									{Object.entries(entityUpdatingProperties).map(([k, v]) => (

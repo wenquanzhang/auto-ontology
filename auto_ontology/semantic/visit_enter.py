@@ -56,6 +56,7 @@ from auto_ontology.semantic.fk_suggester import (
     suggest_potential_foreign_keys,
 )
 from auto_ontology.semantic.models import ColumnAttributeSpec, ProcessTableResult
+from auto_ontology.semantic.output_language import is_zh
 from auto_ontology.semantic.sql_attribute_extractor import extract_sql_attributes
 from auto_ontology.semantic.term_extractor import (
     apply_display_names_to_specs,
@@ -1374,7 +1375,8 @@ def process_table(
         logger.info(
             "[%s] marked as a junction table: %s",
             table_name,
-            fk_suggestions.junction_table_rationale or "LLM table-grain decision",
+            fk_suggestions.junction_table_rationale
+            or ("大模型表粒度判定" if is_zh() else "LLM table-grain decision"),
         )
 
     useful_columns = [

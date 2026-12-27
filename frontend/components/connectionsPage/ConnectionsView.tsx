@@ -28,6 +28,7 @@ import {
 	patchConnectionList,
 } from '@/lib/queries/connections';
 import type { Connection } from '@/types/connection';
+import { useT } from '@/lib/i18n/provider';
 
 export type ConnectionsViewProps = {
 	/** Read-only CONNECTION_STRINGS list, shown above the UI-managed connections. */
@@ -35,6 +36,7 @@ export type ConnectionsViewProps = {
 };
 
 export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => {
+	const t = useT();
 	const queryClient = useQueryClient();
 
 	// Prefetched by the root layout, so the cards are usually drawn on the
@@ -105,7 +107,7 @@ export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => 
 						: c,
 				),
 			);
-			setSsoError(res.message ?? 'Failed to update connection.');
+			setSsoError(res.message ?? t('Failed to update connection.'));
 		}
 	};
 
@@ -128,7 +130,7 @@ export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => 
 		setDeleting(false);
 
 		if (res.error) {
-			setDeleteError(res.message ?? 'Failed to delete connection.');
+			setDeleteError(res.message ?? t('Failed to delete connection.'));
 			return;
 		}
 
@@ -143,7 +145,7 @@ export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => 
 			<div className="mb-5 flex items-center gap-2">
 				<Icon name={IconName.Connection} className="h-6 w-6 shrink-0 text-body" />
 				<Text as="h1" variant={TextVariant.PageTitle}>
-					Connections
+					{t('Connections')}
 				</Text>
 			</div>
 			{envSection}
@@ -161,7 +163,7 @@ export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => 
 	if (loading) {
 		return (
 			<div className="flex flex-1 items-center justify-center">
-				<ProductSpinner aria-label="Loading connections" />
+				<ProductSpinner aria-label={t('Loading connections')} />
 			</div>
 		);
 	}
@@ -170,10 +172,12 @@ export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => 
 		return (
 			<>
 				{header}
-				<SettingsSection title="Connections">
+				<SettingsSection title={t('Connections')}>
 					<div className="flex items-center justify-between gap-4">
 						<p className="text-sm text-secondary">
-							We couldn’t load your connections. Check your connection and try again.
+							{t(
+								'We couldn’t load your connections. Check your connection and try again.',
+							)}
 						</p>
 						<Button
 							theme={ButtonTheme.Secondary}
@@ -183,7 +187,7 @@ export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => 
 								void refetch();
 							}}
 						>
-							Try again
+							{t('Try again')}
 						</Button>
 					</div>
 				</SettingsSection>
@@ -196,8 +200,10 @@ export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => 
 			{header}
 			<div className="flex w-full min-w-0 flex-col">
 				<SettingsSection
-					title="Your Connections"
-					hint="Databases this workspace can read from. Passwords are stored securely and never shown."
+					title={t('Your Connections')}
+					hint={t(
+						'Databases this workspace can read from. Passwords are stored securely and never shown.',
+					)}
 					action={
 						connections.length > 0 ? (
 							<Button
@@ -208,7 +214,7 @@ export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => 
 								iconPosition="left"
 							>
 								<Icon name={IconName.Database} className="h-6 w-6" />
-								Add Connection
+								{t('Add Connection')}
 							</Button>
 						) : undefined
 					}
@@ -217,11 +223,11 @@ export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => 
 						<EmptyState
 							variant={EmptyStateVariant.Borderless}
 							illustration={<Placeholders.NoConnections />}
-							title="Connect your first database"
-							description="Add a connection to start exploring your data."
+							title={t('Connect your first database')}
+							description={t('Add a connection to start exploring your data.')}
 							action={{
 								shadow: false,
-								label: 'Add Connection',
+								label: t('Add Connection'),
 								icon: IconName.Database,
 								onClick: handleCreateConnection,
 							}}
@@ -241,18 +247,19 @@ export const ConnectionsView = ({ envSection = null }: ConnectionsViewProps) => 
 
 				<ConfirmModal
 					open={deletingConnection !== null}
-					title="Remove Connection"
+					title={t('Remove Connection')}
 					message={
 						deletingConnection ? (
 							<>
-								Are you sure you want to remove{' '}
-								<strong>{deletingConnection}</strong>? The connection goes away
-								immediately; its ingested data is cleaned up in the background. This
-								action cannot be undone.
+								{t('Are you sure you want to remove')}{' '}
+								<strong>{deletingConnection}</strong>
+								{t(
+									'? The connection goes away immediately; its ingested data is cleaned up in the background. This action cannot be undone.',
+								)}
 							</>
 						) : null
 					}
-					confirmLabel="Remove"
+					confirmLabel={t('Remove')}
 					onConfirm={handleDeleteConfirm}
 					onCancel={handleDeleteClose}
 					confirming={deleting}

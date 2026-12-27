@@ -11,6 +11,7 @@ import { Icon, IconName } from '@/common/icons';
 import { ACCENT_THEMES } from '@/lib/accent-themes';
 import { useAccentTheme } from '@/lib/theme';
 import type { AccentTheme } from '@/types/theme';
+import { useT } from '@/lib/i18n/provider';
 
 /** The system side menu's icons in its order; the card clips the ones that do not fit. */
 const NAV_ICONS = [
@@ -219,6 +220,7 @@ const ThemeCard = ({
 };
 
 export const ThemesView = () => {
+	const t = useT();
 	const [accent, setAccent] = useAccentTheme();
 
 	return (
@@ -228,12 +230,16 @@ export const ThemesView = () => {
 				<div className="flex items-center gap-2">
 					<Icon name={IconName.Theme} className="h-6 w-6 shrink-0 text-body" />
 					<Text as="h1" variant={TextVariant.PageTitle}>
-						Themes
+						{t('Themes')}
 					</Text>
 				</div>
 			</StickyPageHeader>
 			<div className="mx-auto max-w-[900px]">
-				<div role="radiogroup" aria-label="Accent color" className="grid grid-cols-3 gap-5">
+				<div
+					role="radiogroup"
+					aria-label={t('Accent color')}
+					className="grid grid-cols-3 gap-5"
+				>
 					{ACCENT_THEMES.map((theme) => (
 						<ThemeCard
 							key={theme.id}

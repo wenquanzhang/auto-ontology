@@ -11,6 +11,7 @@ import { Modal } from '@/common/modal';
 import { ButtonTheme, Size } from '@/enums/button';
 import { Icon, IconName } from '@/common/icons';
 import { HighlightedSql as Highlighted } from '@/common/HighlightedSql';
+import { useT } from '@/lib/i18n/provider';
 
 // `font-mono` is spelled out: a `pre` defaults to monospace but a textarea inherits the page's
 // sans-serif, and the editor's two layers only line up (caret, selection) when the fonts match.
@@ -33,7 +34,9 @@ const Card = ({
 	expandable?: boolean;
 	children: ReactNode;
 }) => {
+	const t = useT();
 	const [expanded, setExpanded] = useState(false);
+	const label = t(title);
 	return (
 		<section
 			className={`overflow-hidden rounded-lg border border-divider bg-surface-default ${className ?? ''}`}
@@ -45,7 +48,7 @@ const Card = ({
 						className="h-6 w-6 shrink-0 text-body"
 						aria-hidden
 					/>
-					{title}
+					{label}
 				</h3>
 				<div className="flex items-center gap-2">
 					<CopyButton className="rounded! border-0! p-0! opacity-100!" text={copyText} />
@@ -56,7 +59,7 @@ const Card = ({
 							iconOnly
 							type="button"
 							onClick={() => setExpanded(true)}
-							aria-label={`Expand ${title}`}
+							aria-label={t('Expand {name}', { name: label })}
 						>
 							<Icon name={IconName.Expand} className="h-6 w-6" aria-hidden />
 						</Button>
@@ -77,7 +80,7 @@ const Card = ({
 							className="h-6 w-6 shrink-0 text-body"
 							aria-hidden
 						/>
-						<span className="truncate">{title}</span>
+						<span className="truncate">{label}</span>
 					</h2>
 					<div className="flex items-center gap-2">
 						<CopyButton
@@ -90,7 +93,7 @@ const Card = ({
 							iconOnly
 							type="button"
 							onClick={() => setExpanded(false)}
-							aria-label={`Close ${title}`}
+							aria-label={t('Close {name}', { name: label })}
 						>
 							<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
 						</Button>
@@ -151,24 +154,30 @@ export const SqlCodeEditor = ({
 	label?: string;
 	placeholder?: string;
 	className?: string;
-}) => (
-	<Card title={title} copyText={value} className={className} expandable={false}>
-		<div className="grid max-h-[50vh] min-h-48 overflow-y-auto rounded-lg bg-surface-code transition-colors focus-within:ring-2 focus-within:ring-action/30">
-			<pre aria-hidden className={`pointer-events-none col-start-1 row-start-1 ${CODE_TEXT}`}>
-				<code>
-					<Highlighted code={value} />
-				</code>
-				{/* A trailing newline would collapse, so the last line keeps its height. */}
-				{'\n'}
-			</pre>
-			<textarea
-				value={value}
-				onChange={(e) => onChange(e.target.value)}
-				placeholder={placeholder}
-				spellCheck={false}
-				aria-label={label}
-				className={`col-start-1 row-start-1 resize-none overflow-hidden bg-transparent text-transparent caret-white outline-none placeholder:text-disabled ${CODE_TEXT}`}
-			/>
-		</div>
-	</Card>
-);
+}) => {
+	const t = useT();
+	return (
+		<Card title={title} copyText={value} className={className} expandable={false}>
+			<div className="grid max-h-[50vh] min-h-48 overflow-y-auto rounded-lg bg-surface-code transition-colors focus-within:ring-2 focus-within:ring-action/30">
+				<pre
+					aria-hidden
+					className={`pointer-events-none col-start-1 row-start-1 ${CODE_TEXT}`}
+				>
+					<code>
+						<Highlighted code={value} />
+					</code>
+					{/* A trailing newline would collapse, so the last line keeps its height. */}
+					{'\n'}
+				</pre>
+				<textarea
+					value={value}
+					onChange={(e) => onChange(e.target.value)}
+					placeholder={placeholder}
+					spellCheck={false}
+					aria-label={t(label)}
+					className={`col-start-1 row-start-1 resize-none overflow-hidden bg-transparent text-transparent caret-white outline-none placeholder:text-disabled ${CODE_TEXT}`}
+				/>
+			</div>
+		</Card>
+	);
+};

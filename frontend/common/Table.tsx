@@ -18,6 +18,7 @@ import { EmptyState } from '@/common/EmptyState';
 import { Text } from '@/common/Text';
 import { EmptyStateVariant } from '@/enums/emptyState';
 import type { TableProps } from '@/types/table';
+import { useT } from '@/lib/i18n/provider';
 
 /** The card around every table; also used by the settings pages for non-table cards. */
 export const TABLE_CARD_CONTAINER_CLASSNAME =
@@ -42,16 +43,6 @@ const CLICKABLE_ROW =
 
 const cx = (...classes: (string | false | undefined)[]) => classes.filter(Boolean).join(' ');
 
-const defaultRangeText = ({
-	firstItemIndex,
-	lastItemIndex,
-	totalItems,
-}: {
-	firstItemIndex: number;
-	lastItemIndex: number;
-	totalItems: number;
-}) => `${firstItemIndex}-${lastItemIndex} out of ${totalItems}`;
-
 /** The pager under a table (or, in a pop-up, in the footer): the Kaizen pager with the range text. */
 export const TablePager = ({
 	pagination,
@@ -59,24 +50,41 @@ export const TablePager = ({
 }: {
 	pagination: NonNullable<TableProps<unknown>['pagination']>;
 	className?: string;
-}) => (
-	<PaginationRoot
-		totalItems={pagination.totalItems}
-		pageSize={pagination.pageSize}
-		page={pagination.page}
-		onPageChange={pagination.onPageChange}
-		className={className}
-	>
-		<PaginationNavigationGroup withTabs>
-			<PaginationArrowButton direction="previous" />
-			<PaginationPageList />
-			<PaginationArrowButton direction="next" />
-		</PaginationNavigationGroup>
-		<PaginationItemRangeText
-			rangeTextFormatFn={pagination.rangeTextFormatFn ?? defaultRangeText}
-		/>
-	</PaginationRoot>
-);
+}) => {
+	const t = useT();
+	const rangeText = ({
+		firstItemIndex,
+		lastItemIndex,
+		totalItems,
+	}: {
+		firstItemIndex: number;
+		lastItemIndex: number;
+		totalItems: number;
+	}): string =>
+		t('{first}-{last} out of {total}', {
+			first: firstItemIndex,
+			last: lastItemIndex,
+			total: totalItems,
+		});
+	return (
+		<PaginationRoot
+			totalItems={pagination.totalItems}
+			pageSize={pagination.pageSize}
+			page={pagination.page}
+			onPageChange={pagination.onPageChange}
+			className={className}
+		>
+			<PaginationNavigationGroup withTabs>
+				<PaginationArrowButton direction="previous" />
+				<PaginationPageList />
+				<PaginationArrowButton direction="next" />
+			</PaginationNavigationGroup>
+			<PaginationItemRangeText
+				rangeTextFormatFn={pagination.rangeTextFormatFn ?? rangeText}
+			/>
+		</PaginationRoot>
+	);
+};
 
 /** The one table of the app: same header, row height, hover and alignment everywhere. */
 export const Table = <T,>({
@@ -94,6 +102,7 @@ export const Table = <T,>({
 	emptyMessage,
 	emptyIcon,
 }: TableProps<T>) => {
+	const t = useT();
 	const router = useRouter();
 	// A row answers the keyboard only when it is the sole way into its target.
 	const rowIsButton = onRowClick != null && !rowClickIsPointerShortcut;
@@ -111,7 +120,7 @@ export const Table = <T,>({
 				<EmptyState
 					variant={EmptyStateVariant.Inline}
 					icon={emptyIcon}
-					title={emptyMessage ?? '—'}
+					title={emptyMessage ?? t('—')}
 				/>
 			</div>
 		);
@@ -155,7 +164,9 @@ export const Table = <T,>({
 										column.headerClassName,
 									)}
 								>
-									{column.header}
+									{typeof column.header === 'string'
+										? t(column.header)
+										: column.header}
 								</th>
 							))}
 						</tr>

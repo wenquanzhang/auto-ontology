@@ -12,6 +12,7 @@ import { SortMenu, TOOLBAR_BUTTON } from '@/common/SortMenu';
 import { TermSortKey, TermsViewMode } from '@/enums/termsListing';
 import { EMPTY_TERM_FILTERS } from '@/lib/termsListing';
 import type { TermFilters, TermsToolbarProps } from '@/types/termsListing';
+import { useT } from '@/lib/i18n/provider';
 
 const SORT_OPTIONS = [
 	{ key: TermSortKey.Name, label: 'Name' },
@@ -50,23 +51,24 @@ export const TermsToolbar = ({
 	onEdit,
 	editing,
 }: TermsToolbarProps) => {
+	const t = useT();
 	const isCard = viewMode === TermsViewMode.Card;
 	return (
 		<div className="mb-5 flex items-center gap-2">
 			<InputsSearch
 				value={searchQuery}
 				onChange={onSearchChange}
-				placeholder="Search Terms…"
-				aria-label="Search terms"
+				placeholder={t('Search Terms…')}
+				aria-label={t('Search terms')}
 				className="min-w-0 flex-1"
 			/>
 			<div className="flex shrink-0 items-center gap-2">
 				<FilterMenu
 					groups={FILTER_GROUPS.map((group) => ({
 						key: group.key,
-						label: group.label,
+						label: t(group.label),
 						options: filterOptions[group.options],
-						allLabel: 'allLabel' in group ? group.allLabel : undefined,
+						allLabel: 'allLabel' in group ? t(group.allLabel) : undefined,
 					}))}
 					selected={filters}
 					onChange={(key, values) =>
@@ -76,7 +78,7 @@ export const TermsToolbar = ({
 				/>
 				<SortMenu
 					bordered
-					options={SORT_OPTIONS}
+					options={SORT_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
 					sortBy={sortBy}
 					direction={direction}
 					onChange={(nextSortBy, nextDirection) =>
@@ -88,7 +90,7 @@ export const TermsToolbar = ({
 					onClick={() =>
 						onViewModeChange(isCard ? TermsViewMode.Table : TermsViewMode.Card)
 					}
-					aria-label={isCard ? 'Switch to table view' : 'Switch to card view'}
+					aria-label={isCard ? t('Switch to table view') : t('Switch to card view')}
 					className={`inline-flex items-center justify-center transition-colors ${TOOLBAR_BUTTON}`}
 				>
 					<Icon

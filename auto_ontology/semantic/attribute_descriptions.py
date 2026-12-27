@@ -29,6 +29,7 @@ from auto_ontology.dal.attributes import (
 from auto_ontology.semantic.cancellation import is_cancelled
 from auto_ontology.semantic.date_format import is_date_type
 from auto_ontology.semantic.deterministic import describe_columns
+from auto_ontology.semantic.output_language import with_output_language
 from auto_ontology.utils.sample_values import stringify_sample_values
 
 logger = logging.getLogger(__name__)
@@ -112,7 +113,9 @@ def _describe_batch(
 ) -> int:
     by_column = {row["column_name"]: row for row in batch}
     generated = describe_columns(
-        _SYSTEM, _prompt(batch, references, referrers), list(by_column)
+        with_output_language(_SYSTEM, "attribute_description"),
+        _prompt(batch, references, referrers),
+        list(by_column),
     )
     return store_attribute_descriptions(
         {by_column[name]["attribute_id"]: text for name, text in generated.items()}

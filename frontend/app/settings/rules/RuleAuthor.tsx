@@ -7,6 +7,7 @@
 import { UserAvatar } from '@/common/UserAvatar';
 import { AUTO_GENERATED_LABEL } from '@/constants/tags';
 import type { TagAuthor } from '@/types/tags';
+import { useT } from '@/lib/i18n/provider';
 import { initials } from '@/lib/initials';
 
 /**
@@ -34,8 +35,9 @@ export const RuleAuthor = ({
 	/** The rule cards put the name before the avatar and set it at 12px, as the design does. */
 	nameFirst?: boolean;
 }) => {
+	const t = useT();
 	const name = author?.name || author?.email || '';
-	const label = name || AUTO_GENERATED_LABEL;
+	const label = name || t(AUTO_GENERATED_LABEL);
 
 	return (
 		<span className="flex min-w-0 items-center gap-2">

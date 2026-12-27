@@ -15,6 +15,7 @@ export enum ConnectionType {
 	CLICKHOUSE = 'clickhouse',
 	BIGQUERY = 'bigquery',
 	FABRIC = 'fabric',
+	HIVE = 'hive',
 }
 
 export const connectionDisplayName: Record<ConnectionType, string> = {
@@ -29,6 +30,7 @@ export const connectionDisplayName: Record<ConnectionType, string> = {
 	[ConnectionType.CLICKHOUSE]: 'ClickHouse',
 	[ConnectionType.BIGQUERY]: 'BigQuery',
 	[ConnectionType.FABRIC]: 'Microsoft Fabric',
+	[ConnectionType.HIVE]: 'Apache Hive',
 };
 
 export const isConnectionType = (value: string | null | undefined): value is ConnectionType =>
@@ -155,6 +157,18 @@ export const CONNECTION_FIELDS: Record<ConnectionType, ConnectionField[]> = {
 		{ key: 'user', label: 'User', placeholder: 'root' },
 		{ key: 'password', label: 'Password', secret: true },
 		{ key: 'database', label: 'Database', placeholder: 'my_database' },
+	],
+	[ConnectionType.HIVE]: [
+		{ key: 'host', label: 'Host', placeholder: 'localhost' },
+		{ key: 'port', label: 'Port', placeholder: '10000', defaultValue: '10000' },
+		{ key: 'user', label: 'User', placeholder: 'hive' },
+		{ key: 'password', label: 'Password', secret: true },
+		{
+			key: 'database',
+			label: 'Database',
+			placeholder: 'hive_local',
+			hint: 'The connection name shown in the data catalog.',
+		},
 	],
 	[ConnectionType.ORACLE]: [
 		{ key: 'host', label: 'Host', placeholder: 'localhost' },

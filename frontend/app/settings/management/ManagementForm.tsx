@@ -17,8 +17,11 @@ import { Toast } from '@/common/Toast';
 import { Toggle } from '@/common/Toggle';
 import { ToastVariant } from '@/enums/toast';
 import { FEATURE_FLAG_DETAILS, type FeatureFlagKey } from '@/lib/featureFlags';
+import { SEMANTIC_LANGUAGE_LABELS, type SemanticOutputLanguage } from '@/lib/semanticLanguage';
+import { SemanticLanguageCard } from './SemanticLanguageCard';
 import { SemanticCompilationPanel } from './SemanticCompilationPanel';
 import { SqlQueryTimeoutCard } from './SqlQueryTimeoutCard';
+import { useT } from '@/lib/i18n/provider';
 
 const COMPILATION_HINT =
 	'When enabled, the ingestion service compiles the semantic layer for every connected database on startup and once every 24 hours. Enabling it also triggers a compilation run immediately.';
@@ -58,12 +61,15 @@ const GROUPS_AFTER_COMPILATION = FLAG_GROUPS.filter((group) => group.name !== CA
 export const ManagementForm = ({
 	initialFlags,
 	initialTimeoutSeconds,
+	initialLanguage,
 	hasDatabases,
 }: {
 	initialFlags: Record<FeatureFlagKey, boolean>;
 	initialTimeoutSeconds: number;
+	initialLanguage: SemanticOutputLanguage;
 	hasDatabases: boolean;
 }) => {
+	const t = useT();
 	// Seeded from the server (see page.tsx) so the correct state renders on first
 	// paint; updated optimistically and rolled back if the save fails.
 	const router = useRouter();
@@ -96,7 +102,7 @@ export const ManagementForm = ({
 	const handleToggle = async (key: FeatureFlagKey) => {
 		if (saving.has(key)) return;
 		const next = !flags[key];
-		const { name } = FEATURE_FLAG_DETAILS[key];
+		const name = t(FEATURE_FLAG_DETAILS[key].name);
 		setSavingKey(key, true);
 		setError(null);
 		setMessage(null);
@@ -107,19 +113,20 @@ export const ManagementForm = ({
 
 		if (res.error) {
 			setFlags((current) => ({ ...current, [key]: !next })); // roll back
-			showError(res.message ?? `Failed to update ${name}. Please try again.`);
+			showError(res.message ?? t('Failed to update {name}. Please try again.', { name }));
 			return;
 		}
 		if (key === SEMANTIC_COMPILATION_KEY && res.enabled) {
 			setCompilationStatusNonce((nonce) => nonce + 1);
 		}
-		showMessage(`${name} ${res.enabled ? 'enabled' : 'disabled'}.`);
+		showMessage(res.enabled ? t('{name} enabled.', { name }) : t('{name} disabled.', { name }));
 		// The nav and Discovery filters are server-rendered from these flags.
 		router.refresh();
 	};
 
 	const renderFlagCard = (key: FeatureFlagKey) => {
-		const { name, description } = FEATURE_FLAG_DETAILS[key];
+		const name = t(FEATURE_FLAG_DETAILS[key].name);
+		const description = t(FEATURE_FLAG_DETAILS[key].description);
 		return (
 			<div
 				key={key}
@@ -140,7 +147,7 @@ export const ManagementForm = ({
 	};
 
 	const renderFlagGroup = (group: { name: string; keys: FeatureFlagKey[] }) => (
-		<SettingsSection key={group.name} title={group.name} bodyClassName="flex flex-col gap-3">
+		<SettingsSection key={group.name} title={t(group.name)} bodyClassName="flex flex-col gap-3">
 			{group.keys.map(renderFlagCard)}
 		</SettingsSection>
 	);
@@ -151,17 +158,17 @@ export const ManagementForm = ({
 				<div className="flex items-center gap-2">
 					<Icon name={IconName.Settings} className="h-6 w-6 shrink-0 text-body" />
 					<Text as="h1" variant={TextVariant.PageTitle}>
-						Configurations
+						{t('Configurations')}
 					</Text>
 					<Tooltip
-						slotContent={PAGE_HINT}
+						slotContent={t(PAGE_HINT)}
 						side="bottom"
 						align="start"
 						className={TOOLTIP_CLASS}
 					>
 						<button
 							type="button"
-							aria-label={PAGE_HINT}
+							aria-label={t(PAGE_HINT)}
 							className="flex cursor-pointer items-center text-secondary transition-colors hover:text-heading"
 						>
 							<Icon name={IconName.Info} className="h-6 w-6" />
@@ -173,7 +180,11 @@ export const ManagementForm = ({
 				<div className="flex flex-col gap-5">
 					{GROUPS_BEFORE_COMPILATION.map(renderFlagGroup)}
 
-					<SettingsSection title="Semantic Compilation" hint={COMPILATION_HINT}>
+					<SettingsSection
+						title={t('Semantic Compilation')}
+						hint={t(COMPILATION_HINT)}
+						bodyClassName="flex flex-col gap-3"
+					>
 						<SemanticCompilationPanel
 							enabled={flags[SEMANTIC_COMPILATION_KEY]}
 							statusNonce={compilationStatusNonce}
@@ -184,33 +195,46 @@ export const ManagementForm = ({
 							<div className="flex items-center justify-between rounded-lg border border-divider bg-surface-default   px-4 py-3">
 								<div className="flex flex-col pr-4">
 									<span className="text-sm font-semibold text-heading">
-										Enable Semantic Compilation
+										{t('Enable Semantic Compilation')}
 									</span>
 									<span className="text-xs text-secondary">
 										{flags[SEMANTIC_COMPILATION_KEY]
-											? 'Running on the 24h schedule.'
-											: 'Currently off.'}
+											? t('Running on the 24h schedule.')
+											: t('Currently off.')}
 									</span>
 								</div>
 								<Toggle
 									checked={flags[SEMANTIC_COMPILATION_KEY]}
-									aria-label="Enable Semantic Compilation"
+									aria-label={t('Enable Semantic Compilation')}
 									disabled={saving.has(SEMANTIC_COMPILATION_KEY)}
 									onChange={() => handleToggle(SEMANTIC_COMPILATION_KEY)}
 								/>
 							</div>
 						</SemanticCompilationPanel>
+						<SemanticLanguageCard
+							initialLanguage={initialLanguage}
+							onError={showError}
+							onSaved={(language) =>
+								showMessage(
+									t('Semantic generation language set to {language}.', {
+										language: SEMANTIC_LANGUAGE_LABELS[language],
+									}),
+								)
+							}
+						/>
 					</SettingsSection>
 
 					{GROUPS_AFTER_COMPILATION.map(renderFlagGroup)}
 
-					<SettingsSection title="Agent" bodyClassName="flex flex-col gap-3">
+					<SettingsSection title={t('Agent')} bodyClassName="flex flex-col gap-3">
 						{AGENT_FLAGS.map(renderFlagCard)}
 						<SqlQueryTimeoutCard
 							initialSeconds={initialTimeoutSeconds}
 							onError={showError}
 							onSaved={(seconds) =>
-								showMessage(`SQL Query Timeout set to ${seconds} seconds.`)
+								showMessage(
+									t('SQL Query Timeout set to {seconds} seconds.', { seconds }),
+								)
 							}
 						/>
 					</SettingsSection>

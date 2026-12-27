@@ -24,6 +24,7 @@ import {
 	mergeTablesIntoSchema,
 } from '@/lib/data/datasource-tree-merge';
 import { Hint } from '@/common/Hint';
+import { useT } from '@/lib/i18n/provider';
 
 function scheduleTreeDataNotify(
 	onTreeDataUpdated: ((dbs: Database[]) => void) | undefined,
@@ -177,11 +178,12 @@ const TREE_ICON_MASK: Partial<Record<IconName, string>> = {
 };
 
 const TreeIcon = ({ icon, title }: { icon: IconName; title?: string }) => {
+	const t = useT();
 	const mask = TREE_ICON_MASK[icon];
 	// Views and materialized views have no design library icon yet, so they
 	// keep the app's own, centered in the same 24px slot.
 	return (
-		<Hint text={title ?? ''}>
+		<Hint text={t(title ?? '')}>
 			{mask ? (
 				<span className={`${MASK_BASE} ${mask}`} aria-hidden />
 			) : (
@@ -195,10 +197,11 @@ const TreeIcon = ({ icon, title }: { icon: IconName; title?: string }) => {
 
 /** Placeholder for a branch whose children are still being read. */
 const TreeSkeletonRow = ({ depth }: { depth: number }) => {
+	const t = useT();
 	return (
 		<div
 			role="status"
-			aria-label="Loading"
+			aria-label={t('Loading')}
 			className={`flex h-8 items-center gap-1 py-0.5 ${indentClass(depth)}`}
 		>
 			<span className="size-6 shrink-0" aria-hidden />
@@ -254,13 +257,14 @@ const Row = ({
 	/** Branch rows: opens the node when its pill is clicked. */
 	onActivate?: () => void;
 }) => {
+	const t = useT();
 	// Leaves keep an empty arrow slot so their icons line up under a sibling
 	// branch's icon, as in the design.
 	const arrow = hasChildren ? (
 		<button
 			type="button"
 			aria-expanded={open}
-			aria-label={open ? `Collapse ${name}` : `Expand ${name}`}
+			aria-label={open ? t('Collapse {name}', { name }) : t('Expand {name}', { name })}
 			aria-busy={loading || undefined}
 			className={ARROW_CLASS}
 			onClick={() => onToggle?.()}
@@ -626,6 +630,7 @@ const AllDataBlock = ({
 	hasDatabases: boolean;
 	children: ReactNode;
 }) => {
+	const t = useT();
 	const router = useRouter();
 	// Every catalog node is below the root, so any focus keeps it open.
 	const [open, setOpen] = useOpenBranch(ALL_DATA_NODE_ID, selectedId != null, selectedId, true);
@@ -641,7 +646,7 @@ const AllDataBlock = ({
 				open={open}
 				onToggle={() => setOpen((o) => !o)}
 				hasChildren={hasDatabases}
-				name="All Data"
+				name={t('All Data')}
 				selected={selectedId == null}
 				onActivate={activate}
 			/>
@@ -657,6 +662,7 @@ export function DataTree({
 	className = '',
 	onTreeDataUpdated,
 }: DataTreeProps) {
+	const t = useT();
 	const [databases, setDatabases] = useState<Database[]>(initialDatabases);
 	const catalogFpRef = useRef('');
 
@@ -716,7 +722,7 @@ export function DataTree({
 		// rows scroll up to the header instead of being cut off above it.
 		<nav
 			className={`flex min-h-0 flex-1 flex-col gap-y-1 overflow-y-auto px-5 pt-4 pb-4 ${className}`}
-			aria-label="Datasource tree"
+			aria-label={t('Datasource tree')}
 		>
 			<AllDataBlock
 				selectedId={selectedId}

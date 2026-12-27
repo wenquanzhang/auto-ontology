@@ -25,6 +25,7 @@ import type {
 	ToolbarIconButtonProps,
 } from '@/types/dataConnectors';
 import { Hint } from '@/common/Hint';
+import { useT } from '@/lib/i18n/provider';
 
 /**
  * The surface of a clickable card: a Grey 200 stroke, the backdrop shadow at rest, a menu shadow on hover, and in dark mode a
@@ -40,23 +41,28 @@ export const TagPill = ({ tag }: { tag: TagChip }) => <Tag label={tag.name} tagI
  * "Tags in Cards": the tag icon, the "Tags" label, then one pill each. With none it reads "None";
  * in edit mode `editor` (the pencil that opens the tag picker) follows the pills.
  */
-export const TagsRow = ({ tags, editor }: { tags: TagChip[]; editor?: ReactNode }) => (
-	<div className="flex items-center gap-2">
-		<div className="flex items-center gap-1">
-			<Icon name={IconName.Tag} className="h-6 w-6 text-secondary" />
-			<span className="text-sm font-semibold text-secondary">Tags</span>
+export const TagsRow = ({ tags, editor }: { tags: TagChip[]; editor?: ReactNode }) => {
+	const t = useT();
+	return (
+		<div className="flex items-center gap-2">
+			<div className="flex items-center gap-1">
+				<Icon name={IconName.Tag} className="h-6 w-6 text-secondary" />
+				<span className="text-sm font-semibold text-secondary">{t('Tags')}</span>
+			</div>
+			<div className="flex items-start gap-1">
+				{tags.length === 0 ? (
+					<span className="inline-flex h-6 items-center text-sm text-disabled">
+						{t('None')}
+					</span>
+				) : null}
+				{tags.map((tag) => (
+					<TagPill key={tag.id} tag={tag} />
+				))}
+				{editor}
+			</div>
 		</div>
-		<div className="flex items-start gap-1">
-			{tags.length === 0 ? (
-				<span className="inline-flex h-6 items-center text-sm text-disabled">None</span>
-			) : null}
-			{tags.map((tag) => (
-				<TagPill key={tag.id} tag={tag} />
-			))}
-			{editor}
-		</div>
-	</div>
-);
+	);
+};
 
 /** "System Button Wrap" from the design system: a 36px bordered icon button. */
 export const ToolbarIconButton = ({ icon, label, onClick, disabled }: ToolbarIconButtonProps) => (
@@ -75,6 +81,7 @@ export const ToolbarIconButton = ({ icon, label, onClick, disabled }: ToolbarIco
 
 /** "Save" from the design's edit mode; a spinner shows on its left while it saves. */
 const SaveButton = ({ editing }: { editing: NonNullable<CatalogToolbarProps['editing']> }) => {
+	const t = useT();
 	return (
 		<Button
 			theme={ButtonTheme.Primary}
@@ -82,13 +89,13 @@ const SaveButton = ({ editing }: { editing: NonNullable<CatalogToolbarProps['edi
 			disabled={editing.saving || !editing.canSave}
 			iconPosition="left"
 		>
-			{editing.saving ? <Spinner aria-label="Saving" className="h-6 w-6" /> : null}
+			{editing.saving ? <Spinner aria-label={t('Saving')} className="h-6 w-6" /> : null}
 			{editing.saving ? (
-				'Saving…'
+				t('Saving…')
 			) : (
 				<>
 					<Icon name={IconName.Save} className="h-6 w-6" aria-hidden />
-					Save
+					{t('Save')}
 				</>
 			)}
 		</Button>
@@ -99,28 +106,31 @@ const SaveButton = ({ editing }: { editing: NonNullable<CatalogToolbarProps['edi
 export const EditActions = ({
 	onEdit,
 	editing,
-}: Pick<CatalogToolbarProps, 'onEdit' | 'editing'>) => (
-	<>
-		{editing ? (
-			<>
-				{/* "Discard" and "Save" from the design's edit mode. */}
-				<Button
-					theme={ButtonTheme.DangerOutline}
-					onClick={editing.onDiscard}
-					disabled={editing.saving}
-				>
-					Discard
+}: Pick<CatalogToolbarProps, 'onEdit' | 'editing'>) => {
+	const t = useT();
+	return (
+		<>
+			{editing ? (
+				<>
+					{/* "Discard" and "Save" from the design's edit mode. */}
+					<Button
+						theme={ButtonTheme.DangerOutline}
+						onClick={editing.onDiscard}
+						disabled={editing.saving}
+					>
+						{t('Discard')}
+					</Button>
+					<SaveButton editing={editing} />
+				</>
+			) : onEdit ? (
+				<Button theme={ButtonTheme.Primary} iconPosition="left" onClick={onEdit}>
+					<Icon name={IconName.Edit} className="h-6 w-6" />
+					{t('Edit')}
 				</Button>
-				<SaveButton editing={editing} />
-			</>
-		) : onEdit ? (
-			<Button theme={ButtonTheme.Primary} iconPosition="left" onClick={onEdit}>
-				<Icon name={IconName.Edit} className="h-6 w-6" />
-				Edit
-			</Button>
-		) : null}
-	</>
-);
+			) : null}
+		</>
+	);
+};
 
 /** Search and the card/list switch: the toolbar of every catalog list page. */
 export const CatalogToolbar = ({
@@ -135,6 +145,7 @@ export const CatalogToolbar = ({
 	onEdit,
 	editing,
 }: CatalogToolbarProps) => {
+	const t = useT();
 	const [ref, scrolled] = useScrolled<HTMLDivElement>();
 	return (
 		<div
@@ -167,8 +178,8 @@ export const CatalogToolbar = ({
 						icon={view === ConnectorView.Card ? IconName.ViewList : IconName.ViewCard}
 						label={
 							view === ConnectorView.Card
-								? 'Switch to list view'
-								: 'Switch to card view'
+								? t('Switch to list view')
+								: t('Switch to card view')
 						}
 						onClick={() =>
 							onViewChange(
@@ -186,23 +197,28 @@ export const CatalogToolbar = ({
 };
 
 /** "AO-IL Pagination": the range text, pinned to the bottom of the page. */
-export const RangeFooter = ({ count }: { count: number }) => (
-	<p className="text-sm text-body" data-testid="range-footer">
-		<span className="font-semibold">1-{count}</span> out of{' '}
-		<span className="font-semibold">{count}</span>
-	</p>
-);
+export const RangeFooter = ({ count }: { count: number }) => {
+	const t = useT();
+	return (
+		<p className="text-sm text-body" data-testid="range-footer">
+			<span className="font-semibold">1-{count}</span> {t('out of {count}', { count })}
+		</p>
+	);
+};
 
 /** A labelled value box, as in the design's data card ("Tables", "Added", "Columns"). */
-export const StatBox = ({ icon, label, children }: StatBoxProps) => (
-	<div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-divider bg-surface-default   dark:group-hover:bg-[var(--color-surface-default)] dark:group-focus-visible:bg-[var(--color-surface-default)]">
-		<div className="flex h-8 items-center gap-1 border-b border-divider py-1 pr-[30px] pl-3 text-sm font-semibold text-body ">
-			<Icon name={icon} className="h-6 w-6" />
-			{label}
+export const StatBox = ({ icon, label, children }: StatBoxProps) => {
+	const t = useT();
+	return (
+		<div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-divider bg-surface-default   dark:group-hover:bg-[var(--color-surface-default)] dark:group-focus-visible:bg-[var(--color-surface-default)]">
+			<div className="flex h-8 items-center gap-1 border-b border-divider py-1 pr-[30px] pl-3 text-sm font-semibold text-body ">
+				<Icon name={icon} className="h-6 w-6" />
+				{t(label)}
+			</div>
+			<div className="px-4 py-2.5 text-sm text-body">{children}</div>
 		</div>
-		<div className="px-4 py-2.5 text-sm text-body">{children}</div>
-	</div>
-);
+	);
+};
 
 /**
  * Sorting for a catalog list: the items in the chosen order, and the sort-by button for the
@@ -215,6 +231,7 @@ export const useCatalogSort = <T, K extends string>(
 	by: Record<K, (item: T) => string | number | null | undefined>,
 	initial: K,
 ): { sorted: T[]; sortControl: ReactNode } => {
+	const t = useT();
 	const [sortBy, setSortBy] = useState<K>(initial);
 	const [direction, setDirection] = useState<SortDirection>('asc');
 	const sorted = useMemo(() => {
@@ -237,7 +254,7 @@ export const useCatalogSort = <T, K extends string>(
 	const sortControl = (
 		<SortMenu
 			bordered
-			options={options}
+			options={options.map((option) => ({ ...option, label: t(option.label) }))}
 			sortBy={sortBy}
 			direction={direction}
 			onChange={(nextSortBy, nextDirection) => {
@@ -323,25 +340,28 @@ export const CatalogCardsSkeleton = ({ count = 3 }: { count?: number }) => (
 );
 
 /** The whole Data page while it loads: the tree beside the toolbar and the cards. */
-export const DataWorkspaceSkeleton = () => (
-	<div className="flex h-full flex-1" role="status" aria-label="Loading data workspace">
-		<aside className="w-[248px] shrink-0 border-r border-divider bg-surface-default px-5 pt-12">
-			<SkeletonBlock className="mb-5 h-6 w-24" />
-			<div aria-hidden className="space-y-3">
-				{Array.from({ length: 8 }).map((_, index) => (
-					<div key={index} className="flex items-center gap-2 py-1">
-						<SkeletonBlock
-							variant={SkeletonVariant.CIRCLE}
-							className="h-5 w-5 shrink-0"
-						/>
-						<SkeletonBlock className="h-3.5 flex-1" />
-					</div>
-				))}
-			</div>
-		</aside>
-		<main className="flex min-w-0 flex-1 flex-col gap-5 overflow-hidden bg-surface-system px-10 pt-8 pb-10">
-			<CatalogToolbarSkeleton />
-			<CatalogCardsSkeleton count={3} />
-		</main>
-	</div>
-);
+export const DataWorkspaceSkeleton = () => {
+	const t = useT();
+	return (
+		<div className="flex h-full flex-1" role="status" aria-label={t('Loading data workspace')}>
+			<aside className="w-[248px] shrink-0 border-r border-divider bg-surface-default px-5 pt-12">
+				<SkeletonBlock className="mb-5 h-6 w-24" />
+				<div aria-hidden className="space-y-3">
+					{Array.from({ length: 8 }).map((_, index) => (
+						<div key={index} className="flex items-center gap-2 py-1">
+							<SkeletonBlock
+								variant={SkeletonVariant.CIRCLE}
+								className="h-5 w-5 shrink-0"
+							/>
+							<SkeletonBlock className="h-3.5 flex-1" />
+						</div>
+					))}
+				</div>
+			</aside>
+			<main className="flex min-w-0 flex-1 flex-col gap-5 overflow-hidden bg-surface-system px-10 pt-8 pb-10">
+				<CatalogToolbarSkeleton />
+				<CatalogCardsSkeleton count={3} />
+			</main>
+		</div>
+	);
+};

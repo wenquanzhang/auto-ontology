@@ -17,6 +17,7 @@ import { SelectButtonTheme } from '@/enums/button';
 import { PopoverAlign } from '@/enums/popover';
 import { mergeSchemasIntoDatabase } from '@/lib/data/datasource-tree-merge';
 import type { Database } from '@/types/datasources';
+import { useT } from '@/lib/i18n/provider';
 
 export type DataFilterProps = {
 	/** Database and schema ids in one list; null is the whole catalog. */
@@ -85,6 +86,7 @@ const toDataIds = (databases: Database[], selection: Set<string>): string[] => {
  * picker goes on offering every kind, and the tabs report what was found.
  */
 export const DataFilter = ({ selected, onChange }: DataFilterProps) => {
+	const t = useT();
 	const [databases, setDatabases] = useState<Database[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [failed, setFailed] = useState(false);
@@ -134,7 +136,8 @@ export const DataFilter = ({ selected, onChange }: DataFilterProps) => {
 	// count here is of databases and schemas mixed, stored at whichever level
 	// describes the selection, so "Selected (2)" could mean two schemas or two
 	// whole databases.
-	const summary = selected === null ? 'All' : selected.length === 0 ? 'None' : 'Filtered';
+	const summary =
+		selected === null ? t('All') : selected.length === 0 ? t('None') : t('Filtered');
 
 	// The tree shows the databases whose own name matches, or that hold a
 	// schema (already loaded) whose name does. Selection is held on the full
@@ -155,13 +158,13 @@ export const DataFilter = ({ selected, onChange }: DataFilterProps) => {
 	);
 
 	const emptyMessage = failed
-		? 'Could not load databases'
+		? t('Could not load databases')
 		: loading
-			? 'Loading databases…'
+			? t('Loading databases…')
 			: databases.length === 0
-				? 'No databases are connected'
+				? t('No databases are connected')
 				: shownDatabases.length === 0
-					? 'Nothing matches this search'
+					? t('Nothing matches this search')
 					: null;
 
 	return (
@@ -177,7 +180,7 @@ export const DataFilter = ({ selected, onChange }: DataFilterProps) => {
 					theme={SelectButtonTheme.SelectField}
 					onClick={togglePanel}
 					aria-expanded={open}
-					aria-label="Filter by database or schema"
+					aria-label={t('Filter by database or schema')}
 				>
 					<span className="truncate">{summary}</span>
 					<Icon
@@ -195,12 +198,12 @@ export const DataFilter = ({ selected, onChange }: DataFilterProps) => {
 						borderless
 						value={search}
 						onChange={setSearch}
-						placeholder="Search"
-						aria-label="Search databases and schemas"
+						placeholder={t('Search')}
+						aria-label={t('Search databases and schemas')}
 						className="mb-1.5 w-full"
 					/>
 					<MenuAllRow
-						label="All Data"
+						label={t('All Data')}
 						active={selected === null}
 						onClick={() => onChange(null)}
 					/>

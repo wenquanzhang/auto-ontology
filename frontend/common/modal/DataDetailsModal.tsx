@@ -29,6 +29,7 @@ import { SkeletonSqlBlocks, SkeletonTable } from '@/common/Skeleton';
 import { Table, TablePager } from '@/common/Table';
 import { usePagination } from '@/hooks/usePagination';
 import { Modal } from './Modal';
+import { useT } from '@/lib/i18n/provider';
 
 const QUERIES_PAGE_SIZE = 1;
 
@@ -50,6 +51,7 @@ type DataDetailsModalProps = {
 
 /** Generic modal for a Table/View's columns, SQL queries, or related Terms. */
 export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProps) => {
+	const t = useT();
 	const [columns, setColumns] = useState<Column[]>([]);
 	const [details, setDetails] = useState<TableExplorationDetails>({
 		queries: [],
@@ -95,7 +97,7 @@ export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProp
 			});
 			if (cancelled) return;
 			if (response.error) {
-				setError(response.message ?? 'Failed to load columns');
+				setError(response.message ?? t('Failed to load columns'));
 			} else {
 				setColumns(response.data ?? []);
 				setColumnsTotal(response.total ?? 0);
@@ -122,7 +124,7 @@ export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProp
 			});
 			if (cancelled) return;
 			if (response.error) {
-				setError(response.message ?? 'Failed to load details');
+				setError(response.message ?? t('Failed to load details'));
 			} else {
 				setDetails(response.data);
 			}
@@ -167,7 +169,7 @@ export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProp
 		};
 	}, [type, details.terms, termMeta]);
 
-	const title = type === 'columns' ? 'Columns' : type === 'queries' ? 'SQL Queries' : 'Terms';
+	const title = t(type === 'columns' ? 'Columns' : type === 'queries' ? 'SQL Queries' : 'Terms');
 
 	const titleCount =
 		type === 'columns'
@@ -193,13 +195,13 @@ export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProp
 			cell: (row) =>
 				target != null ? (
 					<div className="flex justify-center">
-						<Hint text={`Go to ${row.column_name}`}>
+						<Hint text={t('Go to {name}', { name: row.column_name })}>
 							<NextLink
 								href={catalogPathFromFocusId(
 									`${target.databaseId}|${target.schemaId}|${target.id}|${row.id}`,
 								)}
 								className="flex h-6 w-6 items-center justify-center rounded text-secondary transition-colors hover:bg-action-light-hover hover:text-action-fill dark:hover:bg-action-selected dark:hover:text-action-fill-hover"
-								aria-label={`Open ${row.column_name} in Data`}
+								aria-label={t('Open {name} in Data', { name: row.column_name })}
 							>
 								<Icon name={IconName.ExternalLink} className="h-6 w-6" />
 							</NextLink>
@@ -214,7 +216,7 @@ export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProp
 		{
 			key: 'description',
 			header: 'Description',
-			cell: (row) => row.description || 'No Description',
+			cell: (row) => row.description || t('No Description'),
 			title: (row) => row.description ?? '',
 			truncate: true,
 		},
@@ -248,11 +250,11 @@ export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProp
 			className: 'px-0! text-center',
 			cell: (row) => (
 				<div className="flex justify-center">
-					<Hint text={`Go to ${row.name}`}>
+					<Hint text={t('Go to {name}', { name: row.name })}>
 						<NextLink
 							href={`/terms?focus=${encodeURIComponent(row.id)}`}
 							className="flex h-6 w-6 items-center justify-center rounded text-secondary transition-colors hover:bg-action-light-hover hover:text-action-fill dark:hover:bg-action-selected dark:hover:text-action-fill-hover"
-							aria-label={`Open ${row.name} term`}
+							aria-label={t('Open {name} term', { name: row.name })}
 						>
 							<Icon name={IconName.ExternalLink} className="h-6 w-6" />
 						</NextLink>
@@ -269,14 +271,16 @@ export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProp
 					columns={tableColumns}
 					rows={columns}
 					rowKey={(row) => row.id}
-					emptyMessage="No Columns"
+					emptyMessage={t('No Columns')}
 				/>
 			);
 		}
 
 		if (type === 'queries') {
 			if (details.queries.length === 0) {
-				return <EmptyState variant={EmptyStateVariant.Inline} title="No SQL Queries" />;
+				return (
+					<EmptyState variant={EmptyStateVariant.Inline} title={t('No SQL Queries')} />
+				);
 			}
 			// As in the SQL Attributes pop-up: each query is a card with its SQL in a code
 			// block and a copy button. The app has no usage or last-queried data for a query.
@@ -293,7 +297,7 @@ export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProp
 								>
 									<div className="flex items-center justify-between gap-2">
 										<h3 className="min-w-0 truncate text-sm font-semibold text-heading">
-											Query {index + 1}
+											{t('Query {number}', { number: index + 1 })}
 										</h3>
 										<CopyButton
 											className="rounded! border-0! p-0! opacity-100!"
@@ -317,7 +321,7 @@ export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProp
 				columns={termTableColumns}
 				rows={details.terms}
 				rowKey={(row) => row.id}
-				emptyMessage="No Terms"
+				emptyMessage={t('No Terms')}
 			/>
 		);
 	};
@@ -370,14 +374,14 @@ export const DataDetailsModal = ({ target, type, onClose }: DataDetailsModalProp
 					iconOnly
 					type="button"
 					onClick={onClose}
-					aria-label={`Close ${title}`}
+					aria-label={t('Close {name}', { name: title })}
 				>
 					<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
 				</Button>
 			</header>
 			<div className="max-h-[70dvh] overflow-y-auto bg-surface-system p-4">
 				{loading ? (
-					<div role="status" aria-label={`Loading ${title}`}>
+					<div role="status" aria-label={t('Loading {name}', { name: title })}>
 						{renderSkeleton()}
 					</div>
 				) : error != null ? (

@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { ModalCreateNewItem } from '@/common/modal/ModalCreateNewItem';
 import { IconName } from '@/common/icons';
 import { Role } from '@/enums/auth';
+import { useT } from '@/lib/i18n/provider';
 
 const ROLE_OPTIONS = [
 	{ value: Role.Viewer, label: 'Viewer' },
@@ -29,6 +30,7 @@ type InviteUserModalProps = {
 };
 
 export const InviteUserModal = ({ submitting, error, onClose, onInvite }: InviteUserModalProps) => {
+	const t = useT();
 	const [email, setEmail] = useState('');
 	const [role, setRole] = useState<Role>(Role.Viewer);
 
@@ -38,18 +40,19 @@ export const InviteUserModal = ({ submitting, error, onClose, onInvite }: Invite
 			onClose={onClose}
 			error={error}
 			icon={IconName.Envelope}
-			title="Invite User"
-			submitLabel={submitting ? 'Inviting…' : 'Invite'}
+			title={t('Invite User')}
+			submitLabel={submitting ? t('Inviting…') : t('Invite')}
 			canSubmit={!submitting && email.trim() !== ''}
 			submitting={submitting}
 			onSubmit={() => onInvite({ email, name: '', role })}
 		>
 			<p className="text-sm text-body">
-				Create a one-time link for a specific user by email and send it yourself. The link
-				expires in 2 days.
+				{t(
+					'Create a one-time link for a specific user by email and send it yourself. The link expires in 2 days.',
+				)}
 			</p>
 			<label className="block space-y-1" htmlFor="invite-email">
-				<span className="block text-sm font-semibold text-body">Email</span>
+				<span className="block text-sm font-semibold text-body">{t('Email')}</span>
 				<TextInput
 					id="invite-email"
 					type="email"
@@ -60,8 +63,16 @@ export const InviteUserModal = ({ submitting, error, onClose, onInvite }: Invite
 				/>
 			</label>
 			<label className="block space-y-1" htmlFor="invite-role">
-				<span className="block text-sm font-semibold text-body">Role</span>
-				<Dropdown id="invite-role" value={role} options={ROLE_OPTIONS} onChange={setRole} />
+				<span className="block text-sm font-semibold text-body">{t('Role')}</span>
+				<Dropdown
+					id="invite-role"
+					value={role}
+					options={ROLE_OPTIONS.map((option) => ({
+						...option,
+						label: t(option.label),
+					}))}
+					onChange={setRole}
+				/>
 			</label>{' '}
 		</ModalCreateNewItem>
 	);

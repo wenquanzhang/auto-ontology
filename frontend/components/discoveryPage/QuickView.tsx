@@ -27,6 +27,7 @@ import {
 	TagBody,
 	TermBody,
 } from './QuickViewBodies';
+import { useT } from '@/lib/i18n/provider';
 
 /** The design's outlined action button in the header, hovering like the app's outline buttons: filled. */
 const HEADER_LINK =
@@ -117,6 +118,7 @@ const QuickViewBody = ({ item, kind }: { item: GlobalSearchItem; kind: SearchObj
  * between; activating it (by mouse or keyboard) reveals the places in between.
  */
 const QuickViewBreadcrumbs = ({ crumbs }: { crumbs: GlobalSearchItem['breadcrumbs'] }) => {
+	const t = useT();
 	const [expanded, setExpanded] = useState(false);
 	const collapsed = crumbs.length > 2 && !expanded;
 	const shown = collapsed ? [crumbs[0], null, crumbs[crumbs.length - 1]] : crumbs;
@@ -126,7 +128,7 @@ const QuickViewBreadcrumbs = ({ crumbs }: { crumbs: GlobalSearchItem['breadcrumb
 		.join(' » ');
 	return (
 		<nav
-			aria-label="Location"
+			aria-label={t('Location')}
 			className={`flex min-w-0 items-center gap-0.5 text-sm text-secondary ${collapsed ? 'flex-nowrap' : 'flex-wrap'}`}
 		>
 			{shown.map((crumb, index) => (
@@ -140,7 +142,9 @@ const QuickViewBreadcrumbs = ({ crumbs }: { crumbs: GlobalSearchItem['breadcrumb
 						<button
 							type="button"
 							title={hidden}
-							aria-label={`Show the places in between: ${hidden}`}
+							aria-label={t('Show the places in between: {places}', {
+								places: hidden,
+							})}
 							aria-expanded={false}
 							onClick={() => setExpanded(true)}
 							className="shrink-0 cursor-pointer rounded py-1 pr-2 pl-1 hover:bg-action-light-hover"
@@ -167,6 +171,7 @@ const QuickViewBreadcrumbs = ({ crumbs }: { crumbs: GlobalSearchItem['breadcrumb
 
 /** Offers a retry when a read behind the open panel failed, so a failure is not mistaken for an empty card. */
 const QuickViewLoadFailure = () => {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const cache = queryClient.getQueryCache();
 	const failedCount = useSyncExternalStore(
@@ -185,7 +190,7 @@ const QuickViewLoadFailure = () => {
 			role="alert"
 			className="flex items-center justify-between gap-2 rounded-lg border border-divider bg-surface-default p-3 text-sm text-error-text"
 		>
-			<span>Some details could not be loaded.</span>
+			<span>{t('Some details could not be loaded.')}</span>
 			<button
 				type="button"
 				className={HEADER_LINK}
@@ -196,7 +201,7 @@ const QuickViewLoadFailure = () => {
 					})
 				}
 			>
-				Retry
+				{t('Retry')}
 			</button>
 		</div>
 	);
@@ -217,13 +222,14 @@ type QuickViewProps = {
  * body reads the rest from the same places its own page does.
  */
 export const QuickView = ({ item, onClose, onNavigate }: QuickViewProps): ReactNode => {
+	const t = useT();
 	const kind = searchObjectTypeFromHit(item);
 	const status = certificationStatus(item);
 	const links = headerLinks(item, kind);
 
 	return (
 		<aside
-			aria-label={`Quick View: ${item.name ?? item.id}`}
+			aria-label={t('Quick View: {name}', { name: item.name ?? item.id })}
 			className="flex h-full min-h-0 flex-col bg-surface-system"
 		>
 			<header className="flex shrink-0 flex-col gap-2 border-b border-divider bg-surface-default p-5">
@@ -245,7 +251,7 @@ export const QuickView = ({ item, onClose, onNavigate }: QuickViewProps): ReactN
 						theme={ButtonTheme.Icon}
 						size={Size.SMALL}
 						iconOnly
-						aria-label="Close Quick View"
+						aria-label={t('Close Quick View')}
 					>
 						<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
 					</Button>
@@ -262,7 +268,7 @@ export const QuickView = ({ item, onClose, onNavigate }: QuickViewProps): ReactN
 							className={HEADER_LINK}
 						>
 							<Icon name={link.icon} className="h-6 w-6 shrink-0" />
-							{link.label}
+							{t(link.label)}
 						</Link>
 					))}
 				</div>

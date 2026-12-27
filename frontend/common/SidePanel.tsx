@@ -36,6 +36,7 @@ import type { Owner } from '@/types/owners';
 import type { TagAuthor } from '@/types/tags';
 import type { GlossaryActivity } from '@/types/terms';
 import { initials } from '@/lib/initials';
+import { useT } from '@/lib/i18n/provider';
 
 export const SIDE_PANEL_WIDTH = '280px';
 
@@ -150,6 +151,7 @@ const PanelBlock = ({
 	action?: ReactNode;
 	children: ReactNode;
 }) => {
+	const t = useT();
 	const catalog = useContext(CatalogPanelContext);
 	if (catalog) {
 		return (
@@ -158,7 +160,7 @@ const PanelBlock = ({
 				className="min-w-0 overflow-hidden rounded-lg border border-divider bg-surface-default  "
 			>
 				<div className="flex h-9 items-center justify-between gap-2 border-b border-divider px-3 py-1">
-					<h2 className="text-sm font-semibold text-secondary">{title}</h2>
+					<h2 className="text-sm font-semibold text-secondary">{t(title)}</h2>
 					{action}
 				</div>
 				<div className={`min-w-0 ${bodyClassName}`}>{children}</div>
@@ -167,7 +169,7 @@ const PanelBlock = ({
 	}
 	return (
 		<section className="min-w-0">
-			<h2 className="mb-2 text-sm font-semibold text-heading">{title}</h2>
+			<h2 className="mb-2 text-sm font-semibold text-heading">{t(title)}</h2>
 			<div
 				className={`min-w-0 rounded-lg border bg-surface-default p-3.5 ${
 					editing ? 'border-action/60 ring-1 ring-action/10' : 'border-divider'
@@ -260,6 +262,7 @@ const TagEditor = ({
 	section: ComposerEntityTagsSection;
 	onChange: (id: string, value: string[]) => void;
 }) => {
+	const t = useT();
 	const [tags, setTags] = useState<ComposerTagChip[]>(() => [...section.tags].sort(byName));
 	const assigned = new Set(tags.map((tag) => tag.id));
 	const unassigned = section.options.filter((tag) => !assigned.has(tag.id));
@@ -284,8 +287,8 @@ const TagEditor = ({
 						unassigned.length === 0 ? (
 							<p className="px-3 py-1.5 text-xs text-secondary">
 								{section.options.length === 0
-									? 'No tags exist yet'
-									: 'Every tag is already applied'}
+									? t('No tags exist yet')
+									: t('Every tag is already applied')}
 							</p>
 						) : undefined
 					}
@@ -298,13 +301,13 @@ const TagEditor = ({
 							iconPosition="left"
 						>
 							<Icon name={IconName.Plus} className="h-6 w-6" />
-							Add Tag
+							{t('Add Tag')}
 						</Button>
 					)}
 				/>
 			</div>
 			{tags.length === 0 ? (
-				<p className="text-sm text-secondary">No Tags Added</p>
+				<p className="text-sm text-secondary">{t('No Tags Added')}</p>
 			) : (
 				<ul className="flex w-full min-w-0 flex-wrap gap-1.5">
 					{tags.map((tag) => (
@@ -323,9 +326,10 @@ const TagEditor = ({
 };
 
 const TagList = ({ tags }: { tags: ComposerTagChip[] }) => {
+	const t = useT();
 	const catalog = useContext(CatalogPanelContext);
 	if (tags.length === 0) {
-		return <p className="text-sm text-secondary">No Tags Added</p>;
+		return <p className="text-sm text-secondary">{t('No Tags Added')}</p>;
 	}
 	return (
 		<ul className={`flex w-full min-w-0 flex-wrap ${catalog ? 'gap-2' : 'gap-1.5'}`}>
@@ -357,6 +361,7 @@ const CatalogTagsEditor = ({
 	section: ComposerEntityTagsSection;
 	onChange: (id: string, value: string[]) => void;
 }) => {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const { track: trackCreation, session, saving } = useContext(CatalogTagCreationContext);
 	// The field opens the picker too, by pressing the plus button the picker hangs from.
@@ -395,9 +400,9 @@ const CatalogTagsEditor = ({
 
 	const createTag = async (name: string, started: number): Promise<{ error?: string }> => {
 		const response = await tagsApi.create({ name });
-		if (response.error) return { error: response.message ?? 'Failed to create the tag.' };
+		if (response.error) return { error: response.message ?? t('Failed to create the tag.') };
 		const tag = response.data;
-		if (tag == null) return { error: 'Failed to create the tag.' };
+		if (tag == null) return { error: t('Failed to create the tag.') };
 		const chip = { id: tag.id, name: tag.name, created: tag.created };
 		// Into the shared vocabulary, so every other picker and the tag settings know of it.
 		await addTagToVocabulary(queryClient, chip);
@@ -442,7 +447,7 @@ const CatalogTagsEditor = ({
 				ref={fieldRef}
 				role="button"
 				tabIndex={0}
-				aria-label="Add tags"
+				aria-label={t('Add tags')}
 				aria-disabled={saving || undefined}
 				onClick={() => {
 					if (!saving) plusRef.current?.click();
@@ -456,7 +461,7 @@ const CatalogTagsEditor = ({
 				className="cursor-pointer rounded-b-[7px] border border-dashed border-[var(--color-text-edit)] bg-[var(--color-surface-text-edit)] p-5"
 			>
 				{tags.length === 0 ? (
-					<p className="text-sm text-secondary">Add Tags</p>
+					<p className="text-sm text-secondary">{t('Add Tags')}</p>
 				) : (
 					<ul className="flex w-full min-w-0 flex-wrap gap-2">
 						{tags.map((tag) => (
@@ -466,7 +471,7 @@ const CatalogTagsEditor = ({
 									open the picker. */}
 								<button
 									type="button"
-									aria-label={`Remove ${tag.name}`}
+									aria-label={t('Remove {name}', { name: tag.name })}
 									disabled={saving}
 									onClick={(event) => {
 										event.stopPropagation();

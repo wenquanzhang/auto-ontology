@@ -2,9 +2,12 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+'use client';
+
 import { SkeletonBlock } from '@/common/Skeleton';
 import { TABLE_CARD_CONTAINER_CLASSNAME } from '@/common/Table';
 import { SkeletonVariant } from '@/enums/skeleton';
+import { useT } from '@/lib/i18n/provider';
 
 const OPACITIES = ['opacity-100', 'opacity-60', 'opacity-40'] as const;
 const TABLE_ROW_COUNT = 6;
@@ -97,33 +100,40 @@ export const AnalysisLoadingSkeleton = ({
 );
 
 /** The page before its view has loaded: the title and search row over the card list, as `AnalysisView` lays them out. */
-export const AnalysisPageSkeleton = () => (
-	<div
-		role="status"
-		aria-label="Loading analyses"
-		className="flex h-full w-full flex-col bg-surface-system px-10 pt-10 pb-6"
-	>
-		<div aria-hidden className="mb-5 flex h-9 items-center gap-3">
-			<SkeletonBlock onPage variant={SkeletonVariant.CIRCLE} className="h-6 w-6 shrink-0" />
-			<SkeletonBlock onPage className="h-6 w-32" />
+export const AnalysisPageSkeleton = () => {
+	const t = useT();
+	return (
+		<div
+			role="status"
+			aria-label={t('Loading analyses')}
+			className="flex h-full w-full flex-col bg-surface-system px-10 pt-10 pb-6"
+		>
+			<div aria-hidden className="mb-5 flex h-9 items-center gap-3">
+				<SkeletonBlock
+					onPage
+					variant={SkeletonVariant.CIRCLE}
+					className="h-6 w-6 shrink-0"
+				/>
+				<SkeletonBlock onPage className="h-6 w-32" />
+			</div>
+			<div aria-hidden className="mb-5 flex items-center gap-2">
+				<SkeletonBlock
+					onPage
+					variant={SkeletonVariant.RECTANGLE}
+					className="h-9 min-w-0 flex-1"
+				/>
+				<SkeletonBlock
+					onPage
+					variant={SkeletonVariant.RECTANGLE}
+					className="h-9 w-9 shrink-0"
+				/>
+				<SkeletonBlock
+					onPage
+					variant={SkeletonVariant.RECTANGLE}
+					className="h-9 w-[104px] shrink-0"
+				/>
+			</div>
+			<AnalysisLoadingSkeleton view="card" label={t('Loading analyses')} />
 		</div>
-		<div aria-hidden className="mb-5 flex items-center gap-2">
-			<SkeletonBlock
-				onPage
-				variant={SkeletonVariant.RECTANGLE}
-				className="h-9 min-w-0 flex-1"
-			/>
-			<SkeletonBlock
-				onPage
-				variant={SkeletonVariant.RECTANGLE}
-				className="h-9 w-9 shrink-0"
-			/>
-			<SkeletonBlock
-				onPage
-				variant={SkeletonVariant.RECTANGLE}
-				className="h-9 w-[104px] shrink-0"
-			/>
-		</div>
-		<AnalysisLoadingSkeleton view="card" label="Loading analyses" />
-	</div>
-);
+	);
+};

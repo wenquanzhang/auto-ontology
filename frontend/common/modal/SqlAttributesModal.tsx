@@ -20,6 +20,7 @@ import { SkeletonSqlBlocks } from '@/common/Skeleton';
 import { Text } from '@/common/Text';
 import { TextVariant } from '@/enums/text';
 import { Modal } from './Modal';
+import { useT } from '@/lib/i18n/provider';
 
 /** Minimal Term reference — decoupled from any specific page's node/row shape. */
 export type SqlAttributesModalTerm = {
@@ -35,10 +36,11 @@ type SqlAttributesModalProps = {
 // The caller constrains the width; `Text` clips to one line and
 // reveals the full text in a popover on hover.
 const TruncatedDescription = ({ text }: { text: string | null }) => {
+	const t = useT();
 	const value = text?.trim() ?? '';
 
 	if (value === '') {
-		return <span className="italic text-secondary">No Description</span>;
+		return <span className="italic text-secondary">{t('No Description')}</span>;
 	}
 
 	return <Text text={value} />;
@@ -46,6 +48,7 @@ const TruncatedDescription = ({ text }: { text: string | null }) => {
 
 /** Generic modal listing a Term's SQL Attributes. Reusable from any page that has a term id. */
 export const SqlAttributesModal = ({ term, onClose }: SqlAttributesModalProps) => {
+	const t = useT();
 	const termId = term?.id ?? null;
 	const [attributes, setAttributes] = useState<SqlAttribute[]>([]);
 	// The total belongs to the term it was read for; another term never inherits it.
@@ -75,7 +78,7 @@ export const SqlAttributesModal = ({ term, onClose }: SqlAttributesModalProps) =
 			const response = await termsApi.getSqlAttributes(termId, { skip, limit: pageSize });
 			if (cancelled) return;
 			if (response.error) {
-				setError(response.message ?? 'Failed to load SQL attributes');
+				setError(response.message ?? t('Failed to load SQL attributes'));
 			} else {
 				setAttributes(response.data ?? []);
 				setTotalFor({ termId, total: response.total ?? 0 });
@@ -99,7 +102,7 @@ export const SqlAttributesModal = ({ term, onClose }: SqlAttributesModalProps) =
 				<div className="flex min-w-0 items-center gap-2">
 					<Icon name={IconName.CodeBracket} className="h-6 w-6 shrink-0 text-body" />
 					<h2 className="truncate text-sm font-semibold text-heading">
-						SQL Attributes - {term?.name} ({total})
+						{t('SQL Attributes - {name} ({total})', { name: term?.name ?? '', total })}
 					</h2>
 				</div>
 				<Button
@@ -108,14 +111,14 @@ export const SqlAttributesModal = ({ term, onClose }: SqlAttributesModalProps) =
 					iconOnly
 					type="button"
 					onClick={onClose}
-					aria-label="Close SQL attributes"
+					aria-label={t('Close SQL attributes')}
 				>
 					<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
 				</Button>
 			</header>
 			<div className="max-h-[70dvh] overflow-y-auto bg-surface-system p-4">
 				{loading ? (
-					<div role="status" aria-label="Loading SQL attributes">
+					<div role="status" aria-label={t('Loading SQL attributes')}>
 						<SkeletonSqlBlocks withHeading />
 					</div>
 				) : error != null ? (
@@ -127,11 +130,11 @@ export const SqlAttributesModal = ({ term, onClose }: SqlAttributesModalProps) =
 							type="button"
 							onClick={() => setRetryCount((count) => count + 1)}
 						>
-							Retry
+							{t('Retry')}
 						</Button>
 					</div>
 				) : attributes.length === 0 ? (
-					<EmptyState variant={EmptyStateVariant.Inline} title="No SQL Attributes" />
+					<EmptyState variant={EmptyStateVariant.Inline} title={t('No SQL Attributes')} />
 				) : (
 					<ul className="space-y-4">
 						{attributes.map((attr) => (

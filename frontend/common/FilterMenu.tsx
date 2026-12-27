@@ -14,6 +14,7 @@ import { OwnerLabel } from '@/common/OwnerLabel';
 import { Popover } from '@/common/Popover';
 import { TOOLBAR_BUTTON } from '@/common/SortMenu';
 import type { Owner } from '@/types/owners';
+import { useT } from '@/lib/i18n/provider';
 
 /** One choice in a filter group. */
 export type FilterOption = {
@@ -74,6 +75,7 @@ export const FilterDropdown = ({
 	searchable?: boolean;
 	allLabel?: string;
 }) => {
+	const t = useT();
 	const [query, setQuery] = useState('');
 	// Stays visible while a query is applied, so a list that shrinks under it can still be cleared.
 	const searchable = forceSearchable || options.length > SEARCH_THRESHOLD || query !== '';
@@ -84,14 +86,14 @@ export const FilterDropdown = ({
 			{searchable && (
 				<>
 					<div className="flex items-start justify-between py-1.5 pr-4 pl-4 text-sm">
-						<span className="text-secondary">Filter By</span>
+						<span className="text-secondary">{t('Filter By')}</span>
 						{!single && selected.length > 0 && (
 							<button
 								type="button"
 								onClick={() => onChange([])}
 								className={LINK_BUTTON}
 							>
-								Deselect All
+								{t('Deselect All')}
 							</button>
 						)}
 					</div>
@@ -99,7 +101,7 @@ export const FilterDropdown = ({
 						borderless
 						value={query}
 						onChange={setQuery}
-						aria-label="Search filter options"
+						aria-label={t('Search filter options')}
 						className="mb-1.5 w-full"
 					/>
 				</>
@@ -114,7 +116,7 @@ export const FilterDropdown = ({
 				)}
 				{shown.length === 0 ? (
 					<p className="py-1.5 pl-4 text-sm text-secondary">
-						{options.length === 0 ? 'Nothing to filter by' : 'No matches'}
+						{options.length === 0 ? t('Nothing to filter by') : t('No matches')}
 					</p>
 				) : (
 					shown.map((option) => (
@@ -163,21 +165,24 @@ export const FilterDropdown = ({
 };
 
 /** "AO-IL Select" pill: 1px action-main border, 12px action-main text, a 24px arrow; fills on hover (inside a `group`) or while open. */
-export const FilterPill = ({ isOpen, filtered }: { isOpen: boolean; filtered: boolean }) => (
-	<span
-		className={`inline-flex items-center gap-1 rounded-lg border py-px pr-1 pl-2 text-xs leading-[18px] transition-colors ${
-			isOpen
-				? 'border-transparent bg-[var(--color-action-button-hover)] text-on-button'
-				: 'border-action text-action-text group-hover:border-transparent group-hover:bg-[var(--color-action-button-hover)] group-hover:text-on-button'
-		}`}
-	>
-		{filtered ? 'Filtered' : 'All'}
-		<Icon
-			name={IconName.ChevronDown}
-			className={`h-6 w-6 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-		/>
-	</span>
-);
+export const FilterPill = ({ isOpen, filtered }: { isOpen: boolean; filtered: boolean }) => {
+	const t = useT();
+	return (
+		<span
+			className={`inline-flex items-center gap-1 rounded-lg border py-px pr-1 pl-2 text-xs leading-[18px] transition-colors ${
+				isOpen
+					? 'border-transparent bg-[var(--color-action-button-hover)] text-on-button'
+					: 'border-action text-action-text group-hover:border-transparent group-hover:bg-[var(--color-action-button-hover)] group-hover:text-on-button'
+			}`}
+		>
+			{filtered ? t('Filtered') : t('All')}
+			<Icon
+				name={IconName.ChevronDown}
+				className={`h-6 w-6 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+			/>
+		</span>
+	);
+};
 
 /**
  * The design system's "Filter By" menu behind its 36px toolbar button: a header
@@ -186,6 +191,7 @@ export const FilterPill = ({ isOpen, filtered }: { isOpen: boolean; filtered: bo
  * filters the same way.
  */
 export const FilterMenu = ({ groups, selected, onChange, onReset }: FilterMenuProps) => {
+	const t = useT();
 	const [expanded, setExpanded] = useState<string | null>(null);
 	const active = groups.some((group) => (selected[group.key] ?? []).length > 0);
 
@@ -199,7 +205,7 @@ export const FilterMenu = ({ groups, selected, onChange, onReset }: FilterMenuPr
 				<button
 					type="button"
 					onClick={toggle}
-					aria-label="Filter"
+					aria-label={t('Filter')}
 					aria-haspopup="dialog"
 					aria-expanded={open}
 					className={`inline-flex items-center justify-center transition-colors ${TOOLBAR_BUTTON}`}
@@ -216,7 +222,7 @@ export const FilterMenu = ({ groups, selected, onChange, onReset }: FilterMenuPr
 			{() => (
 				<div>
 					<div className="flex h-7 items-center justify-between pr-4 pl-4 text-sm">
-						<span className="text-secondary">Filter By</span>
+						<span className="text-secondary">{t('Filter By')}</span>
 						{active && (
 							<button
 								type="button"
@@ -226,7 +232,7 @@ export const FilterMenu = ({ groups, selected, onChange, onReset }: FilterMenuPr
 								}}
 								className={LINK_BUTTON}
 							>
-								Reset
+								{t('Reset')}
 							</button>
 						)}
 					</div>

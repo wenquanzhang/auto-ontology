@@ -12,6 +12,7 @@ import { UserAvatar } from '@/common/UserAvatar';
 import { groupAvatarStyle } from '@/lib/owners';
 import { PopoverAlign } from '@/enums/popover';
 import type { OwnerKind } from '@/types/owners';
+import { useT } from '@/lib/i18n/provider';
 
 export type OwnerOption = {
 	id: string;
@@ -74,26 +75,29 @@ const OwnerItem = ({
 	owner: OwnerOption | null;
 	selected: boolean;
 	onSelect: () => void;
-}) => (
-	<button
-		type="button"
-		role="option"
-		aria-selected={selected}
-		onClick={onSelect}
-		// Selected and hover are the design's "Action/Action Selected" and
-		// "Action/Action Light Hover" fills with the brand-green text.
-		className={`${ITEM_BASE} ${
-			selected
-				? 'bg-action-selected text-action-text'
-				: 'text-body hover:bg-action-light-hover hover:text-action-text'
-		}`}
-	>
-		<span className="flex min-w-0 items-center gap-1">
-			<Avatar owner={owner} />
-			<span className="truncate">{owner?.name ?? UNASSIGNED_LABEL}</span>
-		</span>
-	</button>
-);
+}) => {
+	const t = useT();
+	return (
+		<button
+			type="button"
+			role="option"
+			aria-selected={selected}
+			onClick={onSelect}
+			// Selected and hover are the design's "Action/Action Selected" and
+			// "Action/Action Light Hover" fills with the brand-green text.
+			className={`${ITEM_BASE} ${
+				selected
+					? 'bg-action-selected text-action-text'
+					: 'text-body hover:bg-action-light-hover hover:text-action-text'
+			}`}
+		>
+			<span className="flex min-w-0 items-center gap-1">
+				<Avatar owner={owner} />
+				<span className="truncate">{t(owner?.name ?? UNASSIGNED_LABEL)}</span>
+			</span>
+		</button>
+	);
+};
 
 // Moves focus between the option buttons of a listbox, as Up and Down do in the
 // listbox pattern; the browser scrolls the focused option into view.
@@ -114,12 +118,13 @@ const OwnersMenu = ({
 	value: string;
 	onSelect: (ownerId: string) => void;
 }) => {
+	const t = useT();
 	const [query, setQuery] = useState('');
 	const needle = query.trim().toLowerCase();
 	const matches = (name: string): boolean => needle === '' || name.toLowerCase().includes(needle);
 	const users = owners.filter((owner) => owner.kind === 'user' && matches(owner.name));
 	const groups = owners.filter((owner) => owner.kind === 'group' && matches(owner.name));
-	const showUnassigned = matches(UNASSIGNED_LABEL);
+	const showUnassigned = matches(t(UNASSIGNED_LABEL));
 	const empty = !showUnassigned && users.length === 0 && groups.length === 0;
 	const firstMatch = showUnassigned ? '' : (users[0]?.id ?? groups[0]?.id);
 
@@ -150,8 +155,8 @@ const OwnersMenu = ({
 							if (list != null) moveOptionFocus(list, null, 1);
 						}
 					}}
-					placeholder="Search"
-					aria-label="Search owners"
+					placeholder={t('Search')}
+					aria-label={t('Search owners')}
 					className="min-w-0 flex-1 bg-transparent text-sm leading-5 text-body outline-none placeholder:text-secondary"
 				/>
 				{query === '' ? (
@@ -160,7 +165,7 @@ const OwnersMenu = ({
 					// The search icon turns into a clear button once there is text.
 					<button
 						type="button"
-						aria-label="Clear search"
+						aria-label={t('Clear search')}
 						onClick={() => setQuery('')}
 						className="shrink-0 text-body"
 					>
@@ -170,7 +175,7 @@ const OwnersMenu = ({
 			</div>
 			<div
 				role="listbox"
-				aria-label="Owner"
+				aria-label={t('Owner')}
 				className="min-h-0 overflow-y-auto pb-1.5"
 				onKeyDown={(event) => {
 					if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -184,7 +189,7 @@ const OwnersMenu = ({
 			>
 				{(showUnassigned || users.length > 0) && (
 					<>
-						<SectionHeading>Users</SectionHeading>
+						<SectionHeading>{t('Users')}</SectionHeading>
 						{showUnassigned && (
 							<OwnerItem
 								owner={null}
@@ -209,7 +214,7 @@ const OwnersMenu = ({
 								<div className="h-px bg-divider" />
 							</div>
 						)}
-						<SectionHeading>Groups</SectionHeading>
+						<SectionHeading>{t('Groups')}</SectionHeading>
 						{groups.map((owner) => (
 							<OwnerItem
 								key={owner.id}
@@ -221,7 +226,9 @@ const OwnersMenu = ({
 					</>
 				)}
 				{empty && (
-					<p className="py-1.5 pl-4 text-sm leading-5 text-secondary">No owners found</p>
+					<p className="py-1.5 pl-4 text-sm leading-5 text-secondary">
+						{t('No owners found')}
+					</p>
 				)}
 			</div>
 		</div>
@@ -253,6 +260,7 @@ export const OwnersSelect = ({
 	 */
 	variant?: 'field' | 'cell' | 'plain';
 }) => {
+	const t = useT();
 	const cell = variant === 'cell';
 	const stretch = variant !== 'field';
 	const selected = owners.find((owner) => owner.id === value) ?? null;
@@ -272,7 +280,7 @@ export const OwnersSelect = ({
 					type="button"
 					onClick={toggle}
 					disabled={disabled}
-					aria-label="Owner"
+					aria-label={t('Owner')}
 					aria-haspopup="listbox"
 					aria-expanded={open}
 					// "AO-IL Inputs and Dropdowns": 36px, 8px radius, divider border; the
@@ -295,7 +303,7 @@ export const OwnersSelect = ({
 				>
 					<span className="flex min-w-0 items-center gap-1">
 						<Avatar owner={selected} />
-						<span className="truncate">{selected?.name ?? UNASSIGNED_LABEL}</span>
+						<span className="truncate">{t(selected?.name ?? UNASSIGNED_LABEL)}</span>
 					</span>
 					{/* The full down arrow; it takes the trigger's text colour. */}
 					<Icon name={IconName.ArrowDownFull} className="h-6 w-6 shrink-0" />

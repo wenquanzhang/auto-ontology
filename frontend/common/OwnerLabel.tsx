@@ -2,11 +2,14 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+'use client';
+
 import { UserAvatar } from '@/common/UserAvatar';
 import { Icon, IconName } from '@/common/icons';
 import { groupAvatarStyle } from '@/lib/owners';
 import type { Owner } from '@/types/owners';
 import { initials } from '@/lib/initials';
+import { useT } from '@/lib/i18n/provider';
 
 type OwnerLabelOwner = Pick<Owner, 'name' | 'kind' | 'color' | 'image'>;
 
@@ -29,8 +32,9 @@ const UnassignedIcon = () => (
 
 /** Just the owner's avatar: a photo or initials, the group glyph, or the unassigned mark. */
 export const OwnerAvatar = ({ owner }: { owner?: OwnerLabelOwner | null }) => {
+	const t = useT();
 	// The avatar is a picture; the name rides beside it as text for a screen reader.
-	const name = owner == null ? 'Unassigned' : owner.name;
+	const name = owner == null ? t('Unassigned') : owner.name;
 	const avatar =
 		owner == null ? (
 			<UnassignedIcon />
@@ -51,7 +55,7 @@ export const OwnerAvatar = ({ owner }: { owner?: OwnerLabelOwner | null }) => {
 	return (
 		<>
 			{avatar}
-			<span className="sr-only">{`Owner: ${name}`}</span>
+			<span className="sr-only">{t('Owner: {name}', { name })}</span>
 		</>
 	);
 };
@@ -67,6 +71,7 @@ export const OwnerLabel = ({
 	/** Takes the text colour from the parent instead of the default body tone, so it can follow the parent's hover. */
 	inheritColor?: boolean;
 }) => {
+	const t = useT();
 	if (owner == null) {
 		return (
 			<span
@@ -75,7 +80,7 @@ export const OwnerLabel = ({
 				}`}
 			>
 				<UnassignedIcon />
-				<span className="truncate">Unassigned</span>
+				<span className="truncate">{t('Unassigned')}</span>
 			</span>
 		);
 	}

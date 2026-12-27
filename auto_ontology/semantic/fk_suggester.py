@@ -12,6 +12,7 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from auto_ontology.semantic.deterministic import fk_source_columns
+from auto_ontology.semantic.output_language import with_output_language
 from auto_ontology.utils.llm_invoke import (
     get_llm_client,
     invoke_with_structured_output,
@@ -188,7 +189,10 @@ def suggest_potential_foreign_keys(
 
     result = invoke_with_structured_output(
         get_llm_client(temperature=0.0),
-        [SystemMessage(content=_SYSTEM), HumanMessage(content=prompt)],
+        [
+            SystemMessage(content=with_output_language(_SYSTEM, "fk_rationale")),
+            HumanMessage(content=prompt),
+        ],
         FkAndPkResult,
     )
     if result is None:

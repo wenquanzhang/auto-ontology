@@ -3,9 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { Metadata } from 'next';
+import { getServerT } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-	title: 'Analytics',
+export const generateMetadata = async (): Promise<Metadata> => {
+	const t = await getServerT();
+	return {
+		title: t('Analytics'),
+	};
 };
 
 export default function AnalyticsLayout({ children }: { children: React.ReactNode }) {

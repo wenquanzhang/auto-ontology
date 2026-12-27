@@ -11,6 +11,7 @@ import { catalogNodeInfo } from '@/components/dataPage/catalog-node-utils';
 import { ExplorationLayer } from '@/enums/exploration';
 import type { ExplorationNode } from '@/types/exploration';
 import { Hint } from '@/common/Hint';
+import { useT } from '@/lib/i18n/provider';
 
 type HoverNodeCardProps = {
 	node: ExplorationNode;
@@ -36,35 +37,36 @@ const StatBox = ({ icon, label, value }: StatChip) => (
  * first row, the description under it, then bordered counts, then tags.
  */
 export const HoverNodeCard = ({ node, x, y }: HoverNodeCardProps) => {
+	const t = useT();
 	const isSemantic = node.layer === ExplorationLayer.Semantic;
 
 	const stats: StatChip[] = isSemantic
 		? [
 				{
 					icon: IconName.Connection,
-					label: 'Related terms',
+					label: t('Related terms'),
 					value: node.relationshipCount,
 				},
 				{
 					icon: IconName.Attributes,
-					label: 'Column attributes',
+					label: t('Column attributes'),
 					value: node.columnAttributesCount,
 				},
 				{
 					icon: IconName.SystemMetric,
-					label: 'SQL attributes',
+					label: t('SQL attributes'),
 					value: node.sqlAttributesCount,
 				},
 			]
 		: [
 				{
 					icon: IconName.Connection,
-					label: 'Related tables',
+					label: t('Related tables'),
 					value: node.relationshipCount,
 				},
-				{ icon: IconName.Column, label: 'Columns', value: node.columnsCount },
-				{ icon: IconName.CodeBracket, label: 'SQL queries', value: node.sqlCount },
-				{ icon: IconName.Terms, label: 'Terms', value: node.termsCount },
+				{ icon: IconName.Column, label: t('Columns'), value: node.columnsCount },
+				{ icon: IconName.CodeBracket, label: t('SQL queries'), value: node.sqlCount },
+				{ icon: IconName.Terms, label: t('Terms'), value: node.termsCount },
 			];
 
 	const zones = node.zones.filter((zone) => zone.enabled);
@@ -100,7 +102,7 @@ export const HoverNodeCard = ({ node, x, y }: HoverNodeCardProps) => {
 					)}
 				</div>
 				<p className="line-clamp-2 pl-1 text-xs text-secondary">
-					{node.description || 'No description'}
+					{node.description || t('No description')}
 				</p>
 			</div>
 

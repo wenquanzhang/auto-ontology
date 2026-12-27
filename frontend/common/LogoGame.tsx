@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { LogoGameProps, TowerBlock, TowerDebris } from '@/types/logoGame';
+import { useT } from '@/lib/i18n/provider';
 
 /** Largest pixels per unit (smaller screens scale down), and the isometric projection of one unit along each floor axis. */
 const MAX_UNIT = 44;
@@ -64,6 +65,7 @@ const levelColor = (palette: string[], level: number) => {
  * whole app, drawn in the theme's action colors, and Esc closes it.
  */
 export const LogoGame = ({ onClose, returnFocusRef }: LogoGameProps) => {
+	const t = useT();
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const paletteRef = useRef<string[]>([]);
 	const game = useRef<ReturnType<typeof newGame> | null>(null);
@@ -335,7 +337,7 @@ export const LogoGame = ({ onClose, returnFocusRef }: LogoGameProps) => {
 			ref={dialogRef}
 			role="dialog"
 			aria-modal="true"
-			aria-label="Tower Blocks"
+			aria-label={t('Tower Blocks')}
 			tabIndex={-1}
 			className="fixed inset-0 z-[10000] bg-overlay-popup outline-none"
 		>
@@ -351,7 +353,7 @@ export const LogoGame = ({ onClose, returnFocusRef }: LogoGameProps) => {
 					ref={closeRef}
 					type="button"
 					onClick={onClose}
-					aria-label="Close game"
+					aria-label={t('Close game')}
 					className="pointer-events-auto absolute top-0 right-0 flex size-12 cursor-pointer items-center justify-center rounded-full text-light transition-colors hover:bg-action-light-hover hover:text-action-text"
 				>
 					<svg

@@ -22,6 +22,8 @@ import type {
 	ExplorationLinkPathNodeDto,
 	ExpansionEntity,
 } from '@/types/exploration';
+import { useT } from '@/lib/i18n/provider';
+import type { TFunction } from '@/lib/i18n';
 
 // A path hop's node is always a Term, Table, Column or ColumnAttribute.
 const NODE_ICON: Record<string, IconName> = {
@@ -79,6 +81,7 @@ const NodeCell = ({
 	node: ExplorationLinkPathNodeDto;
 	hops: ExplorationLinkPathHopDto[];
 }) => {
+	const t = useT();
 	const name = node.name ?? node.id;
 	const href = nodeHref(node, hops);
 	return (
@@ -87,22 +90,22 @@ const NodeCell = ({
 				<Icon
 					name={NODE_ICON[node.type] ?? IconName.Connection}
 					className={`h-6 w-6 shrink-0 ${node.type === 'term' ? 'text-objv-term' : 'text-body'}`}
-					aria-label={NODE_LABEL[node.type] ?? node.type}
+					aria-label={t(NODE_LABEL[node.type] ?? node.type)}
 				/>
 				<Text text={name} fill />
 			</div>
 			{href == null ? (
-				<Hint text={`${name} has no page to go to`}>
+				<Hint text={t('{name} has no page to go to', { name })}>
 					<span className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-disabled">
 						<Icon name={IconName.ExternalLink} className="h-6 w-6" />
 					</span>
 				</Hint>
 			) : (
-				<Hint text={`Go to ${name}`}>
+				<Hint text={t('Go to {name}', { name })}>
 					<NextLink
 						href={href}
 						className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-secondary transition-colors hover:bg-action-light-hover hover:text-action-fill dark:hover:bg-action-selected dark:hover:text-action-fill-hover"
-						aria-label={`Go to ${name}`}
+						aria-label={t('Go to {name}', { name })}
 					>
 						<Icon name={IconName.ExternalLink} className="h-6 w-6" />
 					</NextLink>
@@ -114,16 +117,17 @@ const NodeCell = ({
 
 const columnsFor = (
 	hops: ExplorationLinkPathHopDto[],
+	t: TFunction,
 ): TableColumn<ExplorationLinkPathHopDto>[] => [
 	{
 		key: 'source',
-		header: 'From',
+		header: t('From'),
 		cell: (hop) => <NodeCell node={hop.source} hops={hops} />,
 		className: 'max-w-0',
 	},
 	{
 		key: 'relationship',
-		header: 'Relationship',
+		header: t('Relationship'),
 		width: 'w-56',
 		cell: (hop) => (
 			<span className="inline-flex h-6 items-center rounded-lg bg-surface-header px-2 text-sm text-body">
@@ -133,7 +137,7 @@ const columnsFor = (
 	},
 	{
 		key: 'target',
-		header: 'To',
+		header: t('To'),
 		cell: (hop) => <NodeCell node={hop.target} hops={hops} />,
 		className: 'max-w-0',
 	},
@@ -157,6 +161,7 @@ const DiagramNode = ({
 	node: ExplorationLinkPathNodeDto;
 	hops: ExplorationLinkPathHopDto[];
 }) => {
+	const t = useT();
 	const name = node.name ?? node.id;
 	const href = nodeHref(node, hops);
 	const shape = node.type === 'table' ? 'rounded-lg' : 'rounded-full';
@@ -178,7 +183,7 @@ const DiagramNode = ({
 					<Icon
 						name={NODE_ICON[node.type] ?? IconName.Connection}
 						className="h-6 w-6 shrink-0"
-						aria-label={NODE_LABEL[node.type] ?? node.type}
+						aria-label={t(NODE_LABEL[node.type] ?? node.type)}
 					/>
 				</span>
 			</span>
@@ -198,11 +203,11 @@ const DiagramNode = ({
 			</div>
 		</Hint>
 	) : (
-		<Hint text={`Go to ${name}`}>
+		<Hint text={t('Go to {name}', { name })}>
 			<NextLink
 				href={href}
 				className={`${className} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-fill`}
-				aria-label={`Go to ${name}`}
+				aria-label={t('Go to {name}', { name })}
 			>
 				{content}
 			</NextLink>
@@ -212,10 +217,11 @@ const DiagramNode = ({
 
 /** The chain of nodes and relationships behind the line, drawn as a small graph. */
 export const RelationshipDiagram = ({ hops }: { hops: ExplorationLinkPathHopDto[] }) => {
+	const t = useT();
 	const nodes = [hops[0].source, ...hops.map((hop) => hop.target)];
 	return (
 		<section
-			aria-label="Relationship path"
+			aria-label={t('Relationship path')}
 			className="overflow-x-auto rounded-lg border border-divider bg-surface-default p-4"
 		>
 			<ol className="mx-auto flex w-max min-w-full items-start justify-center">
@@ -256,6 +262,7 @@ export const RelationshipModal = ({
 	onRetry,
 	onClose,
 }: RelationshipModalProps) => {
+	const t = useT();
 	const hops = entity?.connectionHops;
 	const types = entity?.relationshipTypes ?? [];
 
@@ -264,15 +271,17 @@ export const RelationshipModal = ({
 			open={entity != null}
 			onClose={onClose}
 			dismissible
-			ariaLabel="Relationship"
+			ariaLabel={t('Relationship')}
 			className="w-full max-w-[1100px] overflow-hidden rounded-lg! outline-none! shadow-[0_6px_12px_var(--color-shadow-key),0_8px_24px_var(--color-shadow-ambient)]!"
 		>
 			<header className="flex items-center justify-between border-b border-[var(--color-menu-divider)] bg-surface-default px-4 py-3">
 				<div className="flex min-w-0 items-center gap-2">
 					<Icon name={IconName.Connection} className="h-6 w-6 shrink-0 text-body" />
 					<h2 className="truncate text-sm font-semibold text-heading">
-						Relationship - {entity?.connectionSource?.name} ↔{' '}
-						{entity?.connectionTarget?.name}
+						{t('Relationship - {source} ↔ {target}', {
+							source: entity?.connectionSource?.name ?? '',
+							target: entity?.connectionTarget?.name ?? '',
+						})}
 					</h2>
 				</div>
 				<Button
@@ -281,7 +290,7 @@ export const RelationshipModal = ({
 					iconOnly
 					type="button"
 					onClick={onClose}
-					aria-label="Close relationship"
+					aria-label={t('Close relationship')}
 				>
 					<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
 				</Button>
@@ -290,7 +299,9 @@ export const RelationshipModal = ({
 				{hops != null && hops.length > 0 && <RelationshipDiagram hops={hops} />}
 				{types.length > 0 && (
 					<section className="flex flex-wrap items-center gap-2 rounded-lg border border-divider bg-surface-default p-3">
-						<h3 className="text-sm font-semibold text-heading">Relationship Types</h3>
+						<h3 className="text-sm font-semibold text-heading">
+							{t('Relationship Types')}
+						</h3>
 						{types.map((type) => (
 							<span
 								key={type}
@@ -303,7 +314,7 @@ export const RelationshipModal = ({
 				)}
 				{failed ? (
 					<div role="alert" className="flex items-center gap-3 text-sm text-error-text">
-						<span>Could not load the relationship.</span>
+						<span>{t('Could not load the relationship.')}</span>
 						{onRetry != null && (
 							<Button
 								theme={ButtonTheme.Secondary}
@@ -311,24 +322,24 @@ export const RelationshipModal = ({
 								type="button"
 								onClick={onRetry}
 							>
-								Retry
+								{t('Retry')}
 							</Button>
 						)}
 					</div>
 				) : hops == null ? (
 					<p role="status" className="text-sm text-secondary">
-						Loading relationship…
+						{t('Loading relationship…')}
 					</p>
 				) : hops.length === 0 ? (
 					<EmptyState
 						variant={EmptyStateVariant.Inline}
 						icon={IconName.Link}
-						title="No Relationship Found"
-						description="These terms no longer share a common table."
+						title={t('No Relationship Found')}
+						description={t('These terms no longer share a common table.')}
 					/>
 				) : (
 					<Table
-						columns={columnsFor(hops)}
+						columns={columnsFor(hops, t)}
 						rows={hops}
 						rowKey={(hop, index) => `${hop.source.id}:${hop.target.id}:${index}`}
 					/>

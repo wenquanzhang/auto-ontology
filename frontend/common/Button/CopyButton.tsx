@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes } from 'react';
 
 import { Icon, IconName } from '@/common/icons';
+import { useT } from '@/lib/i18n/provider';
 
 const COPIED_RESET_MS = 2000;
 
@@ -48,6 +49,7 @@ const BUTTON_CLASS =
 	'rounded-lg border border-transparent p-1 text-secondary hover:bg-action-light-hover hover:text-action-fill dark:hover:bg-action-selected dark:hover:text-action-fill-hover';
 
 export const CopyButton = ({ text, className = '', ...props }: CopyButtonProps) => {
+	const t = useT();
 	const [copied, setCopied] = useState(false);
 	const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -72,7 +74,7 @@ export const CopyButton = ({ text, className = '', ...props }: CopyButtonProps) 
 			{...props}
 			type="button"
 			onClick={handleCopy}
-			aria-label={copied ? 'Copied to clipboard' : 'Copy to clipboard'}
+			aria-label={copied ? t('Copied to clipboard') : t('Copy to clipboard')}
 			className={`${BUTTON_CLASS} opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed ${className}`}
 		>
 			<Icon

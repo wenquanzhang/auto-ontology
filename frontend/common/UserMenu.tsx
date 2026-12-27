@@ -15,11 +15,20 @@ import { SelectButtonTheme } from '@/enums/button';
 import { useThemeMode } from '@/lib/theme';
 import type { MenuIconName, ThemeMode } from '@/types/theme';
 import { initials } from '@/lib/initials';
+import { useT } from '@/lib/i18n/provider';
+import { useLanguage } from '@/lib/i18n/use-language';
+import type { Locale } from '@/lib/i18n';
 
 const MODE_OPTIONS: { value: ThemeMode; label: string }[] = [
 	{ value: 'light', label: 'Light' },
 	{ value: 'dark', label: 'Dark' },
 	{ value: 'device', label: 'Default' },
+];
+
+/** Language names are endonyms and stay as written in every interface language. */
+const LANGUAGE_OPTIONS: { value: Locale; label: string }[] = [
+	{ value: 'en', label: 'English' },
+	{ value: 'zh', label: '中文' },
 ];
 
 /**
@@ -41,17 +50,22 @@ const MenuIcon = ({ name }: { name: MenuIconName }) => (
 	/>
 );
 
-const isInModeList = (target: Node): boolean =>
-	target instanceof Element && target.closest('[data-mode-menu]') !== null;
+// The Mode and Language lists are portaled out of this panel: a press in one
+// arrives as an outside press on the panel itself.
+const isInSubmenu = (target: Node): boolean =>
+	target instanceof Element && target.closest('[data-mode-menu], [data-language-menu]') !== null;
 
 const itemClasses =
 	'flex w-full items-center gap-1 py-1 pl-3 text-left text-sm leading-5 text-body transition-colors hover:bg-action-light-hover hover:text-action-text active:bg-action-selected active:text-action-text disabled:cursor-not-allowed disabled:text-disabled disabled:hover:bg-transparent';
 
 export const UserMenu = ({ version }: { version?: string }) => {
+	const t = useT();
 	const { data } = useSession();
 	const router = useRouter();
 	const [signingOut, setSigningOut] = useState(false);
 	const [mode, setMode] = useThemeMode();
+	const { locale, saving: savingLanguage, changeLanguage } = useLanguage();
+	const [languageError, setLanguageError] = useState<string | null>(null);
 
 	if (!data) return null;
 
@@ -84,7 +98,7 @@ export const UserMenu = ({ version }: { version?: string }) => {
 			restoreFocus
 			// The Mode list is portaled out of this panel, so a press in it would
 			// otherwise count as outside and close the menu before the click lands.
-			ignorePress={isInModeList}
+			ignorePress={isInSubmenu}
 			panelClassName="w-[230px] overflow-clip pb-3"
 			surfaceClassName="rounded-lg bg-[var(--color-menu-surface)] shadow-menu"
 			trigger={({ open, toggle }) => (
@@ -93,7 +107,7 @@ export const UserMenu = ({ version }: { version?: string }) => {
 					onClick={toggle}
 					aria-haspopup="menu"
 					aria-expanded={open}
-					aria-label="User menu"
+					aria-label={t('User menu')}
 				>
 					<UserAvatar size="lg" image={user.image}>
 						{initial}
@@ -128,7 +142,7 @@ export const UserMenu = ({ version }: { version?: string }) => {
 							}}
 						>
 							<MenuIcon name="user" />
-							My Profile
+							{t('My Profile')}
 						</button>
 						{canManageTokens ? (
 							<button
@@ -140,13 +154,13 @@ export const UserMenu = ({ version }: { version?: string }) => {
 								}}
 							>
 								<MenuIcon name="api-tokens" />
-								API Tokens
+								{t('API Tokens')}
 							</button>
 						) : null}
 						<div className="flex items-center justify-between py-1 pr-3 pl-3 text-sm leading-5 text-body">
 							<span className="flex items-center gap-1">
 								<MenuIcon name="theme" />
-								Mode
+								{t('Mode')}
 							</span>
 							<Popover
 								// `menu` gives the list arrow-key navigation, focus on the checked
@@ -160,16 +174,16 @@ export const UserMenu = ({ version }: { version?: string }) => {
 										onClick={toggle}
 										aria-haspopup="menu"
 										aria-expanded={open}
-										aria-label="Mode"
+										aria-label={t('Mode')}
 										className={`flex items-center rounded-lg border border-action py-px pr-1 pl-2 text-xs leading-[18px] text-action-text transition-colors hover:bg-action-button-hover hover:text-on-button ${open ? 'bg-action-button-hover text-on-button' : ''}`}
 									>
-										{MODE_OPTIONS.find((o) => o.value === mode)?.label}
+										{t(MODE_OPTIONS.find((o) => o.value === mode)?.label ?? '')}
 										<MenuIcon name="chevron" />
 									</button>
 								)}
 							>
 								{({ close: closeModes }) => (
-									<div data-mode-menu role="menu" aria-label="Mode">
+									<div data-mode-menu role="menu" aria-label={t('Mode')}>
 										{MODE_OPTIONS.map((option) => (
 											<button
 												key={option.value}
@@ -186,6 +200,64 @@ export const UserMenu = ({ version }: { version?: string }) => {
 														: 'text-body'
 												}`}
 											>
+												{t(option.label)}
+											</button>
+										))}
+									</div>
+								)}
+							</Popover>
+						</div>
+						<div className="flex items-center justify-between py-1 pr-3 pl-3 text-sm leading-5 text-body">
+							<span className="flex items-center gap-1">
+								<MenuIcon name="theme" />
+								{t('Language')}
+							</span>
+							<Popover
+								menu
+								surfaceClassName="rounded-lg bg-[var(--color-menu-surface)] drop-shadow-[0_2px_3px_var(--color-shadow-menu)]"
+								panelClassName="w-24 py-1.5"
+								trigger={({ open, toggle }) => (
+									<button
+										type="button"
+										onClick={toggle}
+										aria-haspopup="menu"
+										aria-expanded={open}
+										aria-label={t('Language')}
+										disabled={savingLanguage}
+										className={`flex items-center rounded-lg border border-action py-px pr-1 pl-2 text-xs leading-[18px] text-action-text transition-colors hover:bg-action-button-hover hover:text-on-button disabled:cursor-wait disabled:opacity-70 ${open ? 'bg-action-button-hover text-on-button' : ''}`}
+									>
+										{locale === 'zh' ? '中文' : 'English'}
+										<MenuIcon name="chevron" />
+									</button>
+								)}
+							>
+								{({ close: closeLanguages }) => (
+									<div data-language-menu role="menu" aria-label={t('Language')}>
+										{LANGUAGE_OPTIONS.map((option) => (
+											<button
+												key={option.value}
+												type="button"
+												role="menuitemradio"
+												aria-checked={locale === option.value}
+												disabled={savingLanguage}
+												onClick={() => {
+													void changeLanguage(option.value).then(
+														(result) => {
+															if (!result.ok) {
+																setLanguageError(result.message);
+																return;
+															}
+															setLanguageError(null);
+															closeLanguages();
+														},
+													);
+												}}
+												className={`block w-full py-1.5 pl-4 text-left text-xs leading-[18px] transition-colors hover:bg-action-light-hover hover:text-action-text disabled:cursor-wait disabled:opacity-70 ${
+													locale === option.value
+														? 'bg-action-selected text-action-text'
+														: 'text-body'
+												}`}
+											>
 												{option.label}
 											</button>
 										))}
@@ -193,6 +265,14 @@ export const UserMenu = ({ version }: { version?: string }) => {
 								)}
 							</Popover>
 						</div>
+						{languageError ? (
+							<p
+								role="alert"
+								className="px-3 pb-1 text-xs leading-[18px] text-error-text"
+							>
+								{t(languageError)}
+							</p>
+						) : null}
 						<button
 							type="button"
 							className={itemClasses}
@@ -202,7 +282,7 @@ export const UserMenu = ({ version }: { version?: string }) => {
 							}}
 						>
 							<MenuIcon name="sign-out" />
-							{signingOut ? 'Signing Out…' : 'Sign Out'}
+							{signingOut ? t('Signing Out…') : t('Sign Out')}
 						</button>
 						{version ? (
 							<>
@@ -210,7 +290,7 @@ export const UserMenu = ({ version }: { version?: string }) => {
 									<div className="h-px bg-[var(--color-menu-divider)]" />
 								</div>
 								<p className="py-1.5 pl-3 text-left text-xs leading-[18px] text-disabled">
-									Version {version}
+									{t('Version {version}', { version })}
 								</p>
 							</>
 						) : null}

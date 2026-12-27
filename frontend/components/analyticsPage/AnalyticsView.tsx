@@ -29,6 +29,7 @@ import { usePagination } from '@/hooks/usePagination';
 import type { ConversationAnalytics } from '@/types/analytics';
 import type { SortDirection, SortMenuOption } from '@/types/sortMenu';
 import type { TableColumn } from '@/types/table';
+import { useT } from '@/lib/i18n/provider';
 
 const CSV_HEADERS = ['Timestamp', 'User', 'Source', 'Question', 'Reasoning', 'SQL'];
 
@@ -140,6 +141,7 @@ type Filters = { users: string[]; sources: string[] };
 const EMPTY_FILTERS: Filters = { users: [], sources: [] };
 
 export const AnalyticsView = () => {
+	const t = useT();
 	const [rows, setRows] = useState<ConversationAnalytics[]>([]);
 	const [total, setTotal] = useState(0);
 	const [loading, setLoading] = useState(true);
@@ -163,7 +165,7 @@ export const AnalyticsView = () => {
 			const res = await analyticsApi.list();
 			if (cancelled) return;
 			if (res.error) {
-				setError(res.message ?? 'Failed to load analytics');
+				setError(res.message ?? t('Failed to load analytics'));
 			} else {
 				setError(null);
 				setRows(res.data ?? []);
@@ -222,14 +224,14 @@ export const AnalyticsView = () => {
 				.sort((left, right) => left.localeCompare(right))
 				.map((value) => ({ value, label: value }));
 		return [
-			{ key: 'users', label: 'User', options: userOptions },
+			{ key: 'users', label: t('User'), options: userOptions },
 			{
 				key: 'sources',
-				label: 'Source',
+				label: t('Source'),
 				options: unique(rows.map((row) => row.source ?? '')),
 			},
 		];
-	}, [rows]);
+	}, [rows, t]);
 
 	const filtering = needle !== '' || filters.users.length > 0 || filters.sources.length > 0;
 	const { skip, pageSize, pagination } = usePagination({
@@ -246,14 +248,14 @@ export const AnalyticsView = () => {
 					className={`sticky top-0 z-10 shrink-0 border-b bg-surface-system px-10 pt-10 ${scrolled ? 'border-divider' : 'border-transparent'}`}
 				>
 					<PageTitle icon={IconName.ChartLine} className="mb-5">
-						Analytics
+						{t('Analytics')}
 					</PageTitle>
 					<div className="mb-5 flex items-center gap-2">
 						<InputsSearch
 							value={searchQuery}
 							onChange={setSearchQuery}
-							placeholder="Search Analytics…"
-							aria-label="Search analytics"
+							placeholder={t('Search Analytics…')}
+							aria-label={t('Search analytics')}
 							className="min-w-0 flex-1"
 						/>
 						<div className="flex shrink-0 items-center gap-2">
@@ -267,7 +269,10 @@ export const AnalyticsView = () => {
 							/>
 							<SortMenu
 								bordered
-								options={SORT_OPTIONS}
+								options={SORT_OPTIONS.map((option) => ({
+									...option,
+									label: t(option.label),
+								}))}
 								sortBy={sortBy}
 								direction={direction}
 								onChange={(nextSortBy, nextDirection) => {
@@ -279,7 +284,7 @@ export const AnalyticsView = () => {
 								type="button"
 								onClick={() => setCardView((current) => !current)}
 								aria-label={
-									cardView ? 'Switch to table view' : 'Switch to card view'
+									cardView ? t('Switch to table view') : t('Switch to card view')
 								}
 								className={`inline-flex items-center justify-center transition-colors ${TOOLBAR_BUTTON}`}
 							>
@@ -296,7 +301,7 @@ export const AnalyticsView = () => {
 								onClick={() => downloadRows(visibleRows)}
 							>
 								<Icon name={IconName.Download} className="h-6 w-6" />
-								Download
+								{t('Download')}
 							</Button>
 						</div>
 					</div>
@@ -310,7 +315,7 @@ export const AnalyticsView = () => {
 				{loading && (
 					// The toolbar above only appears once there are rows, so the title, search row and
 					// table are all drawn here, in the places they will land.
-					<div role="status" aria-label="Loading analytics" className="pt-10">
+					<div role="status" aria-label={t('Loading analytics')} className="pt-10">
 						<div aria-hidden className="mb-5 flex h-9 items-center gap-3">
 							<SkeletonBlock
 								onPage
@@ -343,8 +348,10 @@ export const AnalyticsView = () => {
 				{!loading && error == null && total === 0 && (
 					<EmptyState
 						icon={IconName.ChartLine}
-						title="No Analytics Recorded Yet"
-						description="Analytics are captured automatically when you send messages in a conversation."
+						title={t('No Analytics Recorded Yet')}
+						description={t(
+							'Analytics are captured automatically when you send messages in a conversation.',
+						)}
 					/>
 				)}
 
@@ -352,7 +359,9 @@ export const AnalyticsView = () => {
 					error == null &&
 					total > 0 &&
 					visibleRows.length === 0 &&
-					filtering && <NoResults message="No Analytics Match The Search Or Filters" />}
+					filtering && (
+						<NoResults message={t('No Analytics Match The Search Or Filters')} />
+					)}
 
 				{!loading && error == null && pageRows.length > 0 && cardView && (
 					<ul className="flex flex-col gap-4 pt-1">
@@ -363,7 +372,17 @@ export const AnalyticsView = () => {
 				)}
 
 				{!loading && error == null && pageRows.length > 0 && !cardView && (
-					<Table columns={COLUMNS} rows={pageRows} rowKey={(row) => row.id} />
+					<Table
+						columns={COLUMNS.map((column) => ({
+							...column,
+							header:
+								typeof column.header === 'string'
+									? t(column.header)
+									: column.header,
+						}))}
+						rows={pageRows}
+						rowKey={(row) => row.id}
+					/>
 				)}
 
 				{/* Under the table, as in the glossary's table view, and at the foot of the page when the rows leave room. */}
@@ -375,7 +394,7 @@ export const AnalyticsView = () => {
 			<Toast
 				open={error !== null}
 				message={error ?? ''}
-				title="Couldn't load analytics"
+				title={t("Couldn't load analytics")}
 				variant={ToastVariant.Error}
 				onClose={() => setError(null)}
 			/>

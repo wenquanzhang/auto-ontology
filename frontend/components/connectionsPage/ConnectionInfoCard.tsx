@@ -13,6 +13,7 @@ import { Text } from '@/common/Text';
 import { TextVariant } from '@/enums/text';
 import { ConnectionType } from '@/enums/connection';
 import type { Connection } from '@/types/connection';
+import { useT } from '@/lib/i18n/provider';
 
 export type ConnectionInfoCardProps = {
 	connection: Connection;
@@ -32,12 +33,13 @@ export const ConnectionInfoCard = ({
 	ssoFederationPending = false,
 	disabled = false,
 }: ConnectionInfoCardProps) => {
+	const t = useT();
 	const menuItems = [
 		...(onEdit == null
 			? []
 			: [
 					{
-						label: 'Edit',
+						label: t('Edit'),
 						icon: <Icon name={IconName.Pencil} className="h-6 w-6" />,
 						onClick: () => onEdit(connection),
 					},
@@ -46,7 +48,7 @@ export const ConnectionInfoCard = ({
 			? []
 			: [
 					{
-						label: 'Remove',
+						label: t('Remove'),
 						icon: <Icon name={IconName.Trash} className="h-6 w-6" />,
 						onClick: () => onDelete(connection.database_name),
 						danger: true,
@@ -85,7 +87,9 @@ export const ConnectionInfoCard = ({
 									iconOnly
 									type="button"
 									onClick={toggle}
-									aria-label={`Actions for ${connection.database_name}`}
+									aria-label={t('Actions for {name}', {
+										name: connection.database_name,
+									})}
 								>
 									<Icon name={IconName.DotsVertical} className="h-6 w-6" />
 								</Button>
@@ -104,16 +108,18 @@ export const ConnectionInfoCard = ({
 								onSsoFederationChange(connection.database_name, checked)
 							}
 							data-testid={`sso-federation-${connection.database_name}`}
-							aria-label="SSO federation"
+							aria-label={t('SSO federation')}
 						/>
 						<span className="min-w-0">
 							<span className="block text-xs font-semibold text-heading">
-								Authenticate as Signed-In User
+								{t('Authenticate as Signed-In User')}
 							</span>
 							<span className="block text-xs text-secondary">
 								{ssoFederationOn
-									? 'Chat runs SQL with each user’s own Databricks privileges.'
-									: 'Chat runs SQL with this connection’s stored access token.'}
+									? t('Chat runs SQL with each user’s own Databricks privileges.')
+									: t(
+											'Chat runs SQL with this connection’s stored access token.',
+										)}
 							</span>
 						</span>
 					</label>

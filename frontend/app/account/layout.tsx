@@ -4,9 +4,13 @@
 
 import type { Metadata } from 'next';
 import { requireUser } from '@/auth/auth-guards';
+import { getServerT } from '@/lib/i18n/server';
 
-export const metadata: Metadata = {
-	title: 'Account',
+export const generateMetadata = async (): Promise<Metadata> => {
+	const t = await getServerT();
+	return {
+		title: t('Account'),
+	};
 };
 
 // Unlike /settings (admin-only), /account is every user's own space — API

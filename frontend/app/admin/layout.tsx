@@ -6,6 +6,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useT } from '@/lib/i18n/provider';
 
 const tabs = [
 	{ href: '/admin/users', label: 'Users' },
@@ -13,6 +14,7 @@ const tabs = [
 ];
 
 const AdminLayout = ({ children }: { children: React.ReactNode }) => {
+	const t = useT();
 	const pathname = usePathname();
 
 	return (
@@ -30,7 +32,7 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
 									: 'border-transparent text-secondary hover:text-body'
 							}`}
 						>
-							{tab.label}
+							{t(tab.label)}
 						</Link>
 					);
 				})}

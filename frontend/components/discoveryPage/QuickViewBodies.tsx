@@ -38,6 +38,7 @@ import {
 	ValueCard,
 	type FieldRow,
 } from './QuickViewParts';
+import { useT } from '@/lib/i18n/provider';
 
 /** The breadcrumb hop of a hit with this label, as the search reads it. */
 const crumbOf = (item: GlobalSearchItem, type: string) =>
@@ -85,6 +86,7 @@ const TAG_TYPE_LABEL: Record<TagItemType, string> = {
 
 /** A Term's own page of data: owner, tags, entities, related terms, who made it and who changed it. */
 export const TermBody = ({ item }: { item: GlobalSearchItem }) => {
+	const t = useT();
 	const term = useQuery({
 		queryKey: ['quick-view', 'term', item.id] as const,
 		queryFn: async () => unwrap(await termsApi.get(item.id)),
@@ -103,12 +105,12 @@ export const TermBody = ({ item }: { item: GlobalSearchItem }) => {
 			{synonyms.length > 0 && (
 				<ChipsCard
 					icon={IconName.Alias}
-					title="Synonyms"
+					title={t('Synonyms')}
 					chips={synonyms.map((synonym) => ({ id: synonym, name: synonym }))}
 				/>
 			)}
 			<OwnerCard
-				title="Term Owner"
+				title={t('Term Owner')}
 				ownerId={detail?.owner_id}
 				owners={owners.data}
 				loading={loading || owners.isLoading}
@@ -117,7 +119,7 @@ export const TermBody = ({ item }: { item: GlobalSearchItem }) => {
 			<ChipsCard
 				loading={loading}
 				icon={IconName.BiElements}
-				title="Entities"
+				title={t('Entities')}
 				chips={(detail?.tables ?? []).map((table) => ({
 					id: table.id,
 					name: table.name,
@@ -129,7 +131,7 @@ export const TermBody = ({ item }: { item: GlobalSearchItem }) => {
 			<ChipsCard
 				loading={loading}
 				icon={IconName.Connection}
-				title="Related Terms"
+				title={t('Related Terms')}
 				chips={(detail?.related_terms ?? []).map((related) => ({
 					id: related.id,
 					name: related.name,
@@ -138,14 +140,14 @@ export const TermBody = ({ item }: { item: GlobalSearchItem }) => {
 			/>
 			<Activity
 				icon={IconName.User}
-				title="Created by"
+				title={t('Created by')}
 				author={detail?.created_by_user}
 				date={detail?.created}
 				loading={loading}
 			/>
 			<Activity
 				icon={IconName.LastUsed}
-				title="Last Modified"
+				title={t('Last Modified')}
 				author={detail?.modified_by_user}
 				date={detail?.modified}
 				loading={loading}
@@ -156,6 +158,7 @@ export const TermBody = ({ item }: { item: GlobalSearchItem }) => {
 
 /** A column attribute, as its own page lays it out: description, certification, samples, owner, history, tags and the columns it reads. */
 export const AttributeBody = ({ item }: { item: GlobalSearchItem }) => {
+	const t = useT();
 	const owners = useQuery(ownerQueries.all());
 	const parentId = item.parent_id;
 	const parent = useQuery({
@@ -187,7 +190,7 @@ export const AttributeBody = ({ item }: { item: GlobalSearchItem }) => {
 				text={attribute?.description ?? item.description}
 				loading={loading && !item.description}
 			/>
-			<Card icon={IconName.SampleValues} title="Sample Values">
+			<Card icon={IconName.SampleValues} title={t('Sample Values')}>
 				{loading ? (
 					<CardSkeleton shape="chips" />
 				) : samples.length > 0 ? (
@@ -197,11 +200,11 @@ export const AttributeBody = ({ item }: { item: GlobalSearchItem }) => {
 						))}
 					</div>
 				) : (
-					<p className="text-secondary">None</p>
+					<p className="text-secondary">{t('None')}</p>
 				)}
 			</Card>
 			<OwnerCard
-				title="Term Owner"
+				title={t('Term Owner')}
 				ownerId={parent.data?.owner_id}
 				owners={owners.data}
 				loading={parent.isLoading || owners.isLoading}
@@ -210,18 +213,18 @@ export const AttributeBody = ({ item }: { item: GlobalSearchItem }) => {
 			<ChipsCard
 				loading={loading}
 				icon={IconName.BiElements}
-				title="Primary Column"
+				title={t('Primary Column')}
 				chips={attribute?.primary_column ? [columnChip(attribute.primary_column)] : []}
 			/>
 			<ChipsCard
 				loading={loading}
 				icon={IconName.BiElements}
-				title="Referenced Columns"
+				title={t('Referenced Columns')}
 				chips={(attribute?.referenced_columns ?? []).map(columnChip)}
 			/>
 			<Activity
 				icon={IconName.User}
-				title="Created by"
+				title={t('Created by')}
 				author={attribute?.created_by_user}
 				date={attribute?.created}
 				loading={loading}
@@ -229,7 +232,7 @@ export const AttributeBody = ({ item }: { item: GlobalSearchItem }) => {
 			/>
 			<Activity
 				icon={IconName.LastUsed}
-				title="Last Modified"
+				title={t('Last Modified')}
 				author={attribute?.modified_by_user}
 				date={attribute?.modified}
 				loading={loading}
@@ -241,6 +244,7 @@ export const AttributeBody = ({ item }: { item: GlobalSearchItem }) => {
 
 /** A SQL attribute: its own definition, tags and history, and its term's owner from the search hit. */
 export const SqlAttributeBody = ({ item }: { item: GlobalSearchItem }) => {
+	const t = useT();
 	const owners = useQuery(ownerQueries.all());
 	const attribute = useQuery({
 		queryKey: ['quick-view', 'sql-attribute', item.id] as const,
@@ -255,12 +259,12 @@ export const SqlAttributeBody = ({ item }: { item: GlobalSearchItem }) => {
 				loading={attribute.isLoading && !item.description}
 			/>
 			<CodeCard
-				title="SQL"
+				title={t('SQL')}
 				code={detail?.sql ?? detail?.expression}
 				loading={attribute.isLoading}
 			/>
 			<OwnerCard
-				title="Term Owner"
+				title={t('Term Owner')}
 				ownerId={item.owner_id}
 				owners={owners.data}
 				loading={owners.isLoading}
@@ -270,7 +274,7 @@ export const SqlAttributeBody = ({ item }: { item: GlobalSearchItem }) => {
 				<ChipsCard
 					loading={attribute.isLoading}
 					icon={IconName.Terms}
-					title="Related Terms"
+					title={t('Related Terms')}
 					chips={
 						detail == null
 							? []
@@ -286,14 +290,14 @@ export const SqlAttributeBody = ({ item }: { item: GlobalSearchItem }) => {
 			)}
 			<Activity
 				icon={IconName.User}
-				title="Created by"
+				title={t('Created by')}
 				author={detail?.created_by_user}
 				date={detail?.created}
 				loading={attribute.isLoading}
 			/>
 			<Activity
 				icon={IconName.LastUsed}
-				title="Last Modified"
+				title={t('Last Modified')}
 				author={detail?.modified_by_user}
 				date={detail?.modified}
 				loading={attribute.isLoading}
@@ -304,6 +308,7 @@ export const SqlAttributeBody = ({ item }: { item: GlobalSearchItem }) => {
 
 /** An analysis: its description and the SQL or PQL it runs. The list has no read by id, so it is found by name. */
 export const AnalysisBody = ({ item }: { item: GlobalSearchItem }) => {
+	const t = useT();
 	const isPql = item.type === SearchObjectType.PqlAnalysis;
 	const owners = useQuery(ownerQueries.all());
 	const analysis = useQuery({
@@ -357,19 +362,19 @@ export const AnalysisBody = ({ item }: { item: GlobalSearchItem }) => {
 		<>
 			<DescriptionCard text={item.description} />
 			<CodeCard
-				title={isPql ? 'PQL Code' : 'SQL Code'}
+				title={isPql ? t('PQL Code') : t('SQL Code')}
 				code={analysis.data?.code}
 				loading={analysis.isLoading}
 			/>
 			<OwnerCard
-				title="Analysis Owner"
+				title={t('Analysis Owner')}
 				ownerId={analysis.data?.owner_id}
 				owners={owners.data}
 				loading={analysis.isLoading || owners.isLoading}
 			/>
 			<Activity
 				icon={IconName.User}
-				title="Created by"
+				title={t('Created by')}
 				author={creator}
 				date={analysis.data?.created}
 				loading={analysis.isLoading || owners.isLoading}
@@ -380,6 +385,7 @@ export const AnalysisBody = ({ item }: { item: GlobalSearchItem }) => {
 
 /** A table or view: its description, owner, tags, counts, related terms and fields. */
 export const TableBody = ({ item }: { item: GlobalSearchItem }) => {
+	const t = useT();
 	const owners = useQuery(ownerQueries.all());
 	const schemaId = crumbOf(item, 'Schema')?.id ?? null;
 	const databaseName = crumbOf(item, 'Database')?.name;
@@ -409,7 +415,7 @@ export const TableBody = ({ item }: { item: GlobalSearchItem }) => {
 	const terms = links.data?.terms ?? [];
 	const fields: FieldRow[] = (columns.data ?? []).map((column) => ({
 		id: column.id,
-		type: column.data_type ?? '—',
+		type: column.data_type ?? t('—'),
 		name: column.column_name,
 		tags: column.tags,
 	}));
@@ -425,8 +431,8 @@ export const TableBody = ({ item }: { item: GlobalSearchItem }) => {
 				loading={table.isLoading || owners.isLoading}
 				title={
 					item.table_type != null && item.table_type !== 'base table'
-						? 'View Owner'
-						: 'Table Owner'
+						? t('View Owner')
+						: t('Table Owner')
 				}
 				ownerId={detail?.owner_id}
 				owners={owners.data}
@@ -435,22 +441,22 @@ export const TableBody = ({ item }: { item: GlobalSearchItem }) => {
 			<InfoCard
 				loading={table.isLoading}
 				icon={IconName.Info}
-				title="Information"
+				title={t('Information')}
 				rows={[
-					{ icon: tableInfo.icon, label: 'Type', value: tableInfo.title },
+					{ icon: tableInfo.icon, label: t('Type'), value: t(tableInfo.title) },
 					{
 						icon: IconName.Schema,
-						label: 'Schema',
-						value: detail?.schema_name ?? crumbOf(item, 'Schema')?.name ?? '—',
+						label: t('Schema'),
+						value: detail?.schema_name ?? crumbOf(item, 'Schema')?.name ?? t('—'),
 					},
 					{
 						icon: IconName.Database,
-						label: 'Database',
-						value: detail?.database_name ?? databaseName ?? '—',
+						label: t('Database'),
+						value: detail?.database_name ?? databaseName ?? t('—'),
 					},
 					{
 						icon: IconName.Column,
-						label: 'Columns',
+						label: t('Columns'),
 						value: detail?.columns_count ?? fields.length,
 					},
 				]}
@@ -458,16 +464,16 @@ export const TableBody = ({ item }: { item: GlobalSearchItem }) => {
 			<InfoCard
 				loading={table.isLoading || links.isLoading}
 				icon={IconName.Info}
-				title="Statistics"
+				title={t('Statistics')}
 				rows={[
 					{
 						icon: IconName.Terms,
-						label: 'Terms',
+						label: t('Terms'),
 						value: detail?.terms_count ?? links.data?.terms_total ?? terms.length,
 					},
 					{
 						icon: IconName.CodeBracket,
-						label: 'Queries',
+						label: t('Queries'),
 						value: links.data?.queries.length ?? detail?.sql_count ?? 0,
 					},
 				]}
@@ -475,7 +481,7 @@ export const TableBody = ({ item }: { item: GlobalSearchItem }) => {
 			<ChipsCard
 				loading={links.isLoading}
 				icon={IconName.Terms}
-				title="Related Terms"
+				title={t('Related Terms')}
 				chips={terms.map((term) => ({
 					id: term.id,
 					name: term.name,
@@ -485,8 +491,8 @@ export const TableBody = ({ item }: { item: GlobalSearchItem }) => {
 			<FieldsCard
 				title={
 					columns.isLoading
-						? 'Fields'
-						: `Fields (${detail?.columns_count ?? fields.length})`
+						? t('Fields')
+						: t('Fields ({count})', { count: detail?.columns_count ?? fields.length })
 				}
 				loading={columns.isLoading}
 				rows={fields}
@@ -498,6 +504,7 @@ export const TableBody = ({ item }: { item: GlobalSearchItem }) => {
 
 /** A column: its description, type, tags, and the attribute it carries. Found among its table's columns. */
 export const ColumnBody = ({ item }: { item: GlobalSearchItem }) => {
+	const t = useT();
 	const tableId = crumbOf(item, 'Table')?.id ?? item.parent_id ?? null;
 	const column = useQuery({
 		queryKey: ['quick-view', 'column', item.id] as const,
@@ -547,14 +554,14 @@ export const ColumnBody = ({ item }: { item: GlobalSearchItem }) => {
 			<ChipsCard
 				loading={column.isLoading}
 				icon={IconName.SampleValues}
-				title="Sample Values"
+				title={t('Sample Values')}
 				chips={(detail?.sample_values ?? []).map((value) => ({
 					id: value,
 					name: value,
 				}))}
 			/>
 			<OwnerCard
-				title="Table Owner"
+				title={t('Table Owner')}
 				ownerId={table.data?.owner_id}
 				owners={owners.data}
 				loading={table.isLoading || owners.isLoading}
@@ -563,43 +570,43 @@ export const ColumnBody = ({ item }: { item: GlobalSearchItem }) => {
 			<InfoCard
 				loading={column.isLoading}
 				icon={IconName.Info}
-				title="Information"
+				title={t('Information')}
 				rows={[
 					{
 						icon: IconName.Column,
-						label: 'Column',
-						value: detail?.column_name ?? item.name ?? '—',
+						label: t('Column'),
+						value: detail?.column_name ?? item.name ?? t('—'),
 					},
 					{
 						icon: IconName.Info,
-						label: 'Data Type',
+						label: t('Data Type'),
 						value: detail?.data_type?.trim() ? detail.data_type : '—',
 					},
 					{
 						icon: IconName.Table,
-						label: 'Table',
-						value: detail?.table_name ?? crumbOf(item, 'Table')?.name ?? '—',
+						label: t('Table'),
+						value: detail?.table_name ?? crumbOf(item, 'Table')?.name ?? t('—'),
 					},
 					{
 						icon: IconName.Description,
-						label: 'Position',
-						value: detail?.ordinal_position ?? '—',
+						label: t('Position'),
+						value: detail?.ordinal_position ?? t('—'),
 					},
 				]}
 			/>
 			<InfoCard
 				loading={links.isLoading}
 				icon={IconName.CodeBracket}
-				title="Popularity"
+				title={t('Popularity')}
 				rows={[
 					{
 						icon: IconName.CodeBracket,
-						label: 'Queries',
+						label: t('Queries'),
 						value: links.data?.sql_queries.length ?? 0,
 					},
 					{
 						icon: IconName.Link,
-						label: 'Referenced By',
+						label: t('Referenced By'),
 						value: links.data?.referencing_columns.length ?? 0,
 					},
 				]}
@@ -608,7 +615,7 @@ export const ColumnBody = ({ item }: { item: GlobalSearchItem }) => {
 				<ChipsCard
 					loading={links.isLoading}
 					icon={IconName.Attributes}
-					title="Related Attributes"
+					title={t('Related Attributes')}
 					chips={
 						attribute == null
 							? []
@@ -622,6 +629,7 @@ export const ColumnBody = ({ item }: { item: GlobalSearchItem }) => {
 
 /** A tag: when it was made and changed, and everything it labels. */
 export const TagBody = ({ item }: { item: GlobalSearchItem }) => {
+	const t = useT();
 	const tag = useQuery({
 		queryKey: ['quick-view', 'tag', item.id] as const,
 		queryFn: async () => unwrap(await tagsApi.getById(item.id)),
@@ -649,14 +657,14 @@ export const TagBody = ({ item }: { item: GlobalSearchItem }) => {
 		<>
 			<Activity
 				icon={IconName.User}
-				title="Created by"
+				title={t('Created by')}
 				author={detail?.created_by_user}
 				date={detail?.created}
 				loading={tag.isLoading}
 			/>
 			<Activity
 				icon={IconName.LastUsed}
-				title="Last Modified"
+				title={t('Last Modified')}
 				author={detail?.modified_by_user}
 				date={detail?.modified === detail?.created ? undefined : detail?.modified}
 				loading={tag.isLoading}
@@ -664,10 +672,13 @@ export const TagBody = ({ item }: { item: GlobalSearchItem }) => {
 			<FieldsCard
 				title={
 					targets.isLoading
-						? 'Fields'
+						? t('Fields')
 						: targetTotal > fields.length
-							? `Fields (${fields.length} of ${targetTotal})`
-							: `Fields (${fields.length})`
+							? t('Fields ({shown} of {total})', {
+									shown: fields.length,
+									total: targetTotal,
+								})
+							: t('Fields ({count})', { count: fields.length })
 				}
 				rows={fields}
 				showTags={false}
@@ -679,6 +690,7 @@ export const TagBody = ({ item }: { item: GlobalSearchItem }) => {
 
 /** A database: its owner and when it was added and last pulled. */
 export const DatabaseBody = ({ item }: { item: GlobalSearchItem }) => {
+	const t = useT();
 	const owners = useQuery(ownerQueries.all());
 	const database = useQuery({
 		queryKey: ['quick-view', 'database', item.id] as const,
@@ -697,26 +709,26 @@ export const DatabaseBody = ({ item }: { item: GlobalSearchItem }) => {
 				loading={database.isLoading && !item.description}
 			/>
 			<OwnerCard
-				title="Database Owner"
+				title={t('Database Owner')}
 				ownerId={detail?.owner_id}
 				owners={owners.data}
 				loading={database.isLoading || owners.isLoading}
 			/>
 			<ValueCard
 				icon={IconName.Schema}
-				title="Schemas"
+				title={t('Schemas')}
 				value={detail?.num_of_schemas}
 				loading={database.isLoading}
 			/>
 			<DateCard
 				icon={IconName.Date}
-				title="Created At"
+				title={t('Created At')}
 				date={detail?.created}
 				loading={database.isLoading}
 			/>
 			<DateCard
 				icon={IconName.Refresh}
-				title="Last Pulled"
+				title={t('Last Pulled')}
 				date={detail?.pulled}
 				loading={database.isLoading}
 			/>
@@ -726,6 +738,7 @@ export const DatabaseBody = ({ item }: { item: GlobalSearchItem }) => {
 
 /** A schema: its description, owner, tags, table count and when it was added. */
 export const SchemaBody = ({ item }: { item: GlobalSearchItem }) => {
+	const t = useT();
 	const owners = useQuery(ownerQueries.all());
 	const databaseId = crumbOf(item, 'Database')?.id ?? null;
 	const schema = useQuery({
@@ -747,7 +760,7 @@ export const SchemaBody = ({ item }: { item: GlobalSearchItem }) => {
 				loading={schema.isLoading && !item.description}
 			/>
 			<OwnerCard
-				title="Schema Owner"
+				title={t('Schema Owner')}
 				ownerId={detail?.owner_id}
 				owners={owners.data}
 				loading={schema.isLoading || owners.isLoading}
@@ -756,14 +769,14 @@ export const SchemaBody = ({ item }: { item: GlobalSearchItem }) => {
 			{(schema.isLoading || detail != null) && (
 				<ValueCard
 					icon={IconName.Table}
-					title="Tables"
+					title={t('Tables')}
 					value={detail?.tables_count}
 					loading={schema.isLoading}
 				/>
 			)}
 			<DateCard
 				icon={IconName.Date}
-				title="Added"
+				title={t('Added')}
 				date={detail?.created}
 				loading={schema.isLoading}
 			/>

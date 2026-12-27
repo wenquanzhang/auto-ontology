@@ -12,6 +12,7 @@ import { Popover } from '@/common/Popover';
 import { ButtonTheme, Size } from '@/enums/button';
 import { PopoverAlign } from '@/enums/popover';
 import { fieldBorder } from './fieldStyles';
+import { useT } from '@/lib/i18n/provider';
 
 /** A day as the form stores it: YYYY-MM-DD, with no time or zone. */
 const STORED = 'YYYY-MM-DD';
@@ -46,6 +47,7 @@ type CalendarProps = {
  * and then applied.
  */
 const Calendar = ({ value, max, min, onApply, onClear }: CalendarProps) => {
+	const t = useT();
 	const [draft, setDraft] = useState<Dayjs | null>(value);
 	const [shown, setShown] = useState<Dayjs>((value ?? max ?? dayjs()).startOf('month'));
 	const [view, setView] = useState<'days' | 'years' | 'months'>('days');
@@ -132,7 +134,7 @@ const Calendar = ({ value, max, min, onApply, onClear }: CalendarProps) => {
 						// Day, then year, then month, then back to the day.
 						onClick={() => setView('years')}
 						className="inline-flex cursor-pointer items-center gap-1 rounded py-1.5 pr-1 pl-2 text-sm font-semibold text-heading hover:text-action-text"
-						aria-label="Choose month and year"
+						aria-label={t('Choose month and year')}
 					>
 						{shown.format('MMMM YYYY')}
 						<Icon name={IconName.ChevronDown} className="h-6 w-6" aria-hidden />
@@ -141,7 +143,7 @@ const Calendar = ({ value, max, min, onApply, onClear }: CalendarProps) => {
 						<button
 							type="button"
 							className={NAV_BUTTON}
-							aria-label="Previous month"
+							aria-label={t('Previous month')}
 							disabled={min != null && shown.isSame(min, 'month')}
 							onClick={() => setShown(shown.subtract(1, 'month'))}
 						>
@@ -150,7 +152,7 @@ const Calendar = ({ value, max, min, onApply, onClear }: CalendarProps) => {
 						<button
 							type="button"
 							className={NAV_BUTTON}
-							aria-label="Next month"
+							aria-label={t('Next month')}
 							disabled={max != null && shown.isSame(max, 'month')}
 							onClick={() => setShown(shown.add(1, 'month'))}
 						>
@@ -164,7 +166,7 @@ const Calendar = ({ value, max, min, onApply, onClear }: CalendarProps) => {
 						type="button"
 						onClick={() => setView('years')}
 						className="inline-flex cursor-pointer items-center gap-1 rounded py-1.5 pr-1 pl-2 text-sm font-semibold text-heading hover:text-action-text"
-						aria-label="Choose year"
+						aria-label={t('Choose year')}
 					>
 						{shown.year()}
 						<Icon name={IconName.ChevronDown} className="h-6 w-6" aria-hidden />
@@ -219,7 +221,7 @@ const Calendar = ({ value, max, min, onApply, onClear }: CalendarProps) => {
 					ref={listRef}
 					tabIndex={-1}
 					className="max-h-[224px] w-full overflow-y-auto py-3"
-					aria-label="Years"
+					aria-label={t('Years')}
 				>
 					{years.map((year) => (
 						<li key={year}>
@@ -281,7 +283,7 @@ const Calendar = ({ value, max, min, onApply, onClear }: CalendarProps) => {
 							type="button"
 							onClick={onClear}
 						>
-							Clear
+							{t('Clear')}
 						</Button>
 					) : null}
 					<Button
@@ -293,7 +295,7 @@ const Calendar = ({ value, max, min, onApply, onClear }: CalendarProps) => {
 							if (draft != null && draftInBounds) onApply(draft);
 						}}
 					>
-						Apply
+						{t('Apply')}
 					</Button>
 				</div>
 			) : null}

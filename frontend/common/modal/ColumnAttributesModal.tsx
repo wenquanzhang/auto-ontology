@@ -21,6 +21,7 @@ import { SkeletonTable } from '@/common/Skeleton';
 import { Table, TablePager } from '@/common/Table';
 import { usePagination } from '@/hooks/usePagination';
 import { Modal } from './Modal';
+import { useT } from '@/lib/i18n/provider';
 
 /** Minimal Term reference — decoupled from any specific page's node/row shape. */
 export type ColumnAttributesModalTerm = {
@@ -35,6 +36,7 @@ type ColumnAttributesModalProps = {
 
 /** Generic modal listing a Term's attribute Columns. Reusable from any page that has a term id. */
 export const ColumnAttributesModal = ({ term, onClose }: ColumnAttributesModalProps) => {
+	const t = useT();
 	const termId = term?.id ?? null;
 	const [attributes, setAttributes] = useState<ColumnAttribute[]>([]);
 	const [total, setTotal] = useState(0);
@@ -58,7 +60,7 @@ export const ColumnAttributesModal = ({ term, onClose }: ColumnAttributesModalPr
 			});
 			if (cancelled) return;
 			if (response.error) {
-				setError(response.message ?? 'Failed to load attribute columns');
+				setError(response.message ?? t('Failed to load attribute columns'));
 			} else {
 				setAttributes(response.data ?? []);
 				setTotal(response.total ?? 0);
@@ -88,11 +90,11 @@ export const ColumnAttributesModal = ({ term, onClose }: ColumnAttributesModalPr
 					<div className="flex items-center justify-between gap-2">
 						<Text text={row.name} fill />
 						{href != null && (
-							<Hint text={`Go to ${row.name}`}>
+							<Hint text={t('Go to {name}', { name: row.name })}>
 								<NextLink
 									href={href}
 									className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-secondary transition-colors hover:bg-action-light-hover hover:text-action-fill dark:hover:bg-action-selected dark:hover:text-action-fill-hover"
-									aria-label={`Open ${row.name}`}
+									aria-label={t('Open {name}', { name: row.name })}
 								>
 									<Icon name={IconName.ExternalLink} className="h-6 w-6" />
 								</NextLink>
@@ -137,7 +139,10 @@ export const ColumnAttributesModal = ({ term, onClose }: ColumnAttributesModalPr
 				<div className="flex min-w-0 items-center gap-2">
 					<Icon name={IconName.Column} className="h-6 w-6 shrink-0 text-body" />
 					<h2 className="truncate text-sm font-semibold text-heading">
-						Attribute Columns - {term?.name} ({total})
+						{t('Attribute Columns - {name} ({total})', {
+							name: term?.name ?? '',
+							total,
+						})}
 					</h2>
 				</div>
 				<Button
@@ -146,14 +151,14 @@ export const ColumnAttributesModal = ({ term, onClose }: ColumnAttributesModalPr
 					iconOnly
 					type="button"
 					onClick={onClose}
-					aria-label="Close attribute columns"
+					aria-label={t('Close attribute columns')}
 				>
 					<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
 				</Button>
 			</header>
 			<div className="max-h-[70dvh] overflow-y-auto bg-surface-system p-4">
 				{loading ? (
-					<div role="status" aria-label="Loading attribute columns">
+					<div role="status" aria-label={t('Loading attribute columns')}>
 						<SkeletonTable columns={columns.length} rows={pageRowCount} />
 					</div>
 				) : error != null ? (
@@ -163,7 +168,7 @@ export const ColumnAttributesModal = ({ term, onClose }: ColumnAttributesModalPr
 						columns={columns}
 						rows={attributes}
 						rowKey={(row) => row.id}
-						emptyMessage="No Attribute Columns"
+						emptyMessage={t('No Attribute Columns')}
 					/>
 				)}
 			</div>

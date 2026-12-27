@@ -223,6 +223,25 @@ _SEPARATORS = (
     "}",
     "[",
     "]",
+    # Chinese punctuation separates CJK query segments the way ASCII
+    # punctuation separates English ones: "营收，增长" -> ["营收", "增长"].
+    "，",
+    "。",
+    "；",
+    "：",
+    "、",
+    "？",
+    "！",
+    "（",
+    "）",
+    "【",
+    "】",
+    "《",
+    "》",
+    "“",
+    "”",
+    "‘",
+    "’",
 )
 
 #: Escape character for the patterns built in :func:`_like_pattern`.
@@ -233,7 +252,12 @@ _SEPARATORS = (
 #: would also match ``orderXid``.
 _LIKE_ESCAPE = "\\"
 
-_WORD_RE = re.compile(r"[a-z0-9]+")
+#: Tokens for synonym matching: ASCII alphanumeric runs and CJK ideograph runs.
+#: A continuous Chinese phrase is one token; :func:`_synonym_token_condition`
+#: matches CJK tokens by character overlap rather than by word boundary,
+#: because Chinese has no spaces between words.
+_WORD_RE = re.compile(r"[a-z0-9]+|[\u4e00-\u9fff]+")
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]+")
 
 # Typed NULLs, so every arm of the UNION agrees on a column's type. Postgres
 # rejects a bare NULL in a union branch it cannot infer a type for, and these
@@ -275,36 +299,68 @@ def search_tokens(search_term: str) -> list[str]:
 
     ``created-at`` becomes ``["created", "at"]``. Returns ``[]`` when nothing
     searchable survives, which callers read as "match nothing" rather than
-    "match everything" -- an empty token list ANDs to true.
+    "match everything" -- an empty token list ANDs to true. Chinese text splits
+    on whitespace and Chinese punctuation (``营收，增长`` -> ``["营收", "增长"]``);
+    a continuous Chinese phrase stays one token and is matched as a substring.
     """
     cleaned = filter_special_characters(search_term).lower()
     return cleaned.split()
 
 
 def synonym_word_tokens(search_term: str) -> list[str]:
-    """Alphanumeric tokens for whole-word ``Term.synonyms`` matching.
+    """ASCII and CJK tokens for ``Term.synonyms`` matching.
 
     ``unit`` matches the synonym ``Business Unit``; ``uni`` does not. Unlike the
-    name and description match, synonyms are never matched on a substring.
+    name and description match, ASCII synonyms are never matched on a substring.
+    A CJK run is one token (``营业收入``) and matches a synonym whose characters
+    are all present in it or that contains all of its characters (``营收``).
     """
     cleaned = filter_special_characters(search_term).lower()
     return _WORD_RE.findall(cleaned)
 
 
 def synonym_matches_tokens(synonym: str, tokens: list[str]) -> bool:
-    """True when every token appears as a whole word in *synonym*.
+    """True when every token matches *synonym*.
 
     The Python twin of the regex :func:`_synonym_exists` sends to Postgres. Both
     exist because the database decides which Terms come back and the service
     decides which of their synonyms to show, and a disagreement between the two
     surfaces as a hit with no visible reason for being there.
+
+    ASCII tokens must appear as whole words. CJK tokens have no word boundaries
+    to anchor on, and Chinese abbreviations drop characters rather than take a
+    prefix (``营收`` abbreviates ``营业收入``), so a CJK token matches when one
+    side's characters are all present in the other: ``营收`` matches the
+    synonym ``营业收入``, and ``营业收入`` matches ``营收``.
     """
     if not tokens:
         return False
     text = synonym.lower()
-    return all(
-        re.search(rf"(^|[^a-z0-9]){re.escape(tok)}([^a-z0-9]|$)", text) is not None
-        for tok in tokens
+    return all(_synonym_token_matches(text, tok) for tok in tokens)
+
+
+def _is_cjk_token(token: str) -> bool:
+    """True for a token that is one continuous run of Han characters."""
+    return _CJK_RE.fullmatch(token) is not None
+
+
+def _synonym_token_matches(text: str, token: str) -> bool:
+    """One lowercased token against lowercased synonym *text*.
+
+    Mirrors :func:`_synonym_token_condition` in SQL. ASCII keeps the whole-word
+    boundary. A CJK run matches when every character of one side occurs in the
+    other, in either direction: ``营收`` is an abbreviation of ``营业收入``, not
+    a contiguous substring of it, so plain containment would miss both the
+    short form and the full phrase.
+    """
+    if not text:
+        return False
+    if _is_cjk_token(token):
+        token_chars = set(token)
+        text_chars = set(text)
+        return token_chars <= text_chars or text_chars <= token_chars
+    return (
+        re.search(rf"(^|[^a-z0-9]){re.escape(token)}([^a-z0-9]|$)", text) is not None
     )
 
 
@@ -646,15 +702,37 @@ def _term_select(synonym_tokens: list[str]):
     )
 
 
+def _synonym_token_condition(column, token: str):
+    """SQL twin of :func:`_synonym_token_matches`.
+
+    ASCII tokens keep the whole-word regex. A CJK token matches when every one
+    of its characters occurs in the synonym (``strpos`` per character), or when
+    the synonym consists only of characters from the token (a regex character
+    class built from the token). Both compare character sets, so repetition
+    does not matter, matching the Python side; the token is pure Han
+    characters, so it is safe inside the class and the bound parameters.
+    """
+    lowered = func.lower(column)
+    if _is_cjk_token(token):
+        chars = sorted(set(token))
+        char_class = "".join(chars)
+        return or_(
+            and_(*(func.strpos(lowered, ch) > 0 for ch in chars)),
+            lowered.op("~")(f"^[{char_class}]+$"),
+        )
+    return lowered.op("~")(f"(^|[^a-z0-9]){token}([^a-z0-9]|$)")
+
+
 def _synonym_exists(synonym_tokens: list[str]):
-    """Whole-word match of every token against one of the Term's synonyms.
+    """Match every token against one of the Term's synonyms.
 
     All tokens must land in the *same* synonym, which is what makes searching
     "business unit" find the alias ``Business Unit`` rather than any Term with
     one alias mentioning business and another mentioning units.
 
-    Tokens are ``[a-z0-9]+`` by construction, so they are safe to concatenate
-    into a pattern -- there is no regex metacharacter left to escape.
+    Tokens are ``[a-z0-9]+`` or ``[\u4e00-\u9fff]+`` by construction, so the
+    ASCII branch is safe to concatenate into a regex and the CJK branch binds
+    its token as a parameter. See :func:`_synonym_token_condition`.
     """
     # ``render_derived`` and not ``alias``: the alias alone emits
     # ``AS syn``, which names the table but leaves its one column called ``syn``
@@ -669,9 +747,7 @@ def _synonym_exists(synonym_tokens: list[str]):
         .where(
             and_(
                 *(
-                    func.lower(synonym.c.synonym).op("~")(
-                        f"(^|[^a-z0-9]){token}([^a-z0-9]|$)"
-                    )
+                    _synonym_token_condition(synonym.c.synonym, token)
                     for token in synonym_tokens
                 )
             )

@@ -58,7 +58,10 @@ export const isResultMessage = (message: {
 	message.role === 'assistant' && (message.sqlResponse != null || hasChartFence(message.content));
 
 /** Message 1 — prose + SQL, ready the moment the agent's answer lands. */
-export const buildSqlAnswerMessage = (answer: AgentAnswer): AnswerMessage | null => {
+export const buildSqlAnswerMessage = (
+	answer: AgentAnswer,
+	errorText: string = GENERIC_ANSWER_ERROR,
+): AnswerMessage | null => {
 	const { response, sql_code: sqlCode, thoughts } = answer;
 	const prose = stripChartFences(response ?? '');
 
@@ -69,7 +72,7 @@ export const buildSqlAnswerMessage = (answer: AgentAnswer): AnswerMessage | null
 	// Nothing to say and no executed result for Message 2 to fall back on —
 	// surface something rather than leaving the user without a reply.
 	if (stringifySqlResponse(answer.sql_response_from_db) === undefined) {
-		return { content: GENERIC_ANSWER_ERROR };
+		return { content: errorText };
 	}
 	return null;
 };

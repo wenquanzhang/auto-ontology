@@ -11,6 +11,7 @@ import { catalogNodeInfo } from '@/components/dataPage/catalog-node-utils';
 import { getTableType } from '@/components/dataPage/get-table-type';
 import { NodeInfoCard } from './NodeInfoCard';
 import { ExplorationLayer } from '@/enums/exploration';
+import { useT } from '@/lib/i18n/provider';
 import type {
 	DataExplorationGraph,
 	ExplorationDataNode,
@@ -86,53 +87,56 @@ export const ActiveDataCard = ({
 	onShowQueries,
 	onShowTerms,
 	onShowTags,
-}: ActiveDataCardProps) => (
-	<NodeInfoCard
-		heading="Data Object"
-		icon={catalogNodeInfo[node.nodeType].icon}
-		name={node.name}
-		subtitle={`${node.databaseName} • ${node.schemaName}`}
-		description={node.description}
-		stats={[
-			{
-				icon: IconName.Connection,
-				label: 'Related Tables',
-				value: node.relationshipCount,
-				onOpen: onShowRelationships,
-			},
-			{
-				icon: IconName.Column,
-				label: 'Columns',
-				value: node.columnsCount,
-				onOpen: onShowColumns,
-			},
-			{
-				icon: IconName.CodeBracket,
-				label: 'SQL Queries',
-				value: node.sqlCount,
-				onOpen: onShowQueries,
-			},
-			{
-				icon: IconName.Terms,
-				label: 'Terms',
-				value: node.termsCount,
-				onOpen: onShowTerms,
-			},
-		]}
-		tags={node.zones
-			.filter((zone) => zone.enabled)
-			.map((zone) => ({ key: zone.id, label: zone.name, onClick: onShowTags }))}
-		actions={
-			<Button
-				theme={ButtonTheme.Primary}
-				size={Size.REGULAR}
-				type="button"
-				iconPosition="right"
-				onClick={onView}
-			>
-				View in Data
-				<Icon name={IconName.GoToLink} className="h-6 w-6" aria-hidden />
-			</Button>
-		}
-	/>
-);
+}: ActiveDataCardProps) => {
+	const t = useT();
+	return (
+		<NodeInfoCard
+			heading={t('Data Object')}
+			icon={catalogNodeInfo[node.nodeType].icon}
+			name={node.name}
+			subtitle={`${node.databaseName} • ${node.schemaName}`}
+			description={node.description}
+			stats={[
+				{
+					icon: IconName.Connection,
+					label: t('Related Tables'),
+					value: node.relationshipCount,
+					onOpen: onShowRelationships,
+				},
+				{
+					icon: IconName.Column,
+					label: t('Columns'),
+					value: node.columnsCount,
+					onOpen: onShowColumns,
+				},
+				{
+					icon: IconName.CodeBracket,
+					label: t('SQL Queries'),
+					value: node.sqlCount,
+					onOpen: onShowQueries,
+				},
+				{
+					icon: IconName.Terms,
+					label: t('Terms'),
+					value: node.termsCount,
+					onOpen: onShowTerms,
+				},
+			]}
+			tags={node.zones
+				.filter((zone) => zone.enabled)
+				.map((zone) => ({ key: zone.id, label: zone.name, onClick: onShowTags }))}
+			actions={
+				<Button
+					theme={ButtonTheme.Primary}
+					size={Size.REGULAR}
+					type="button"
+					iconPosition="right"
+					onClick={onView}
+				>
+					{t('View in Data')}
+					<Icon name={IconName.GoToLink} className="h-6 w-6" aria-hidden />
+				</Button>
+			}
+		/>
+	);
+};

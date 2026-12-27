@@ -10,6 +10,7 @@ import { Spinner } from '@/common/Spinner';
 
 import { Button } from '@/common/Button';
 import { ButtonTheme, Size } from '@/enums/button';
+import { useT } from '@/lib/i18n/provider';
 
 type InfiniteScrollProps = {
 	/**
@@ -62,6 +63,7 @@ export const InfiniteScroll = ({
 	onScroll,
 	children,
 }: InfiniteScrollProps) => {
+	const t = useT();
 	const rootRef = useRef<HTMLDivElement>(null);
 	const sentinelRef = useRef<HTMLDivElement>(null);
 	// Held in a ref so a caller passing an inline callback doesn't tear down and
@@ -99,7 +101,7 @@ export const InfiniteScroll = ({
 			{hasMore && error == null && <div ref={sentinelRef} aria-hidden className="h-px" />}
 			{isLoading && (
 				<div className="flex justify-center py-4">
-					<Spinner aria-label="Loading more" className="h-6 w-6" />
+					<Spinner aria-label={t('Loading more')} className="h-6 w-6" />
 				</div>
 			)}
 			{error != null && (
@@ -111,7 +113,7 @@ export const InfiniteScroll = ({
 						type="button"
 						onClick={onLoadMore}
 					>
-						Retry
+						{t('Retry')}
 					</Button>
 				</div>
 			)}

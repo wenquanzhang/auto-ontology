@@ -22,6 +22,7 @@ DEFAULT_MYSQL_PORT = "3306"
 DEFAULT_ORACLE_PORT = "1521"
 DEFAULT_HEAVYDB_PORT = "6274"
 DEFAULT_KYUUBI_PORT = "10000"
+DEFAULT_HIVE_PORT = "10000"
 DEFAULT_TRINO_PORT = "8080"
 DEFAULT_CLICKHOUSE_PORT = "8123"
 DEFAULT_FABRIC_PORT = "1433"
@@ -254,6 +255,21 @@ def build_connection_string(connection: Mapping[str, Any]) -> str:
             f"kyuubi://{_enc(user)}:{_enc(password)}@{host}:{port}/{_enc(catalog)}"
             f"?{'&'.join(params)}"
         )
+
+    if conn_type == "hive":
+        host = _require(connection, "host").rstrip("/")
+        if host.startswith(("https://", "http://")):
+            host = host.split("://", 1)[1]
+        user = _require(connection, "user")
+        password = _require(connection, "password")
+        database = _require(connection, "database")
+        port = str(connection.get("port") or "").strip() or DEFAULT_HIVE_PORT
+
+        # ``database`` is the name of the connection in the Data tree (the
+        # connector's ``database_name``); Hive databases are discovered as
+        # schemas. No ``schemas`` parameter: by default every Hive database is
+        # visible and the connection's table allowlist narrows ingestion.
+        return f"hive://{_enc(user)}:{_enc(password)}@{host}:{port}/{_enc(database)}"
 
     if conn_type == "trino":
         host = _require(connection, "host").rstrip("/")

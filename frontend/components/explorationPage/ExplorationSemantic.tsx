@@ -10,6 +10,7 @@ import { Icon, IconName } from '@/common/icons';
 import { TermCertificationIcon } from './TermCertificationIcon';
 import { NodeInfoCard } from './NodeInfoCard';
 import { ExplorationLayer } from '@/enums/exploration';
+import { useT } from '@/lib/i18n/provider';
 import type {
 	ExplorationGraph,
 	ExplorationTermNode,
@@ -60,59 +61,66 @@ export const ActiveTermCard = ({
 	onShowSqlAttributes,
 	onShowTag,
 	onShowTags,
-}: ActiveTermCardProps) => (
-	<NodeInfoCard
-		heading="Semantic Object"
-		icon={IconName.Terms}
-		name={node.name}
-		description={node.description ?? null}
-		extra={node.synonyms.length > 0 ? `Synonyms: ${node.synonyms.join(', ')}` : undefined}
-		stats={[
-			{
-				icon: IconName.Connection,
-				label: 'Related Terms',
-				value: node.relationshipCount,
-				onOpen: onShowRelationships,
-			},
-			{
-				icon: IconName.Attributes,
-				label: 'Attribute Columns',
-				value: node.columnAttributesCount,
-				onOpen: onShowColumnAttributes,
-			},
-			{
-				icon: IconName.CodeBracket,
-				label: 'SQL Attributes',
-				value: node.sqlAttributesCount,
-				onOpen: onShowSqlAttributes,
-			},
-		]}
-		tags={[
-			...node.zones
-				.filter((zone) => zone.enabled)
-				.map((zone) => ({
-					key: `zone:${zone.id}`,
-					label: zone.name,
-					onClick: onShowTags,
+}: ActiveTermCardProps) => {
+	const t = useT();
+	return (
+		<NodeInfoCard
+			heading={t('Semantic Object')}
+			icon={IconName.Terms}
+			name={node.name}
+			description={node.description ?? null}
+			extra={
+				node.synonyms.length > 0
+					? t('Synonyms: {synonyms}', { synonyms: node.synonyms.join(', ') })
+					: undefined
+			}
+			stats={[
+				{
+					icon: IconName.Connection,
+					label: t('Related Terms'),
+					value: node.relationshipCount,
+					onOpen: onShowRelationships,
+				},
+				{
+					icon: IconName.Attributes,
+					label: t('Attribute Columns'),
+					value: node.columnAttributesCount,
+					onOpen: onShowColumnAttributes,
+				},
+				{
+					icon: IconName.CodeBracket,
+					label: t('SQL Attributes'),
+					value: node.sqlAttributesCount,
+					onOpen: onShowSqlAttributes,
+				},
+			]}
+			tags={[
+				...node.zones
+					.filter((zone) => zone.enabled)
+					.map((zone) => ({
+						key: `zone:${zone.id}`,
+						label: zone.name,
+						onClick: onShowTags,
+					})),
+				...(node.tags ?? []).map((tag) => ({
+					key: `tag:${tag.id}`,
+					label: tag.name,
+					onClick: () => onShowTag(tag.id),
 				})),
-			...(node.tags ?? []).map((tag) => ({
-				key: `tag:${tag.id}`,
-				label: tag.name,
-				onClick: () => onShowTag(tag.id),
-			})),
-		]}
-		indicators={<TermCertificationIcon termId={node.id} focusable />}
-		actions={
-			<Button
-				theme={ButtonTheme.Primary}
-				size={Size.REGULAR}
-				type="button"
-				iconPosition="right"
-				onClick={onView}
-			>
-				View Term
-				<Icon name={IconName.GoToLink} className="h-6 w-6" aria-hidden />
-			</Button>
-		}
-	/>
-);
+			]}
+			indicators={<TermCertificationIcon termId={node.id} focusable />}
+			actions={
+				<Button
+					theme={ButtonTheme.Primary}
+					size={Size.REGULAR}
+					type="button"
+					iconPosition="right"
+					onClick={onView}
+				>
+					{t('View Term')}
+					<Icon name={IconName.GoToLink} className="h-6 w-6" aria-hidden />
+				</Button>
+			}
+		/>
+	);
+};

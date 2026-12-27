@@ -11,6 +11,7 @@ import {
 	type SinglePageComposerProps,
 } from '@/common/SinglePageComposer';
 import { SkeletonDetail } from '@/common/Skeleton';
+import { useT } from '@/lib/i18n/provider';
 
 export type SinglePageFormat = SinglePageComposerProps;
 
@@ -69,6 +70,7 @@ export const SinglePageView = ({
 	catalogStyle,
 	back,
 }: SinglePageViewProps): React.JSX.Element | null => {
+	const t = useT();
 	const [loading, setLoading] = useState(true);
 	const [props, setProps] = useState<SinglePageFormat | null>(null);
 	const prevCoreRef = useRef<{
@@ -109,7 +111,11 @@ export const SinglePageView = ({
 
 	if (loading) {
 		return (
-			<div className="flex min-h-0 w-full flex-1" role="status" aria-label="Loading details">
+			<div
+				className="flex min-h-0 w-full flex-1"
+				role="status"
+				aria-label={t('Loading details')}
+			>
 				<SkeletonDetail />
 			</div>
 		);

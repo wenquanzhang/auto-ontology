@@ -12,6 +12,7 @@ import { Icon, IconName } from '@/common/icons';
 import { Text } from '@/common/Text';
 import { Spinner } from '@/common/Spinner';
 import { TextVariant } from '@/enums/text';
+import { useT } from '@/lib/i18n/provider';
 
 export type ModalSecondaryAction = {
 	label: string;
@@ -84,86 +85,97 @@ export const ModalCreateNewItem = ({
 	secondaryAction,
 	error,
 	success,
-}: ModalCreateNewItemProps) => (
-	<Modal
-		open={open}
-		onClose={onClose}
-		className={`flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden ${className}`}
-	>
-		<div className="flex items-center justify-between border-b border-[var(--color-menu-divider)] bg-surface-default px-4 py-3">
-			<div className="flex min-w-0 items-center gap-2">
-				{icon ? (
-					<Icon name={icon} className="h-6 w-6 shrink-0 text-body" aria-hidden />
-				) : null}
-				<Text as="h2" variant={TextVariant.Heading} text={title} />
-			</div>
-			<Button
-				onClick={onClose}
-				theme={ButtonTheme.Icon}
-				size={Size.SMALL}
-				iconOnly
-				aria-label="Close"
-			>
-				<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
-			</Button>
-		</div>
-		<div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-surface-system p-5">
-			{children}
-		</div>
-		<div className="flex items-center justify-between gap-4 border-t border-divider bg-surface-default px-4 py-3">
-			{error ? (
-				<div role="alert" className="flex min-w-0 items-center gap-1">
-					<Icon name={IconName.StatusError} className="h-6 w-6 shrink-0" aria-hidden />
-					<FooterMessage message={error} />
+}: ModalCreateNewItemProps) => {
+	const t = useT();
+	return (
+		<Modal
+			open={open}
+			onClose={onClose}
+			className={`flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden ${className}`}
+		>
+			<div className="flex items-center justify-between border-b border-[var(--color-menu-divider)] bg-surface-default px-4 py-3">
+				<div className="flex min-w-0 items-center gap-2">
+					{icon ? (
+						<Icon name={icon} className="h-6 w-6 shrink-0 text-body" aria-hidden />
+					) : null}
+					<Text as="h2" variant={TextVariant.Heading} text={title} />
 				</div>
-			) : success ? (
-				<div role="status" className="flex min-w-0 items-center gap-1">
-					<Icon name={IconName.StatusSuccess} className="h-6 w-6 shrink-0" aria-hidden />
-					<FooterMessage message={success} />
-				</div>
-			) : (
-				<span />
-			)}
-			<div className="flex shrink-0 items-center gap-2">
-				{secondaryAction && (
-					<Button
-						onClick={() => {
-							void secondaryAction.onClick();
-						}}
-						disabled={secondaryAction.disabled}
-						theme={ButtonTheme.Outline}
-						size={Size.REGULAR}
-					>
-						{secondaryAction.label}
-					</Button>
-				)}
-				<Button theme={ButtonTheme.Outline} size={Size.REGULAR} onClick={onClose}>
-					Cancel
-				</Button>
 				<Button
-					onClick={() => {
-						void onSubmit();
-					}}
-					disabled={!canSubmit}
-					loading={submitting}
-					theme={ButtonTheme.Primary}
-					size={Size.REGULAR}
-					iconPosition={
-						submitIconFor(submitLabel, icon) || submitting ? 'left' : undefined
-					}
+					onClick={onClose}
+					theme={ButtonTheme.Icon}
+					size={Size.SMALL}
+					iconOnly
+					aria-label={t('Close')}
 				>
-					{submitting ? (
-						<Spinner />
-					) : submitIconFor(submitLabel, icon) ? (
+					<Icon name={IconName.CloseX} className="h-6 w-6" aria-hidden />
+				</Button>
+			</div>
+			<div className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-surface-system p-5">
+				{children}
+			</div>
+			<div className="flex items-center justify-between gap-4 border-t border-divider bg-surface-default px-4 py-3">
+				{error ? (
+					<div role="alert" className="flex min-w-0 items-center gap-1">
 						<Icon
-							name={submitIconFor(submitLabel, icon)!}
-							className="h-6 w-6"
+							name={IconName.StatusError}
+							className="h-6 w-6 shrink-0"
 							aria-hidden
 						/>
-					) : null}
-					{submitLabel}
-				</Button>
+						<FooterMessage message={error} />
+					</div>
+				) : success ? (
+					<div role="status" className="flex min-w-0 items-center gap-1">
+						<Icon
+							name={IconName.StatusSuccess}
+							className="h-6 w-6 shrink-0"
+							aria-hidden
+						/>
+						<FooterMessage message={success} />
+					</div>
+				) : (
+					<span />
+				)}
+				<div className="flex shrink-0 items-center gap-2">
+					{secondaryAction && (
+						<Button
+							onClick={() => {
+								void secondaryAction.onClick();
+							}}
+							disabled={secondaryAction.disabled}
+							theme={ButtonTheme.Outline}
+							size={Size.REGULAR}
+						>
+							{secondaryAction.label}
+						</Button>
+					)}
+					<Button theme={ButtonTheme.Outline} size={Size.REGULAR} onClick={onClose}>
+						{t('Cancel')}
+					</Button>
+					<Button
+						onClick={() => {
+							void onSubmit();
+						}}
+						disabled={!canSubmit}
+						loading={submitting}
+						theme={ButtonTheme.Primary}
+						size={Size.REGULAR}
+						iconPosition={
+							submitIconFor(submitLabel, icon) || submitting ? 'left' : undefined
+						}
+					>
+						{submitting ? (
+							<Spinner />
+						) : submitIconFor(submitLabel, icon) ? (
+							<Icon
+								name={submitIconFor(submitLabel, icon)!}
+								className="h-6 w-6"
+								aria-hidden
+							/>
+						) : null}
+						{submitLabel}
+					</Button>
+				</div>
 			</div>
-		</div>
-	</Modal>
-);
+		</Modal>
+	);
+};

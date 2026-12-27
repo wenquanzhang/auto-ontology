@@ -13,6 +13,7 @@ import { Tag } from '@/common/Tag';
 import { ButtonTheme, Size } from '@/enums/button';
 import { PopoverAlign } from '@/enums/popover';
 import type { Owner } from '@/types/owners';
+import { useT } from '@/lib/i18n/provider';
 
 const ROW_CLASS_NAME =
 	'flex w-full cursor-pointer items-center justify-between gap-1 py-1 pr-2 pl-3 text-left text-sm leading-5 text-body transition-colors hover:bg-action-light-hover hover:text-action-text';
@@ -50,6 +51,7 @@ export const MembersSelect = ({
 	variant?: 'tags' | 'field';
 	placeholder?: string;
 }) => {
+	const t = useT();
 	const field = variant === 'field';
 	const [query, setQuery] = useState('');
 	const chosen = value
@@ -60,14 +62,14 @@ export const MembersSelect = ({
 	const sections = [
 		{
 			kind: 'user',
-			title: 'Users',
-			allLabel: 'All Users',
+			title: t('Users'),
+			allLabel: t('All Users'),
 			rows: matches.filter((o) => o.kind === 'user'),
 		},
 		{
 			kind: 'group',
-			title: 'Groups',
-			allLabel: 'All Groups',
+			title: t('Groups'),
+			allLabel: t('All Groups'),
 			rows: matches.filter((o) => o.kind === 'group'),
 		},
 	].filter((section) => section.rows.length > 0);
@@ -164,7 +166,7 @@ export const MembersSelect = ({
 							iconOnly
 							type="button"
 							onClick={toggle}
-							aria-label="Add member"
+							aria-label={t('Add member')}
 						>
 							<Icon name={IconName.AddPlus} className="h-6 w-6" aria-hidden />
 						</Button>
@@ -177,8 +179,8 @@ export const MembersSelect = ({
 							<input
 								value={query}
 								onChange={(event) => setQuery(event.target.value)}
-								placeholder="Search"
-								aria-label="Search users and groups"
+								placeholder={t('Search')}
+								aria-label={t('Search users and groups')}
 								autoFocus
 								autoComplete="off"
 								className="min-w-0 flex-1 bg-transparent text-sm leading-5 text-body outline-none placeholder:text-secondary"
@@ -192,12 +194,12 @@ export const MembersSelect = ({
 						<div
 							className="max-h-80 overflow-y-auto pb-1.5"
 							role="listbox"
-							aria-label="Members"
+							aria-label={t('Members')}
 							aria-multiselectable
 							onKeyDown={moveOptionFocus}
 						>
 							{sections.length === 0 ? (
-								<p className="px-4 py-2 text-sm text-disabled">No matches</p>
+								<p className="px-4 py-2 text-sm text-disabled">{t('No matches')}</p>
 							) : (
 								sections.map((section, index) => (
 									<div key={section.kind}>

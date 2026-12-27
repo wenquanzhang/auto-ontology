@@ -23,6 +23,7 @@ import type { TermStatValues } from '@/types/termsListing';
 
 import { TermStats } from './TermStats';
 import type { TermDraft } from '@/types/termsListing';
+import { useT } from '@/lib/i18n/provider';
 
 type TermEditCardProps = {
 	term: Term;
@@ -44,6 +45,7 @@ const TermTagsEditor = ({
 	onChange: (tags: TagChip[]) => void;
 	disabled: boolean;
 }) => {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const { data: vocabulary = [] } = useQuery(tagQueries.vocabulary());
 	// Read after `create` has awaited the API, so tags picked meanwhile survive.
@@ -57,9 +59,9 @@ const TermTagsEditor = ({
 	};
 	const create = async (name: string): Promise<{ error?: string }> => {
 		const response = await tagsApi.create({ name });
-		if (response.error) return { error: response.message ?? 'Failed to create the tag.' };
+		if (response.error) return { error: response.message ?? t('Failed to create the tag.') };
 		const tag = response.data;
-		if (tag == null) return { error: 'Failed to create the tag.' };
+		if (tag == null) return { error: t('Failed to create the tag.') };
 		const chip = { id: tag.id, name: tag.name, created: tag.created };
 		await addTagToVocabulary(queryClient, chip);
 		apply([...latest.current, chip]);
@@ -93,6 +95,7 @@ export const TermEditCard = ({
 	onChange,
 	disabled,
 }: TermEditCardProps) => {
+	const t = useT();
 	const ownerId = draft.owner_id !== undefined ? draft.owner_id : term.owner_id;
 	const description = draft.description ?? term.description ?? '';
 	const tags = draft.tags ?? term.tags ?? [];
@@ -144,8 +147,8 @@ export const TermEditCard = ({
 					readOnly={disabled}
 					onChange={(event) => onChange({ description: event.target.value })}
 					rows={Math.max(1, description.split('\n').length)}
-					placeholder="Add a description"
-					aria-label={`Description of ${draft.name ?? term.name}`}
+					placeholder={t('Add a description')}
+					aria-label={t('Description of {name}', { name: draft.name ?? term.name })}
 				/>
 			</div>
 

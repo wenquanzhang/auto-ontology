@@ -48,6 +48,7 @@ import {
 	CARD_SURFACE,
 	TagsRow,
 } from './CatalogListParts';
+import { useT } from '@/lib/i18n/provider';
 
 /** The design's date format for a schema's Added. */
 const SCHEMA_SORT_OPTIONS: SortMenuOption<'name' | 'tables' | 'created'>[] = [
@@ -92,6 +93,7 @@ const SchemaTagsEditor = ({
 	/** The current edit session, to tell a tag created for one that has since ended. */
 	getSession: () => number;
 }) => {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const { data: vocabulary = [] } = useQuery(tagQueries.vocabulary());
 	// Read after `create` has awaited the API: the picker stays usable meanwhile.
@@ -110,9 +112,10 @@ const SchemaTagsEditor = ({
 		onCreating?.(true);
 		try {
 			const response = await tagsApi.create({ name });
-			if (response.error) return { error: response.message ?? 'Failed to create the tag.' };
+			if (response.error)
+				return { error: response.message ?? t('Failed to create the tag.') };
 			const tag = response.data;
-			if (tag == null) return { error: 'Failed to create the tag.' };
+			if (tag == null) return { error: t('Failed to create the tag.') };
 			const chip = { id: tag.id, name: tag.name, created: tag.created };
 			await addTagToVocabulary(queryClient, chip);
 			if (getSession() === session) onCreated(chip);
@@ -186,6 +189,7 @@ const SchemaEditCard = ({
 	onTagCreated,
 	getSession,
 }: SchemaEditCardProps) => {
+	const t = useT();
 	const ownerId = draft.owner_id !== undefined ? draft.owner_id : schema.owner_id;
 	const description = draft.description ?? schema.description ?? '';
 	const tags = draft.tags ?? schema.tags ?? [];
@@ -234,8 +238,8 @@ const SchemaEditCard = ({
 					readOnly={disabled}
 					onChange={(event) => onChange({ description: event.target.value })}
 					rows={Math.max(1, description.split('\n').length)}
-					placeholder="Add a description"
-					aria-label={`Description of ${schema.schema_name}`}
+					placeholder={t('Add a description')}
+					aria-label={t('Description of {name}', { name: schema.schema_name })}
 				/>
 			</div>
 			<SchemaStats schema={schema} />
@@ -245,22 +249,23 @@ const SchemaEditCard = ({
 
 /** The list layout: one row per schema, same fields as the card. */
 const SchemaList = ({ databaseId, schemas, owners, edit }: SchemaListProps) => {
+	const t = useT();
 	const columns: TableColumn<Schema>[] = [
 		{
 			key: 'type',
-			header: 'Type',
+			header: t('Type'),
 			width: 'w-px',
 			nowrap: true,
 			cell: () => (
 				<>
 					<Icon name={IconName.Schema} className="h-6 w-6" aria-hidden />
-					<span className="sr-only">Schema</span>
+					<span className="sr-only">{t('Schema')}</span>
 				</>
 			),
 		},
 		{
 			key: 'name',
-			header: 'Name',
+			header: t('Name'),
 			cell: (schema) =>
 				edit != null ? (
 					<span className="block truncate">{schema.schema_name}</span>
@@ -273,14 +278,14 @@ const SchemaList = ({ databaseId, schemas, owners, edit }: SchemaListProps) => {
 		{
 			// Tags take what the other columns leave, and give way with "…".
 			key: 'tags',
-			header: 'Tags',
+			header: t('Tags'),
 			width: 'w-full',
 			className: 'max-w-0 whitespace-nowrap',
 			cell: (schema) => <TagOverflow tags={(schema.tags ?? []).map((tag) => tag.name)} />,
 		},
 		{
 			key: 'owner',
-			header: 'Owner',
+			header: t('Owner'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (schema) =>
@@ -304,14 +309,14 @@ const SchemaList = ({ databaseId, schemas, owners, edit }: SchemaListProps) => {
 		},
 		{
 			key: 'tables',
-			header: 'Tables',
+			header: t('Tables'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (schema) => schema.tables_count ?? 0,
 		},
 		{
 			key: 'added',
-			header: 'Added',
+			header: t('Added'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (schema) => addedOrNa(schema.created),
@@ -335,6 +340,7 @@ export const DatabaseSchemas = ({
 	onSaveSchema,
 	canEditSchema,
 }: DatabaseSchemasProps) => {
+	const t = useT();
 	const [query, setQuery] = useState('');
 	const [view, setView] = useCatalogView();
 	// The tree loads a database's schemas lazily; read them here when it has not.
@@ -428,7 +434,7 @@ export const DatabaseSchemas = ({
 			const confirmedTags = result.tags == null ? {} : { tags: result.tags };
 			if (result.error) {
 				applied[id] = confirmedTags;
-				failure = result.message ?? 'Failed to save changes';
+				failure = result.message ?? t('Failed to save changes');
 				break;
 			}
 			const { owner_id, description } = draft;
@@ -464,12 +470,12 @@ export const DatabaseSchemas = ({
 				title={{
 					icon: connectorIcon(database),
 					label: database.name,
-					back: { href: '/data', label: 'All Data' },
+					back: { href: '/data', label: t('All Data') },
 				}}
 				query={query}
 				onQueryChange={setQuery}
-				searchPlaceholder="Search Schemas…"
-				searchLabel={`Search schemas in ${database.name}`}
+				searchPlaceholder={t('Search Schemas…')}
+				searchLabel={t('Search schemas in {name}', { name: database.name })}
 				view={view}
 				onViewChange={setView}
 				sortControl={sortControl}
@@ -496,7 +502,7 @@ export const DatabaseSchemas = ({
 				</p>
 			) : null}
 			{loading ? (
-				<div role="status" aria-label="Loading schemas">
+				<div role="status" aria-label={t('Loading schemas')}>
 					<CatalogCardsSkeleton count={4} />
 				</div>
 			) : failed ? (
@@ -504,9 +510,9 @@ export const DatabaseSchemas = ({
 					role="alert"
 					className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-body"
 				>
-					<p>Couldn&apos;t load schemas.</p>
+					<p>{t("Couldn't load schemas.")}</p>
 					<Button theme={ButtonTheme.Outline} onClick={retry}>
-						Retry
+						{t('Retry')}
 					</Button>
 				</div>
 			) : visible.length === 0 ? (

@@ -35,9 +35,11 @@ from auto_ontology.semantic.deterministic import (
 from auto_ontology.semantic.domain import DomainSummary
 from auto_ontology.semantic.embed import SemanticEmbedder
 from auto_ontology.semantic.models import ColumnAttributeSpec
+from auto_ontology.semantic.output_language import is_zh
 from auto_ontology.semantic.term_extractor import (
     apply_display_names_to_specs,
     extract_term,
+    suggest_column_labels,
 )
 from auto_ontology.semantic.visit_enter import (
     commit_terms,
@@ -124,6 +126,14 @@ def _attach_table(
     specs = column_attribute_specs(columns, [])
     if not specs:
         return 0
+    if is_zh():
+        # These columns never went through Term extraction, so ``spec.name``
+        # is still the camelCase physical-derived name. In Chinese mode ask
+        # for proper display labels before attaching them to the Term.
+        labels = suggest_column_labels(table, specs)
+        for spec in specs:
+            if labels.get(spec.source_column):
+                spec.display_name = labels[spec.source_column]
 
     with term_commit_lock:
         terms, _ = fetch_terms_and_attributes_for_table(table_id)

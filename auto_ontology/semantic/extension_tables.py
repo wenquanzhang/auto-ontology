@@ -37,6 +37,7 @@ from auto_ontology.semantic.cancellation import is_cancelled
 from auto_ontology.semantic.embed import SemanticEmbedder
 from auto_ontology.semantic.fk_values import contains, is_value_search_ambiguous
 from auto_ontology.semantic.models import ExtensionParentSelection
+from auto_ontology.semantic.output_language import is_zh, with_output_language
 from auto_ontology.semantic.visit_enter import KEY_DISTINCT_VALUES_LIMIT
 from auto_ontology.utils.llm_invoke import (
     get_llm_client,
@@ -231,7 +232,10 @@ def _llm_pick_parent(
     )
     result = invoke_with_structured_output(
         get_llm_client(temperature=0.0),
-        [SystemMessage(content=_SYSTEM_PROMPT), HumanMessage(content=human_text)],
+        [
+            SystemMessage(content=with_output_language(_SYSTEM_PROMPT, "extension")),
+            HumanMessage(content=human_text),
+        ],
         ExtensionParentSelection,
     )
     if result is None or not result.parent_table_id:
@@ -345,7 +349,7 @@ def resolve_extension_tables(
             table["table_name"],
             table["pk_column"],
             by_id[parent]["table_name"],
-            rationales.get(child) or "LLM decision",
+            rationales.get(child) or ("大模型判定" if is_zh() else "LLM decision"),
         )
         if embedder is None:
             continue

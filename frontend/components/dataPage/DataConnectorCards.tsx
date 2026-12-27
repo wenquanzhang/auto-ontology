@@ -31,6 +31,7 @@ import type {
 	DataConnectorCardsProps,
 } from '@/types/dataConnectors';
 import type { Database } from '@/types/datasources';
+import { useT } from '@/lib/i18n/provider';
 
 const CARD_DATE_FORMAT = 'DD MMM, YYYY';
 
@@ -60,6 +61,7 @@ const CONNECTOR_SORT_OPTIONS: SortMenuOption<'name' | 'created' | 'pulled'>[] = 
 
 /** One connector: its icon and name, then owner, created and last-pulled. */
 const ConnectorCard = ({ database, owners, disabled = false }: ConnectorCardProps) => {
+	const t = useT();
 	return (
 		<Link
 			href={catalogPathFromFocusId(database.id)}
@@ -79,11 +81,11 @@ const ConnectorCard = ({ database, owners, disabled = false }: ConnectorCardProp
 				</div>
 			</div>
 			<div className="flex flex-col px-5 pb-5">
-				<CardRow label="Owner">
+				<CardRow label={t('Owner')}>
 					<OwnerLabel owner={findOwner(owners, database.owner_id)} inheritColor />
 				</CardRow>
-				<CardRow label="Created">{dateOrDash(database.created)}</CardRow>
-				<CardRow label="Last Pulled">{dateOrDash(database.pulled)}</CardRow>
+				<CardRow label={t('Created')}>{dateOrDash(database.created)}</CardRow>
+				<CardRow label={t('Last Pulled')}>{dateOrDash(database.pulled)}</CardRow>
 			</div>
 		</Link>
 	);
@@ -97,6 +99,7 @@ const ConnectorEditCard = ({
 	onChange,
 	disabled,
 }: ConnectorEditCardProps) => {
+	const t = useT();
 	const ownerId = draft.owner_id !== undefined ? draft.owner_id : database.owner_id;
 	return (
 		<div
@@ -115,7 +118,7 @@ const ConnectorEditCard = ({
 			<div className="flex flex-col px-5 pb-5">
 				<div className="flex items-center justify-between gap-3 py-0.5 text-sm">
 					<span className="min-w-[70px] shrink-0 whitespace-nowrap text-secondary">
-						Owner
+						{t('Owner')}
 					</span>
 					<div className="w-56 min-w-0">
 						<OwnersSelect
@@ -130,8 +133,8 @@ const ConnectorEditCard = ({
 						/>
 					</div>
 				</div>
-				<CardRow label="Created">{dateOrDash(database.created)}</CardRow>
-				<CardRow label="Last Pulled">{dateOrDash(database.pulled)}</CardRow>
+				<CardRow label={t('Created')}>{dateOrDash(database.created)}</CardRow>
+				<CardRow label={t('Last Pulled')}>{dateOrDash(database.pulled)}</CardRow>
 			</div>
 		</div>
 	);
@@ -139,22 +142,23 @@ const ConnectorEditCard = ({
 
 /** The list layout: one row per connector, same fields as the card. */
 const ConnectorList = ({ databases, owners, edit }: ConnectorListProps) => {
+	const t = useT();
 	const columns: TableColumn<Database>[] = [
 		{
 			key: 'type',
-			header: 'Type',
+			header: t('Type'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (database) => (
 				<>
 					<Icon name={connectorIcon(database)} className="h-6 w-6" aria-hidden />
-					<span className="sr-only">{connectorTypeLabel(database)}</span>
+					<span className="sr-only">{t(connectorTypeLabel(database))}</span>
 				</>
 			),
 		},
 		{
 			key: 'name',
-			header: 'Name',
+			header: t('Name'),
 			cell: (database) =>
 				// While editing, navigating would unmount the cards and drop the drafts.
 				edit != null ? (
@@ -167,7 +171,7 @@ const ConnectorList = ({ databases, owners, edit }: ConnectorListProps) => {
 		},
 		{
 			key: 'owner',
-			header: 'Owner',
+			header: t('Owner'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (database) =>
@@ -190,14 +194,14 @@ const ConnectorList = ({ databases, owners, edit }: ConnectorListProps) => {
 		},
 		{
 			key: 'created',
-			header: 'Created At',
+			header: t('Created At'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (database) => dateOrDash(database.created),
 		},
 		{
 			key: 'pulled',
-			header: 'Last Pulled',
+			header: t('Last Pulled'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (database) => dateOrDash(database.pulled),
@@ -221,6 +225,7 @@ export const DataConnectorCards = ({
 	onSaveDatabase,
 	canEditDatabase,
 }: DataConnectorCardsProps) => {
+	const t = useT();
 	const [query, setQuery] = useState('');
 	const [view, setView] = useCatalogView();
 	// Edit mode: the changes not yet saved, by connector.
@@ -256,7 +261,7 @@ export const DataConnectorCards = ({
 		for (const id of dirtyIds) {
 			const result = await onSaveDatabase(id, drafts[id]);
 			if (result.error) {
-				failure = result.message ?? 'Failed to save changes';
+				failure = result.message ?? t('Failed to save changes');
 				break;
 			}
 			done.push(id);
@@ -283,11 +288,11 @@ export const DataConnectorCards = ({
 	return (
 		<div className="flex min-h-full shrink-0 flex-col gap-5 bg-surface-system px-10 pt-8 pb-10">
 			<CatalogToolbar
-				title={{ icon: IconName.DataObjects, label: 'All Data' }}
+				title={{ icon: IconName.DataObjects, label: t('All Data') }}
 				query={query}
 				onQueryChange={setQuery}
-				searchPlaceholder="Search Data Models…"
-				searchLabel="Search data connectors"
+				searchPlaceholder={t('Search Data Models…')}
+				searchLabel={t('Search data connectors')}
 				view={view}
 				onViewChange={setView}
 				sortControl={sortControl}

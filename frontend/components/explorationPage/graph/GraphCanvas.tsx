@@ -35,6 +35,7 @@ import {
 } from './NodeSquareProgram';
 import { dataNodeKind, isSquareKind, type NodeType } from './nodeTypeColors';
 import { isExcludedByTermFilter } from './termVisibility';
+import { useT } from '@/lib/i18n/provider';
 
 export type HoveredNode = {
 	id: string;
@@ -565,6 +566,7 @@ export const GraphCanvas = ({
 	onOpenConnection: onOpenConnectionProp,
 	onControllerChange: onControllerChangeProp,
 }: GraphCanvasProps) => {
+	const t = useT();
 	// The mount effect below rebuilds the renderer, which throws away the camera: the zoom and
 	// the spot the user was looking at. The parent hands these over as fresh closures whenever
 	// its own state moves (coming back to the tab refreshes some of it), so they are called
@@ -1990,5 +1992,5 @@ export const GraphCanvas = ({
 		onSelectNode,
 	]);
 
-	return <div ref={containerRef} className="h-full w-full" aria-label="Exploration graph" />;
+	return <div ref={containerRef} className="h-full w-full" aria-label={t('Exploration graph')} />;
 };

@@ -16,13 +16,15 @@ import {
 } from '@/auth/oauth-loopback';
 import { OauthStatus } from '@/app/oauth/OauthStatus';
 import { ButtonTheme, Size } from '@/enums/button';
+import { useT } from '@/lib/i18n/provider';
 
 const ConsentForm = () => {
+	const t = useT();
 	const params = useSearchParams();
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [outcome, setOutcome] = useState<'granted' | 'denied' | null>(null);
-	const clientId = params.get('client_id') ?? 'the MCP client';
+	const clientId = params.get('client_id') ?? t('the MCP client');
 	const scopes = (params.get('scope') ?? '')
 		.split(' ')
 		.map((scope) => scope.trim())
@@ -48,22 +50,22 @@ const ConsentForm = () => {
 			followOAuthRedirect(result.data.url);
 			return;
 		}
-		setError(result.error?.message ?? 'Could not complete authorization.');
+		setError(result.error?.message ?? t('Could not complete authorization.'));
 		setSubmitting(false);
 	};
 
 	if (outcome === 'granted') {
 		return (
-			<OauthStatus title="Thank You">
-				Authentication successful. You can close this page.
+			<OauthStatus title={t('Thank You')}>
+				{t('Authentication successful. You can close this page.')}
 			</OauthStatus>
 		);
 	}
 
 	if (outcome === 'denied') {
 		return (
-			<OauthStatus title="Authorization Cancelled">
-				You can close this page and return to the application that started sign-in.
+			<OauthStatus title={t('Authorization Cancelled')}>
+				{t('You can close this page and return to the application that started sign-in.')}
 			</OauthStatus>
 		);
 	}
@@ -71,16 +73,18 @@ const ConsentForm = () => {
 	return (
 		<div className="flex w-full max-w-md flex-col gap-5">
 			<div className="space-y-2 text-center">
-				<h1 className="text-xl font-semibold text-heading">Authorize MCP access</h1>
+				<h1 className="text-xl font-semibold text-heading">{t('Authorize MCP access')}</h1>
 				<p className="text-sm text-body dark:text-secondary">
-					{clientId} is requesting access to Auto Ontology as your account.
+					{t('{client} is requesting access to Auto Ontology as your account.', {
+						client: clientId,
+					})}
 				</p>
 			</div>
 
 			{scopes.length ? (
 				<div className="rounded-md border border-divider p-4">
 					<p className="mb-2 text-xs font-semibold text-body dark:text-secondary">
-						Requested access
+						{t('Requested access')}
 					</p>
 					<ul className="space-y-1 text-sm text-heading">
 						{scopes.map((scope) => (
@@ -100,7 +104,7 @@ const ConsentForm = () => {
 					disabled={submitting}
 					onClick={() => submit(false)}
 				>
-					Cancel
+					{t('Cancel')}
 				</Button>
 				<Button
 					theme={ButtonTheme.Primary}
@@ -109,25 +113,28 @@ const ConsentForm = () => {
 					disabled={submitting}
 					onClick={() => submit(true)}
 				>
-					{submitting ? 'Authorizing…' : 'Authorize'}
+					{submitting ? t('Authorizing…') : t('Authorize')}
 				</Button>
 			</div>
 		</div>
 	);
 };
 
-const ConsentPage = () => (
-	<div className="flex h-full w-full items-center justify-center bg-surface-default p-6">
-		<div className="flex flex-col items-center gap-6">
-			<div className="flex items-center gap-2">
-				<Icon name={IconName.NvidiaLogo} className="h-6 w-6" />
-				<span className="text-xl font-semibold text-heading">Auto Ontology</span>
+const ConsentPage = () => {
+	const t = useT();
+	return (
+		<div className="flex h-full w-full items-center justify-center bg-surface-default p-6">
+			<div className="flex flex-col items-center gap-6">
+				<div className="flex items-center gap-2">
+					<Icon name={IconName.NvidiaLogo} className="h-6 w-6" />
+					<span className="text-xl font-semibold text-heading">{t('Auto Ontology')}</span>
+				</div>
+				<Suspense fallback={null}>
+					<ConsentForm />
+				</Suspense>
 			</div>
-			<Suspense fallback={null}>
-				<ConsentForm />
-			</Suspense>
 		</div>
-	</div>
-);
+	);
+};
 
 export default ConsentPage;

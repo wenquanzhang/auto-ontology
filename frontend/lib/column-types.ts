@@ -12,6 +12,8 @@
  * whose declared SQL type can hold that text as-is is editable.
  */
 
+import type { TFunction } from '@/lib/i18n';
+
 const TEXT_TYPES: ReadonlySet<string> = new Set([
 	'char',
 	'character',
@@ -71,9 +73,20 @@ export const sampleValuesEditable = (dataType: string | null | undefined): boole
  * Note shown under a read-only sample list while the page is in edit mode, so
  * a column that stays read-only reads as deliberate rather than broken.
  */
-export const sampleValuesReadOnlyHint = (dataType: string | null | undefined): string => {
+export const sampleValuesReadOnlyHint = (
+	dataType: string | null | undefined,
+	t: TFunction,
+): string => {
 	// Phrased around the type name rather than in front of it: "A integer" is
 	// what an indefinite article yields for half the type names there are.
-	const described = dataType?.trim() ? `typed ${dataType.trim()}` : 'with no declared type';
-	return `Sample values of a column ${described} are read-only — only text-typed columns (text, varchar, json, …) can be edited.`;
+	const trimmed = dataType?.trim();
+	if (trimmed) {
+		return t(
+			'Sample values of a column typed {dataType} are read-only — only text-typed columns (text, varchar, json, …) can be edited.',
+			{ dataType: trimmed },
+		);
+	}
+	return t(
+		'Sample values of a column with no declared type are read-only — only text-typed columns (text, varchar, json, …) can be edited.',
+	);
 };

@@ -2,10 +2,13 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+'use client';
+
 import { Icon, IconName } from '@/common/icons';
 import { UserAvatar } from '@/common/UserAvatar';
 import { SqlCodeCard } from '@/common/SqlCodeCard';
 import { initials } from '@/lib/initials';
+import { useT } from '@/lib/i18n/provider';
 import type { ConversationAnalytics } from '@/types/analytics';
 
 /**
@@ -14,6 +17,7 @@ import type { ConversationAnalytics } from '@/types/analytics';
  * then the SQL that answered it in the same "SQL Code" card the Analyses page uses.
  */
 export const AnalyticsCard = ({ row }: { row: ConversationAnalytics }) => {
+	const t = useT();
 	const person = row.user.name || row.user.email;
 	return (
 		<li className="rounded-lg border border-divider bg-surface-default p-5">
@@ -46,7 +50,7 @@ export const AnalyticsCard = ({ row }: { row: ConversationAnalytics }) => {
 						{row.response}
 					</p>
 				) : (
-					<p className="text-sm text-secondary italic">No Reasoning Recorded</p>
+					<p className="text-sm text-secondary italic">{t('No Reasoning Recorded')}</p>
 				)}
 			</div>
 

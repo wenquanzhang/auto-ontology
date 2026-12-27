@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { FeatureFlagKey } from '@/lib/featureFlags';
+import type { SemanticOutputLanguage } from '@/lib/semanticLanguage';
 import { requests } from './requests';
 import type { ResponseWithError } from './types';
 
@@ -135,4 +136,15 @@ export const sqlQueryTimeoutApi = {
 
 	set: (seconds: number): Promise<ResponseWithError<{ seconds: number }>> =>
 		requests.put('configurations/sql-query-timeout', { seconds }),
+};
+
+// Language semantic layers are generated in (Settings > Management).
+export const semanticOutputLanguageApi = {
+	get: (): Promise<ResponseWithError<{ language: SemanticOutputLanguage }>> =>
+		requests.get('configurations/semantic-output-language'),
+
+	set: (
+		language: SemanticOutputLanguage,
+	): Promise<ResponseWithError<{ language: SemanticOutputLanguage }>> =>
+		requests.put('configurations/semantic-output-language', { language }),
 };

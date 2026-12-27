@@ -16,6 +16,8 @@ import { Modal } from '@/common/modal';
 import { SEARCH_TYPE_TAB_LABEL } from '@/common/globalSearchMeta';
 import { ButtonTheme, Size } from '@/enums/button';
 import type { Rule } from '@/types/rules';
+import { useT } from '@/lib/i18n/provider';
+import type { TFunction } from '@/lib/i18n';
 
 import { RuleAuthor } from './RuleAuthor';
 
@@ -27,10 +29,10 @@ import { RuleAuthor } from './RuleAuthor';
  * labels everything its term matches, now and as the catalog grows, which is
  * the part of a rule most worth stating.
  */
-export const scopeLabel = (rule: Rule): string => {
+export const scopeLabel = (rule: Rule, t: TFunction): string => {
 	const objects = rule.filters.objects;
-	if (objects == null || objects.length === 0) return 'All types';
-	return objects.map((type) => SEARCH_TYPE_TAB_LABEL[type] ?? type).join(', ');
+	if (objects == null || objects.length === 0) return t('All types');
+	return objects.map((type) => t(SEARCH_TYPE_TAB_LABEL[type] ?? type)).join(', ');
 };
 
 const Row = ({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) => (
@@ -64,88 +66,102 @@ export const RuleInformationModal = ({
 }: {
 	rule: Rule | null;
 	onClose: () => void;
-}) => (
-	<Modal open={rule != null} onClose={onClose} className="w-[760px] max-w-full overflow-hidden">
-		<header className="flex items-center justify-between border-b border-[var(--color-menu-divider)] bg-surface-default px-4 py-3">
-			<div className="flex min-w-0 items-center gap-2">
-				<Icon name={IconName.Lightning} className="h-6 w-6 shrink-0 text-body" />
-				<Text as="h2" variant={TextVariant.Heading} text={rule?.name} />
-			</div>
-			<Button
-				theme={ButtonTheme.Icon}
-				size={Size.SMALL}
-				iconOnly
-				type="button"
-				onClick={onClose}
-				aria-label="Close rule information"
-			>
-				<Icon name={IconName.Close} className="h-6 w-6" />
-			</Button>
-		</header>
+}) => {
+	const t = useT();
+	return (
+		<Modal
+			open={rule != null}
+			onClose={onClose}
+			className="w-[760px] max-w-full overflow-hidden"
+		>
+			<header className="flex items-center justify-between border-b border-[var(--color-menu-divider)] bg-surface-default px-4 py-3">
+				<div className="flex min-w-0 items-center gap-2">
+					<Icon name={IconName.Lightning} className="h-6 w-6 shrink-0 text-body" />
+					<Text as="h2" variant={TextVariant.Heading} text={rule?.name} />
+				</div>
+				<Button
+					theme={ButtonTheme.Icon}
+					size={Size.SMALL}
+					iconOnly
+					type="button"
+					onClick={onClose}
+					aria-label={t('Close rule information')}
+				>
+					<Icon name={IconName.Close} className="h-6 w-6" />
+				</Button>
+			</header>
 
-		{rule != null ? (
-			<div className="divide-y divide-[var(--color-menu-divider)] bg-surface-system">
-				<div className="space-y-3 px-5 py-4 text-sm">
-					<div className="flex items-center gap-2">
-						<Icon
-							name={IconName.Users}
-							className="h-6 w-6 shrink-0 text-secondary"
-							aria-hidden
-						/>
-						<span className="font-semibold text-heading">Created By</span>
-						<RuleAuthor author={rule.created_by_user} />
-					</div>
-
-					{/* Only for a rule that has been renamed, since that is the only
-					    edit there is: an unrenamed rule has no editor and no second
-					    date, and a row saying so would read as an edit. */}
-					{wasRenamed(rule) ? (
+			{rule != null ? (
+				<div className="divide-y divide-[var(--color-menu-divider)] bg-surface-system">
+					<div className="space-y-3 px-5 py-4 text-sm">
 						<div className="flex items-center gap-2">
 							<Icon
-								name={IconName.Pencil}
+								name={IconName.Users}
 								className="h-6 w-6 shrink-0 text-secondary"
 								aria-hidden
 							/>
-							<span className="font-semibold text-heading">Renamed By</span>
-							<RuleAuthor author={rule.modified_by_user} />
-							<span className="ml-auto shrink-0 text-xs text-secondary">
-								{formatDate(rule.modified)}
-							</span>
+							<span className="font-semibold text-heading">{t('Created By')}</span>
+							<RuleAuthor author={rule.created_by_user} />
 						</div>
-					) : null}
-				</div>
 
-				<div className="px-5 py-4">
-					<Row icon={IconName.Tag} label="Tags">
-						<span className="flex flex-wrap gap-1.5">
-							{rule.tags.map((tag) => (
-								<Tag key={tag.id} label={tag.name} tagId={tag.id} />
-							))}
-						</span>
-					</Row>
-				</div>
+						{/* Only for a rule that has been renamed, since that is the only
+					    edit there is: an unrenamed rule has no editor and no second
+					    date, and a row saying so would read as an edit. */}
+						{wasRenamed(rule) ? (
+							<div className="flex items-center gap-2">
+								<Icon
+									name={IconName.Pencil}
+									className="h-6 w-6 shrink-0 text-secondary"
+									aria-hidden
+								/>
+								<span className="font-semibold text-heading">
+									{t('Renamed By')}
+								</span>
+								<RuleAuthor author={rule.modified_by_user} />
+								<span className="ml-auto shrink-0 text-xs text-secondary">
+									{formatDate(rule.modified)}
+								</span>
+							</div>
+						) : null}
+					</div>
 
-				{/* The search, as much of it as is worth reading back: the term it
+					<div className="px-5 py-4">
+						<Row icon={IconName.Tag} label={t('Tags')}>
+							<span className="flex flex-wrap gap-1.5">
+								{rule.tags.map((tag) => (
+									<Tag key={tag.id} label={tag.name} tagId={tag.id} />
+								))}
+							</span>
+						</Row>
+					</div>
+
+					{/* The search, as much of it as is worth reading back: the term it
 				    replays and the kinds of object it labels. The rest of what was
 				    saved with it — the match option, and whether descriptions and
 				    synonyms were searched — is how the search was run rather than
 				    anything about this rule, and reading it changes no decision
 				    anyone makes here. */}
-				<div className="space-y-2 px-5 py-4">
-					<Row icon={IconName.Exploration} label="Searched Word">
-						{`'${rule.search_term}'`}
-					</Row>
-					<Row icon={IconName.Column} label="Applies To">
-						{scopeLabel(rule)}
-					</Row>
+					<div className="space-y-2 px-5 py-4">
+						<Row icon={IconName.Exploration} label={t('Searched Word')}>
+							{`'${rule.search_term}'`}
+						</Row>
+						<Row icon={IconName.Column} label={t('Applies To')}>
+							{scopeLabel(rule, t)}
+						</Row>
+					</div>
 				</div>
-			</div>
-		) : null}
+			) : null}
 
-		<div className="flex items-center justify-end bg-surface-default px-4 py-3 border-t border-[var(--color-menu-divider)]">
-			<Button theme={ButtonTheme.Outline} size={Size.REGULAR} type="button" onClick={onClose}>
-				Close
-			</Button>
-		</div>
-	</Modal>
-);
+			<div className="flex items-center justify-end bg-surface-default px-4 py-3 border-t border-[var(--color-menu-divider)]">
+				<Button
+					theme={ButtonTheme.Outline}
+					size={Size.REGULAR}
+					type="button"
+					onClick={onClose}
+				>
+					{t('Close')}
+				</Button>
+			</div>
+		</Modal>
+	);
+};

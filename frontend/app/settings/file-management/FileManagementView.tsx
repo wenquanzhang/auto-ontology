@@ -38,6 +38,8 @@ import { TAGS_PANEL_PADDING } from '../tags/tags-path';
 import { canRebuild, formatFileSize, statusLabel, uploaderName, type FileSortField } from './files';
 import { FileUploadModal, type UploadOutcome } from './FileUploadModal';
 import { initials } from '@/lib/initials';
+import { useT } from '@/lib/i18n/provider';
+import type { TFunction } from '@/lib/i18n';
 
 const PAGE_SIZE = 10;
 const TOAST_MS = 5000;
@@ -45,8 +47,21 @@ const TOAST_MS = 5000;
 type UploadToast = { message: string; variant: ToastVariant };
 
 /** Announced once every file of a round went through; problems are told in the popup. */
-const successToast = (total: number): UploadToast => ({
-	message: `${total}/${total} ${total === 1 ? 'file' : 'files'} successfully uploaded. The graph is built in the background.`,
+const successToast = (total: number, t: TFunction): UploadToast => ({
+	message:
+		total === 1
+			? t(
+					'{total}/{total} file successfully uploaded. The graph is built in the background.',
+					{
+						total,
+					},
+				)
+			: t(
+					'{total}/{total} files successfully uploaded. The graph is built in the background.',
+					{
+						total,
+					},
+				),
 	variant: ToastVariant.Success,
 });
 
@@ -92,6 +107,7 @@ const UploaderCell = ({ name, image }: { name: string; image?: string | null }) 
 
 /** The status, with the error a failed one carries as its tooltip. */
 const StatusCell = ({ upload }: { upload: ConversationUpload }) => {
+	const t = useT();
 	const label = statusLabel(upload);
 	return (
 		<span className="flex items-center gap-1" title={upload.error ?? undefined}>
@@ -108,15 +124,28 @@ const StatusCell = ({ upload }: { upload: ConversationUpload }) => {
 					aria-hidden
 				/>
 			)}
-			<span>{label}</span>
+			<span>{t(label)}</span>
 		</span>
 	);
 };
 
-const deleteMessage = (upload: ConversationUpload): string =>
-	`Are you sure you want to delete "${upload.file_name}"? Its turns and graph are removed from "${upload.database_name}", and a scope with nothing else in it is removed with them. This action cannot be undone.`;
+const deleteMessage = (upload: ConversationUpload, t: TFunction): string =>
+	t(
+		'Are you sure you want to delete "{file}"? Its turns and graph are removed from "{scope}", and a scope with nothing else in it is removed with them. This action cannot be undone.',
+		{
+			file: upload.file_name,
+			scope: upload.database_name,
+		},
+	);
+
+/** The uploader's name, or the translated stand-in when the upload has no account. */
+const uploaderLabel = (upload: ConversationUpload, t: TFunction): string =>
+	upload.uploaded_by_user?.name || upload.uploaded_by_user?.email
+		? uploaderName(upload)
+		: t('Auto Generated');
 
 export const FileManagementView = () => {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const uploadsQuery = useQuery(conversationUploadQueries.list());
 	const { data: databases = [] } = useQuery(conversationUploadQueries.scopes());
@@ -156,7 +185,7 @@ export const FileManagementView = () => {
 		if (!res.error) return { ok: true };
 		return {
 			ok: false,
-			message: res.message ?? 'The file could not be uploaded.',
+			message: res.message ?? t('The file could not be uploaded.'),
 			// Only a conversation that is already there can be replaced; one still
 			// being processed would refuse a replace too.
 			conflict: res.status === 409 && res.code === 'exists',
@@ -166,20 +195,23 @@ export const FileManagementView = () => {
 	const rebuild = async (upload: ConversationUpload) => {
 		const res = await conversationUploadsApi.rebuild(upload.id);
 		refresh();
-		if (res.error) setToast(errorToast(res.message ?? 'The graph could not be rebuilt.'));
+		if (res.error) setToast(errorToast(res.message ?? t('The graph could not be rebuilt.')));
 	};
 
 	const remove = async (upload: ConversationUpload) => {
 		const res = await conversationUploadsApi.delete(upload.id);
 		refresh();
 		if (res.error) {
-			setToast(errorToast(res.message ?? 'The file could not be deleted.'));
+			setToast(errorToast(res.message ?? t('The file could not be deleted.')));
 			return;
 		}
 		setToast({
 			message: res.data?.scope_removed
-				? `"${upload.file_name}" deleted, and its empty scope "${upload.database_name}" with it`
-				: `"${upload.file_name}" deleted`,
+				? t('"{file}" deleted, and its empty scope "{scope}" with it', {
+						file: upload.file_name,
+						scope: upload.database_name,
+					})
+				: t('"{file}" deleted', { file: upload.file_name }),
 			variant: ToastVariant.Success,
 		});
 	};
@@ -209,13 +241,13 @@ export const FileManagementView = () => {
 	const columns: TableColumn<ConversationUpload>[] = [
 		{
 			key: 'name',
-			header: 'File Name',
+			header: t('File Name'),
 			cell: (upload) => <Text text={upload.file_name} />,
 			className: 'text-heading',
 		},
 		{
 			key: 'scope',
-			header: 'Scope',
+			header: t('Scope'),
 			width: 'w-px',
 			nowrap: true,
 			className: 'text-body',
@@ -223,7 +255,7 @@ export const FileManagementView = () => {
 		},
 		{
 			key: 'status',
-			header: 'Status',
+			header: t('Status'),
 			width: 'w-px',
 			nowrap: true,
 			className: 'text-body',
@@ -231,7 +263,7 @@ export const FileManagementView = () => {
 		},
 		{
 			key: 'size',
-			header: 'File Size',
+			header: t('File Size'),
 			width: 'w-px',
 			nowrap: true,
 			className: 'text-body',
@@ -239,16 +271,19 @@ export const FileManagementView = () => {
 		},
 		{
 			key: 'uploadedBy',
-			header: 'Uploaded By',
+			header: t('Uploaded By'),
 			width: 'w-px',
 			nowrap: true,
 			cell: (upload) => (
-				<UploaderCell name={uploaderName(upload)} image={upload.uploaded_by_user?.image} />
+				<UploaderCell
+					name={uploaderLabel(upload, t)}
+					image={upload.uploaded_by_user?.image}
+				/>
 			),
 		},
 		{
 			key: 'uploadedAt',
-			header: 'Uploaded Date',
+			header: t('Uploaded Date'),
 			width: 'w-px',
 			nowrap: true,
 			className: 'text-body',
@@ -256,7 +291,7 @@ export const FileManagementView = () => {
 		},
 		{
 			key: 'actions',
-			header: <span className="sr-only">Actions</span>,
+			header: <span className="sr-only">{t('Actions')}</span>,
 			width: 'w-px',
 			nowrap: true,
 			// Hugs the menu button: tighter side padding than the other columns.
@@ -267,13 +302,13 @@ export const FileManagementView = () => {
 					<PopoverMenu
 						items={[
 							{
-								label: 'Rebuild Graph',
+								label: t('Rebuild Graph'),
 								icon: <Icon name={IconName.SemanticFabric} className="h-6 w-6" />,
 								onClick: () => void rebuild(upload),
 								disabled: !canRebuild(upload),
 							},
 							{
-								label: 'Delete',
+								label: t('Delete'),
 								icon: <Icon name={IconName.Trash} className="h-6 w-6" />,
 								onClick: () => setConfirmDelete(upload),
 								danger: true,
@@ -286,7 +321,7 @@ export const FileManagementView = () => {
 								iconOnly
 								type="button"
 								onClick={toggle}
-								aria-label={`Actions for ${upload.file_name}`}
+								aria-label={t('Actions for {file}', { file: upload.file_name })}
 							>
 								<Icon name={IconName.DotsVertical} className="h-6 w-6" />
 							</Button>
@@ -306,7 +341,7 @@ export const FileManagementView = () => {
 			onClick={() => setUploadOpen(true)}
 		>
 			<Icon name={IconName.File} className="h-6 w-6" />
-			{uploads.length === 0 ? 'Upload Files' : 'Upload New Files'}
+			{uploads.length === 0 ? t('Upload Files') : t('Upload New Files')}
 		</Button>
 	);
 
@@ -314,7 +349,7 @@ export const FileManagementView = () => {
 	if (uploadsQuery.isPending) {
 		body = (
 			<div role="status" className="flex flex-1 items-center justify-center">
-				<Spinner aria-label="Loading files" />
+				<Spinner aria-label={t('Loading files')} />
 			</div>
 		);
 	} else if (uploadsQuery.isError && uploads.length === 0) {
@@ -347,7 +382,9 @@ export const FileManagementView = () => {
 						unoptimized
 						className="hidden h-auto w-full max-w-[684px] dark:block"
 					/>
-					<p className="text-sm font-semibold text-body">No Files Were Uploaded Yet</p>
+					<p className="text-sm font-semibold text-body">
+						{t('No Files Were Uploaded Yet')}
+					</p>
 					{uploadButton}
 				</div>
 			</div>
@@ -358,7 +395,7 @@ export const FileManagementView = () => {
 				<div className="flex items-center gap-3">
 					<Icon name={IconName.File} className="h-6 w-6 shrink-0 text-body" />
 					<Text as="h1" variant={TextVariant.PageTitle}>
-						File Management
+						{t('File Management')}
 					</Text>
 				</div>
 
@@ -369,21 +406,21 @@ export const FileManagementView = () => {
 							setQuery(next);
 							setPage(1);
 						}}
-						placeholder="Search Files…"
-						aria-label="Search files"
+						placeholder={t('Search Files…')}
+						aria-label={t('Search files')}
 						className="min-w-0 flex-1"
 					/>
 					<FilterMenu
 						groups={[
 							{
 								key: 'scope',
-								label: 'Scope',
+								label: t('Scope'),
 								options: scopesInUse.map((value) => ({ value, label: value })),
 							},
 							{
 								key: 'status',
-								label: 'Status',
-								options: statuses.map((value) => ({ value, label: value })),
+								label: t('Status'),
+								options: statuses.map((value) => ({ value, label: t(value) })),
 							},
 						]}
 						selected={filter}
@@ -398,7 +435,10 @@ export const FileManagementView = () => {
 					/>
 					<SortMenu
 						bordered
-						options={SORT_OPTIONS}
+						options={SORT_OPTIONS.map((option) => ({
+							...option,
+							label: t(option.label),
+						}))}
 						sortBy={sortBy}
 						direction={direction}
 						onChange={(nextSortBy, nextDirection) => {
@@ -427,7 +467,11 @@ export const FileManagementView = () => {
 											lastItemIndex,
 											totalItems,
 										}) =>
-											`${firstItemIndex}-${lastItemIndex} out of ${totalItems}`,
+											t('{first}-{last} out of {total}', {
+												first: firstItemIndex,
+												last: lastItemIndex,
+												total: totalItems,
+											}),
 									}
 								: undefined
 						}
@@ -437,8 +481,8 @@ export const FileManagementView = () => {
 						className="flex-1"
 						message={
 							needle !== ''
-								? `'${query.trim()}' File Not Found`
-								: 'No Files Match The Filters'
+								? t("'{query}' File Not Found", { query: query.trim() })
+								: t('No Files Match The Filters')
 						}
 					/>
 				) : null}
@@ -454,7 +498,7 @@ export const FileManagementView = () => {
 				open={uploadOpen}
 				onClose={() => setUploadOpen(false)}
 				onUpload={uploadFile}
-				onResult={({ total }) => setToast(successToast(total))}
+				onResult={({ total }) => setToast(successToast(total, t))}
 				scopes={scopeChoices}
 			/>
 
@@ -469,8 +513,8 @@ export const FileManagementView = () => {
 
 			<ConfirmModal
 				open={confirmDelete !== null}
-				title="Delete File"
-				message={confirmDelete == null ? '' : deleteMessage(confirmDelete)}
+				title={t('Delete File')}
+				message={confirmDelete == null ? '' : deleteMessage(confirmDelete, t)}
 				onConfirm={() => {
 					if (confirmDelete != null) void remove(confirmDelete);
 					setConfirmDelete(null);
