@@ -2,6 +2,8 @@
 
 每次合并上游、或调整本地适配时追加一条。目的是下次遇到冲突时能快速判断"这段为什么存在、能不能删"。
 
+> **⚠️ 已废弃（DEPRECATED）— 2026-12-28**：本分支 `custom/qwen-dashscope`（v1）已废弃、只读保留，不再维护、不再接受新提交；后续迭代在 `custom/qwen-dashscope-v2` 进行。详见文末 2026-12-28 条目。
+
 ## 2026-11-09 — 切换到阿里云百炼 Qwen3.8-Flash
 
 - 上游基线：`c447003f`（tag `upstream-base/2026-11-09`）。
@@ -45,3 +47,11 @@
 - 上游若原生支持 OpenAI 兼容端点 → 删掉 `llm_invoke.py` 的 DashScope 分支。
 - 上游若改动 `halfvec` 维度 → 同步 `_DASHSCOPE_DIMENSIONS` 并重建向量库。
 - 上游若改动 `semantic/models.py` 的 schema → 重跑严格结构化输出验证。
+
+## 2026-12-28 — 分支废弃（DEPRECATED）
+
+- 决定：用户 2026-12-28 指示，将本分支 `custom/qwen-dashscope`（v1）标注为废弃；后续迭代统一在 `custom/qwen-dashscope-v2` 进行。
+- 状态：**已废弃 / 只读保留**。不再维护、不再接受功能提交；分支不删除，仅作历史回退参考。本条目所在提交（`docs: mark custom/qwen-dashscope as deprecated (superseded by custom/qwen-dashscope-v2)`，仅文档）是本分支最后一个提交。
+- v1 的定制修改点已全部移植到 v2：DashScope LLM 客户端 / rerank（`0ccbb3fe`）、embedding 适配（`d1ff38dd`，另有 16000 字符截断 `c41d5772`）、Hive 连接器（`c196f2a3`）、7 天 cadence（`7970fd3c`）、customization 文档（`e5677f87`）；v2 另含 S2-01 界面中英文切换与 S2-02 语义层中文化（`1b415edf`）。
+- 注意：v2 基于较新的上游基线（`48dd4938`）重建，**不是 v1 的 git 后代**（无共同提交链）；对比两分支请按文件/功能对照，而不是 `git log`。
+- v2 侧公告：`custom/qwen-dashscope-v2` 的 `customization/README.md` 顶部状态块与拓扑图、`CHANGELOG.md` 2026-12-28 条目。

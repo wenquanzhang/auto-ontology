@@ -3,6 +3,12 @@
 本目录记录本 fork 相对于 NVIDIA 上游的本地定制，以及**长期可持续同步上游 main** 的分支方案。
 上游仓库不接受外部 PR（`CONTRIBUTING.md`），因此定制只保留在自己的 fork 中，通过定期合并上游来跟进。
 
+> **⚠️ 已废弃（DEPRECATED）— 2026-12-28**
+>
+> 本分支 `custom/qwen-dashscope`（v1）自 2026-12-28 起**废弃**，不再维护、不再接受新提交，仅作历史回退参考保留。
+> 后续迭代统一在 **`custom/qwen-dashscope-v2`** 进行（v1 的定制修改点已全部移植到 v2，详见 `customization/CHANGELOG.md`）。
+> 请勿基于本分支继续开发，也不要再向本分支提交或合并。
+
 ## 1. 分支拓扑
 
 ```
@@ -11,7 +17,7 @@ upstream  https://github.com/NVIDIA/auto-ontology.git   (只读，禁止 push)
 
 origin    https://github.com/<YOUR-ACCOUNT>/auto-ontology.git  (可写)
    ├── main                     upstream/main 的纯镜像，永不放自定义提交
-   ├── custom/qwen-dashscope    长生命周期自定义分支 ← 日常使用的分支
+   ├── custom/qwen-dashscope    ⚠️ 已废弃（2026-12-28）— 仅作历史回退参考，不再提交
    └── tag upstream-base/2026-11-09
                                 本次定制的基线（c447003f），用于度量与回退
 ```
