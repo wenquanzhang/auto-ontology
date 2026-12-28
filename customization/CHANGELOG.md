@@ -241,3 +241,12 @@ SPDX-License-Identifier: Apache-2.0
 - 验证：backend `dev_tools/run_tests.sh` → **6,729 passed, 158 skipped**（exit 0，`/tmp/integrate-backend-tests2.log`；首轮 1 failed 为我方测试 fake 签名缺上游新增的 `reask_prompt`，修复后定向 13 passed + 全量复跑通过）；frontend `tsc --noEmit`、`pnpm lint`（0 errors / 24 warnings）、`pnpm build` 均通过；OpenAPI 重生成无 diff。
 - 未做：未部署（运行容器仍为 S2-02 镜像 12-27 版）；未做 ops 只读 Q3/Q5/Q6 备忘；未合回 `custom/qwen-dashscope-v2`（等用户决定）。
 
+## 2026-12-28 — 集成分支 FF 合回 `custom/qwen-dashscope-v2`
+
+- 授权：用户 2026-12-28 17:20 批准把 `integrate/upstream-20261228` 合回 `custom/qwen-dashscope-v2`（上一节的「未合回」状态自本条起更新为已合回）。
+- 方式：`git merge --ff-only integrate/upstream-20261228` → `custom/qwen-dashscope-v2` 由 `c9fb604a` **fast-forward 到 `ba0ecfa6`**（0 冲突、无新 merge 提交；`ba0ecfa6` 已含合并提交 `c585a39b` 与两条文档提交）；已 `git push origin custom/qwen-dashscope-v2`。
+- 合回前复核：`git merge-tree --write-tree c9fb604a ba0ecfa6` exit 0（结果树 `32ead809…` 与 `ba0ecfa6` 树相同）；临时 worktree 演练 `--ff-only` 与 `--no-ff` 均 0 冲突、结果树一致。
+- 我方改造保留：212 个定制文件（`48dd4938..c9fb604a`）中 176 个与 `ba0ecfa6` 逐字节相同、36 个被上游触及；我方新增行 7,722/7,769（99.4%）原样保留，未原样的 47 行为上游重构后的适配（`data_scheduler.py` 1、`attribute_descriptions.py` 2、`fk_suggester.py` 1、`FileManagementView.tsx` 14、`FileUploadModal.tsx` 13）。功能指纹（Qwen/百炼、Hive、168h 节奏、中文语义层、i18n、语义语言配置）逐项确认仍在。
+- 本提交（仅文档，`customization/CHANGELOG.md` +1 条）叠在 `ba0ecfa6` 之上，刷新 `custom/qwen-dashscope-v2` tip。
+- 合回后仍未部署：未重建镜像、未对真实库 `alembic upgrade`、未补 compose 的 `AUTH_SECRET` 等新 env（见上条与 `../协作/reports/upstream-20261228-集成记录.md` §5）。
+
