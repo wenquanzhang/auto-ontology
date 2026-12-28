@@ -101,6 +101,8 @@ git push origin custom/qwen-dashscope-v2
 4. 一次真实的 `embed_texts(..., "query")` → 返回 2048 维；一次 `rerank_hits()` → 分数有限。
 5. 触发一次增量语义编译，确认日志无 `Unexpected error processing table`。
 6. 若上游改了 `vdb` 维度、embedding 协议或 `semantic/models.py` 的 schema，需要重新评估第 2、5 项。
+7. 前端：`tsc --noEmit`、`pnpm lint`、`pnpm build` 通过；新增英文 UI 文案在
+   `frontend/lib/i18n/messages/zh.ts` 有中文（可扫全前端 `t('...')` 字面量比对 key）。
 
 **若上游在这三个文件里做了重构**：优先把我们的逻辑迁移到新结构上，而不是保留旧代码；
 每次合并冲突的解决方式记在 `customization/CHANGELOG.md`，便于下次判断。
@@ -114,6 +116,18 @@ git push origin custom/qwen-dashscope-v2
 3. 若未支持 → 保留"按 base_url 判定"的最小改动，把上游新增的参数一并合入 `kwargs`；
 4. `embedding.py` 的 `__post_init__` 与 `embed_texts()` 两处要一起看，避免上游新增字段被我们的 `request` dict 丢失；
 5. `rerank.py` 只需保证 `/reranks` 仍被识别为 v1 协议。
+
+**2026-12-28 新增热点**（上游 70e75e5b 起）：
+
+- `frontend/enums/connection.ts`、`frontend/types/connection.ts`、`connectionsPage/ConnectionModal.tsx`、
+  `ConnectionConnectStep.tsx`：上游改连接类型/字段（ODBC、schema picker）；我方改过 HIVE + i18n。
+  冲突取并集：保留 `hive` 枚举/字段/类型与中文，补 `odbc`；新英文文案补 zh。
+- `ingestion_service/data_scheduler.py`、`semantic/intervals.py`：上游 env 解析/`on_finished` 与我方
+  168h 默认并存——合并后确认"无 env 默认 168h、env 优先"。
+- `frontend/app/settings/file-management/*`、`settings/semantic-input/page.tsx`：上游爱重写 UI，
+  冲突时以上游为准再重贴 i18n。
+- `semantic/{attribute_descriptions,deterministic,fk_suggester}.py`：保留上游新逻辑，同时保留
+  `with_output_language(...)` 注入；上游若改 `describe_columns` 等签名，检查我方的 fake/调用。
 
 ## 7. 回退
 

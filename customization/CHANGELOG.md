@@ -222,3 +222,22 @@ SPDX-License-Identifier: Apache-2.0
 - v2 侧（本提交）：`README.md` 顶部「分支状态（2026-12-28）」、拓扑图 v1 标注废弃、约定中注明 v1 不再接受提交；`CHANGELOG.md` 顶部声明 + 本条目。
 - v1 最终状态：`d61b4f28`（**DEPRECATED / 只读保留**，仅作历史回退参考；不再接受功能提交）。
 - 背景：v1 的定制修改点此前已全部移植到 v2（见 2026-12-28 S2 条目与 `customization/README.md` 的逐文件对照）；v2 基于较新的上游基线 `48dd4938` 重建，**不是 v1 的 git 后代**（无共同提交链），对比请按文件/功能对照。
+
+## 2026-12-28 — 合入上游 main `70e75e5b`（98 commits：ODBC / 凭据重填 / 文件管理重写 / 描述绑定 / 复合键）
+
+- 分支：`integrate/upstream-20261228`（自 `custom/qwen-dashscope-v2` @ `c9fb604a` 创建；上游 `48dd4938..70e75e5b` 98 个提交）。
+- 合并提交：`c585a39b`（331 files, +25,984/−11,244）；回退锚点 tag `pre-upstream-20261228`（`c9fb604a`）。
+- 本分支尚未合回 `custom/qwen-dashscope-v2`、未部署；执行人 lead（dev-qa / ops 子代理因 ACCOUNT_QUOTA 不可用，由 lead 接管全部工作）。
+- 冲突：12 个文件全部"双方并集"，无功能取舍（逐文件见 `../协作/reports/upstream-20261228-集成记录.md`）：
+  - `.env.example`：保留我方 Hive 段 + 并入上游 ODBC / `EMBED_DIMENSIONS` / `INGEST_INTERVAL_HOURS` 注释。
+  - `ingestion_service/data_scheduler.py` + `semantic/intervals.py`：采用上游 `_ingest_interval()` / `on_finished` 结构；**无 env 时默认回到我方 168h**（env `INGEST_INTERVAL_HOURS` 优先，`=24` 取 24，越界回退 168）。
+  - 语义 3 文件（`attribute_descriptions.py` / `deterministic.py` / `fk_suggester.py`）：上游新逻辑 + 我方 `with_output_language` 注入均保留。
+  - 前端 7 文件：以上游新结构为准重贴 i18n（FileManagementView / FileUploadModal / semantic-input / ConnectionModal / ConnectionConnectStep），连接类型 `hive` + `odbc` 并集。
+- 自动合并复核：`output_language` 钩子在 13 个语义/chat 文件全部仍在；`safe_invoke_text` 0 引用；Qwen DashScope 分支保留（`llm_invoke.py` 上游 −134 行未触及）；Hive 连接串/注册保留（`connection_string_factory.py`、`registry.py`）；migration 单 head `d81f3c6a2b47`。
+- 翻译补齐：zh 字典 1,213 → 1,243（+30）：ODBC 字段标签/占位/提示 17、feature flag 3 名 + 3 说明、SQL Dialect、allowlist/denylist 7、`View in Exploration` 2；全前端 `t('...')` 多词字面量扫描 0 缺失。
+- 适配测试：`semantic/tests/test_output_language_prompts.py::test_attribute_description_prompt` 的 fake 签名补上游新增的 `reask_prompt` 参数。
+- 适配 lint：`frontend/lib/i18n/provider.tsx` 改为「`initialLocale` 变化时 render 阶段调整 state」（上游升级 eslint-plugin-react-hooks 后 `set-state-in-effect` 报错）。
+- OpenAPI 重新生成：87 paths / 129 operations，两份 spec 字节一致，含 `configurations/semantic-output-language`、无 `question-entity-coverage`。
+- 验证：backend `dev_tools/run_tests.sh` → 见下方"验证结果"；frontend `tsc --noEmit`、`pnpm lint`（0 errors / 24 warnings）、`pnpm build` 均通过。
+- 未做：未部署（运行容器仍为 S2-02 镜像 12-27 版）；未做 ops 只读 Q3/Q5/Q6 备忘；未合回 `custom/qwen-dashscope-v2`（等用户决定）。
+
