@@ -6,6 +6,8 @@ SPDX-License-Identifier: Apache-2.0
 
 每次合并上游、或调整本地适配时追加一条。目的是下次遇到冲突时能快速判断"这段为什么存在、能不能删"。
 
+> **分支状态（2026-12-28）**：`custom/qwen-dashscope-v2` 为**唯一活跃分支**；`custom/qwen-dashscope`（v1）**已废弃**（只读保留、不再接受提交，远端 tip `d61b4f28`）。详见文末 2026-12-28 条目。
+
 ## 2026-11-09 — 切换到阿里云百炼 Qwen3.8-Flash
 
 - 上游基线：`c447003f`（tag `upstream-base/2026-11-09`）。
@@ -212,3 +214,11 @@ SPDX-License-Identifier: Apache-2.0
   不翻译已有内容，中文输入的名称模型仍可能回中文；`semantic_compilation_history`
   含 1 条调度器自动 run（id 35，0 表）与 1 条并发 aborted（id 23）。
 - 详见 `../协作/reports/S2-02-语义层中文化-实施与验收报告-v1.md`。
+
+## 2026-12-28 — 标注 v1 分支 `custom/qwen-dashscope` 为废弃
+
+- 决定：用户 2026-12-28 指示，将 `custom/qwen-dashscope`（v1）标注为废弃；后续迭代统一在 `custom/qwen-dashscope-v2` 进行。
+- v1 侧：在 `origin/custom/qwen-dashscope` 原 tip `824c8c93` 之上追加**仅文档**提交 **`d61b4f28`**（`docs: mark custom/qwen-dashscope (v1) as deprecated`，2 files, +17/−1：`README.md` 顶部 DEPRECATED 横幅 + 拓扑图标注；`CHANGELOG.md` 顶部声明 + 2026-12-28 条目），FF 推送；**不删除分支、不改业务代码/数据**。
+- v2 侧（本提交）：`README.md` 顶部「分支状态（2026-12-28）」、拓扑图 v1 标注废弃、约定中注明 v1 不再接受提交；`CHANGELOG.md` 顶部声明 + 本条目。
+- v1 最终状态：`d61b4f28`（**DEPRECATED / 只读保留**，仅作历史回退参考；不再接受功能提交）。
+- 背景：v1 的定制修改点此前已全部移植到 v2（见 2026-12-28 S2 条目与 `customization/README.md` 的逐文件对照）；v2 基于较新的上游基线 `48dd4938` 重建，**不是 v1 的 git 后代**（无共同提交链），对比请按文件/功能对照。
