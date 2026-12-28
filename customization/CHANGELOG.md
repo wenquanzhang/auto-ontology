@@ -238,6 +238,6 @@ SPDX-License-Identifier: Apache-2.0
 - 适配测试：`semantic/tests/test_output_language_prompts.py::test_attribute_description_prompt` 的 fake 签名补上游新增的 `reask_prompt` 参数。
 - 适配 lint：`frontend/lib/i18n/provider.tsx` 改为「`initialLocale` 变化时 render 阶段调整 state」（上游升级 eslint-plugin-react-hooks 后 `set-state-in-effect` 报错）。
 - OpenAPI 重新生成：87 paths / 129 operations，两份 spec 字节一致，含 `configurations/semantic-output-language`、无 `question-entity-coverage`。
-- 验证：backend `dev_tools/run_tests.sh` → 见下方"验证结果"；frontend `tsc --noEmit`、`pnpm lint`（0 errors / 24 warnings）、`pnpm build` 均通过。
+- 验证：backend `dev_tools/run_tests.sh` → **6,729 passed, 158 skipped**（exit 0，`/tmp/integrate-backend-tests2.log`；首轮 1 failed 为我方测试 fake 签名缺上游新增的 `reask_prompt`，修复后定向 13 passed + 全量复跑通过）；frontend `tsc --noEmit`、`pnpm lint`（0 errors / 24 warnings）、`pnpm build` 均通过；OpenAPI 重生成无 diff。
 - 未做：未部署（运行容器仍为 S2-02 镜像 12-27 版）；未做 ops 只读 Q3/Q5/Q6 备忘；未合回 `custom/qwen-dashscope-v2`（等用户决定）。
 
