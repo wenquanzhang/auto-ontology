@@ -26,10 +26,18 @@ import os
 # Seven days. Chosen rather than "as long as possible" so a missed pass is still
 # recovered within a week without anyone having to think about it.
 DEFAULT_INTERVAL_HOURS = 168
+# One year; keeps the next-run datetime well inside its representable range.
+# Matches MAX_INGEST_INTERVAL_HOURS in data_scheduler.py so an out-of-range
+# override falls back to the same default in both places.
+MAX_INTERVAL_HOURS = 24 * 366
 
 
 def _hours(name: str, default: int) -> int:
-    """Read a positive integer hour count from the environment."""
+    """Read a positive integer hour count from the environment.
+
+    Values outside ``1..MAX_INTERVAL_HOURS`` fall back to *default*, so the
+    query-history window stays in step with the scheduler's own validation.
+    """
     raw = os.environ.get(name, "").strip()
     if not raw:
         return default
@@ -37,7 +45,7 @@ def _hours(name: str, default: int) -> int:
         value = int(raw)
     except ValueError:
         return default
-    return value if value > 0 else default
+    return value if 1 <= value <= MAX_INTERVAL_HOURS else default
 
 
 INGEST_INTERVAL_HOURS = _hours("INGEST_INTERVAL_HOURS", DEFAULT_INTERVAL_HOURS)

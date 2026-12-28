@@ -14,6 +14,55 @@
  * Semantic FK is 语义外键; plain "data" is 数据.
  */
 export const zh: Record<string, string> = {
+	'Supplements': '补充说明',
+	'Loading supplements': '正在加载补充说明',
+	'No Supplements Created Yet': '尚未创建补充说明',
+	'Edit Supplement': '编辑补充说明',
+	'Add Supplement': '添加补充说明',
+	'View in Exploration': '在探索中查看',
+	'View {name} in Exploration': '在探索中查看 {name}',
+	// ODBC connection form
+	'Data Source Name (DSN)': '数据源名称（DSN）',
+	'File DSN': '文件 DSN',
+	'Driver': '驱动程序',
+	'Driver Attributes': '驱动程序属性',
+	'SQL Dialect': 'SQL 方言',
+	'Table Allowlist (Regex)': '表白名单（正则）',
+	'Leave Empty to Ingest Every Table': '留空则摄取所有表',
+	'Ingest only tables whose name matches. Unanchored and case-sensitive, so "fact_" matches "fact_sales"; anchor with ^ and $ for an exact name.': '仅摄取名称匹配的表。非锚定且区分大小写，因此 "fact_" 可匹配 "fact_sales"；如需精确匹配，请使用 ^ 和 $ 锚定。',
+	'Table Denylist (Regex)': '表黑名单（正则）',
+	'Leave Empty to Exclude Nothing': '留空则不排除任何表',
+	'Skip tables whose name matches, even if the allowlist also matches them. Use this for relations the warehouse lists but cannot actually read, such as a broken Distributed table or a Kafka queue.': '跳过名称匹配的表，即使白名单也匹配。用于数仓列出了但实际无法读取的关系，例如损坏的 Distributed 表或 Kafka 队列。',
+	'Catalog (Qualifier)': '目录（限定符）',
+	'Leave Empty to Use the Driver’s Default': '留空则使用驱动程序默认值',
+	'Leave Empty to Detect from the Driver': '留空则根据驱动程序自动检测',
+	'Leave Empty to Choose from a List': '留空则从列表中选择',
+	'Unique name used to identify and route this connection. Any ODBC driver works: tables, columns, keys and the SQL dialect are read from the driver itself.': '用于标识和路由此连接的唯一名称。任何 ODBC 驱动程序均可使用：表、列、键和 SQL 方言均直接由驱动程序读取。',
+	'A User or System DSN configured in the ODBC manager (odbc.ini) on the machine running the backend. Give one of DSN, File DSN or driver.': '在运行后端的机器上，通过 ODBC 管理器（odbc.ini）配置的用户 DSN 或系统 DSN。DSN、文件 DSN、驱动程序三者择一填写。',
+	'The path of a .dsn file on the machine running the backend. Not every driver manager reads File DSNs.': '运行后端的机器上 .dsn 文件的路径。并非所有驱动程序管理器都支持文件 DSN。',
+	'The installed ODBC driver name, for a DSN-less connection. Pair it with the attributes below.': '已安装的 ODBC 驱动程序名称，用于无 DSN 的连接。请与下方属性搭配使用。',
+	'One KEY=VALUE per line, passed to the driver as written; the keywords differ per driver. Put the password in the field below, not here.': '每行一个 KEY=VALUE，按原样传给驱动程序；关键字因驱动程序而异。密码请填写在下方字段中，不要写在这里。',
+	'A connection covers one catalog, addressed as catalog.schema.table. Engines with several catalogs, such as Virtuoso qualifiers, need one connection each. Schema names repeat across catalogs, so this is what tells them apart.': '一个连接对应一个目录（catalog），以 catalog.schema.table 的形式寻址。支持多个目录的引擎（如 Virtuoso 限定符）需要为每个目录各建一个连接。不同目录中的模式名可能重复，需要靠它来区分。',
+	'A sqlglot dialect name such as postgres, mysql, tsql or oracle. Override only when the engine reported by the driver is not recognized.': 'sqlglot 方言名称，例如 postgres、mysql、tsql 或 oracle。仅在驱动程序报告的引擎无法识别时，才需要覆盖。',
+	// Feature flags added upstream
+	'Sample Values From Descriptions': '从描述中提取样本值',
+	'Conversation Memory': '对话记忆',
+	'Learn from App Chats': '从应用对话中学习',
+	'Takes each column\'s sample values from its description (e.g. \'Possible values: …\', \'Example: …\') and removes them from it. Sample values are no longer taken from the warehouse, and the distinct and key value probes are skipped. Data Profiling and Date Time Fields - Date Format may still read a bounded sample of rows. Edits descriptions even when certified, so use it only on stores no one curates by hand (e.g. benchmark datasets).': '从列描述中提取样本值（如“Possible values: …”“Example: …”）并将其从描述中移除。样本值不再从数仓采集，并跳过去重探测与键值探测。数据画像和日期时间字段-日期格式仍可能读取有界样本行。即使列已认证也会修改描述，因此仅适用于无人手工维护的库（如基准数据集）。',
+	'Lets the chat agent answer from conversation memory: the asking user\'s own remembered app chats and the transcripts they uploaded, never another user\'s.': '让对话 Agent 基于对话记忆作答：仅包含当前提问用户自己记住的应用对话及其上传的转写文本，绝不使用其他用户的内容。',
+	'Turns app chats into conversation memory for their database once a chat has had no new answers for 30 minutes. Each chat is recalled only for the user who had it: one user\'s questions, answers and SQL are never shown to another. Deleting a chat removes its memory.': '当应用对话连续 30 分钟没有新回答后，将其转化为对应数据库的对话记忆。每段对话只对创建它的用户可见：某个用户的问题、回答和 SQL 绝不会展示给其他用户。删除对话会同时删除其记忆。',
+	'File Type': '文件类型',
+	'Ingest stalled': '摄取停滞',
+	'This ingest has run for over an hour and will not finish. Delete the file and upload it again.':
+		'本次摄取已持续超过一小时且无法完成。请删除该文件后重新上传。',
+	'The delete stopped with an error. Delete the file again.': '删除过程中出错。请再次删除该文件。',
+	'Available once the current step has finished.': '当前步骤完成后即可使用。',
+	'Nothing to rebuild: no turns were ingested from this file. Delete it and upload it again.':
+		'没有可重建的内容：未从该文件摄取到任何对话轮次。请删除该文件后重新上传。',
+	'Are you sure you want to delete "{file}"? Its turns and graph are removed with it. This action cannot be undone.':
+		'确定要删除“{file}”吗？其对话轮次与图谱将一并移除。此操作无法撤销。',
+	'Leave empty to keep the stored value. Changing the server settings or user means entering it again.':
+		'留空则保留已存储的值。更改服务器设置或用户后需重新输入。',
 	'"{file}" deleted': '“{file}”已删除',
 	'"{file}" deleted, and its empty scope "{scope}" with it':
 		'“{file}”已删除，其空作用域“{scope}”也一并删除',

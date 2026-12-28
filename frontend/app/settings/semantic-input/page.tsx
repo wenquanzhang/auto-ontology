@@ -12,7 +12,7 @@ import { TextVariant } from '@/enums/text';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon, IconName } from '@/common/icons';
 import { SkeletonBlock, SkeletonTable } from '@/common/Skeleton';
-import { ProductSpinner } from '@/common/Spinner';
+import { ProductSpinner, Spinner } from '@/common/Spinner';
 import { Table, TABLE_CARD_CONTAINER_CLASSNAME } from '@/common/Table';
 import type { TableColumn } from '@/types/table';
 import { Button } from '@/common/Button';
@@ -219,7 +219,7 @@ const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
 
 	return (
 		<SettingsSection
-			title={t('Glossary Definition')}
+			title={t('Supplements')}
 			hint={t('Define definitions for your account, department, or database context')}
 			action={
 				<Button
@@ -235,7 +235,7 @@ const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
 			}
 		>
 			{loading ? (
-				<div role="status" aria-label={t('Loading glossary definitions')}>
+				<div role="status" aria-label={t('Loading supplements')}>
 					<SkeletonTable columns={3} rows={5} />
 				</div>
 			) : hasAcronyms ? (
@@ -248,7 +248,7 @@ const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
 			) : (
 				<EmptyState
 					variant={EmptyStateVariant.Inline}
-					title={t('No Glossary Definitions Created Yet')}
+					title={t('No Supplements Created Yet')}
 					icon={IconName.ChatBubble}
 					className={TABLE_CARD_CONTAINER_CLASSNAME}
 				/>
@@ -258,7 +258,7 @@ const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
 				open={modalOpen}
 				onClose={handleClose}
 				icon={IconName.ChatBubble}
-				title={isEditing ? t('Edit Glossary Definition') : t('Add Glossary Definition')}
+				title={isEditing ? t('Edit Supplement') : t('Add Supplement')}
 				submitLabel={isEditing ? t('Save') : t('Add')}
 				onSubmit={handleSubmit}
 				canSubmit={Boolean(canSubmit)}
@@ -295,9 +295,7 @@ const AcronymsSection = ({ onLoaded }: { onLoaded: () => void }) => {
 			<ConfirmModal
 				open={confirmDelete !== null}
 				title={t('Delete Acronym')}
-				message={t(
-					'Are you sure you want to delete this acronym? This action cannot be undone.',
-				)}
+				message={t('Are you sure you want to delete this acronym? This action cannot be undone.')}
 				onConfirm={handleDelete}
 				onCancel={() => setConfirmDelete(null)}
 			/>
@@ -363,24 +361,73 @@ const CustomPromptsSection = ({
 				title={title}
 				hint={subtitle}
 				action={
-					<Button
-						theme={ButtonTheme.Primary}
-						size={Size.REGULAR}
-						type="button"
-						onClick={handleButtonClick}
-						iconPosition="left"
-					>
-						<Icon name={IconName.Pencil} className="h-6 w-6" />
-						{hasPrompts ? t('Edit') : t('Add')}
-					</Button>
+					editing ? (
+						<div className="flex items-center gap-2">
+							<Button
+								theme={ButtonTheme.DangerOutline}
+								type="button"
+								disabled={saving}
+								onClick={handleCancel}
+							>
+								{t('Discard')}
+							</Button>
+							<Button
+								theme={ButtonTheme.Primary}
+								type="button"
+								iconPosition="left"
+								disabled={saving || (!hasPrompts && draft.trim() === '')}
+								onClick={() => {
+									void handleSave();
+								}}
+							>
+								{saving ? (
+									<Spinner aria-label={t('Saving')} className="h-6 w-6" />
+								) : (
+									<Icon name={IconName.Save} className="h-6 w-6" aria-hidden />
+								)}
+								{saving ? t('Saving…') : t('Save')}
+							</Button>
+						</div>
+					) : (
+						<Button
+							theme={ButtonTheme.Primary}
+							size={Size.REGULAR}
+							type="button"
+							onClick={handleButtonClick}
+							iconPosition="left"
+						>
+							<Icon name={IconName.Pencil} className="h-6 w-6" />
+							{hasPrompts ? t('Edit') : t('Add')}
+						</Button>
+					)
 				}
 			>
-				{hasPrompts ? (
+				{editing ? (
+					<div className="space-y-2">
+						{/* The same dashed text-edit surface the description uses. */}
+						<div className="settings-edit-field">
+							<Textarea
+								value={draft}
+								onChange={(e) => {
+									setDraft(e.target.value);
+									setSaveError(null);
+								}}
+								placeholder={t('Enter Your Custom Prompt Prefix…')}
+								rows={Math.max(4, draft.split('\n').length)}
+								readOnly={saving}
+								aria-label={t('Prompt')}
+								autoFocus
+							/>
+						</div>
+						{saveError ? (
+							<p role="alert" className="text-sm text-error-text">
+								{saveError}
+							</p>
+						) : null}
+					</div>
+				) : hasPrompts ? (
 					<div className="space-y-3">
 						<div className="rounded-lg border border-[var(--color-menu-divider)] bg-surface-default p-4">
-							<span className="mb-1 block text-sm font-semibold text-body">
-								{t('Prompt')}
-							</span>
 							<p className="whitespace-pre-wrap wrap-anywhere text-sm text-body">
 								{prompts[0].content}
 							</p>
@@ -407,32 +454,6 @@ const CustomPromptsSection = ({
 					/>
 				)}
 			</SettingsSection>
-
-			<ModalCreateNewItem
-				open={editing}
-				onClose={handleCancel}
-				icon={IconName.Pencil}
-				title={hasPrompts ? t('Edit Custom Prompt') : t('Add Custom Prompt')}
-				submitLabel={hasPrompts ? t('Save') : t('Add')}
-				submitting={saving}
-				error={saveError ?? undefined}
-				onSubmit={handleSave}
-				canSubmit={!saving && (hasPrompts || draft.trim() !== '')}
-			>
-				<div>
-					<label className="mb-1 block text-sm font-semibold text-body">
-						{t('Prompt')}
-					</label>
-					<Textarea
-						value={draft}
-						onChange={(e) => setDraft(e.target.value)}
-						placeholder={t('Enter Your Custom Prompt Prefix…')}
-						rows={5}
-						readOnly={saving}
-						autoFocus
-					/>
-				</div>
-			</ModalCreateNewItem>
 		</>
 	);
 };
@@ -469,7 +490,6 @@ export default function SemanticInputSettingsPage() {
 
 	const handleCreate = async (content: string): Promise<boolean> => {
 		try {
-			setError(null);
 			const created = await promptsApi.create({ content });
 			setPrompts((prev) => [created, ...prev]);
 			return true;
@@ -485,32 +505,27 @@ export default function SemanticInputSettingsPage() {
 			} catch {
 				// Keep the failure below.
 			}
-			setError(t('Failed to create custom prompt.'));
 			return false;
 		}
 	};
 
 	const handleUpdate = async (id: string, content: string): Promise<boolean> => {
 		try {
-			setError(null);
 			const updated = await promptsApi.update(id, { content });
 			setPrompts((prev) => prev.map((p) => (p.id === id ? updated : p)));
 			return true;
 		} catch {
-			setError(t('Failed to save custom prompt.'));
 			return false;
 		}
 	};
 
 	const handleDelete = async (id: string): Promise<boolean> => {
 		try {
-			setError(null);
 			const response = await promptsApi.delete(id);
 			if (!response.ok) throw new Error('Delete failed');
 			setPrompts((prev) => prev.filter((p) => p.id !== id));
 			return true;
 		} catch {
-			setError(t('Failed to delete custom prompt.'));
 			return false;
 		}
 	};

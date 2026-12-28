@@ -117,7 +117,10 @@ def test_attribute_description_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
     systems: list[str] = []
 
     def fake_describe_columns(
-        system_prompt: str, prompt: str, requested_names: list[str]
+        system_prompt: str,
+        prompt: str,
+        requested_names: list[str],
+        reask_prompt: object = None,
     ) -> dict[str, str]:
         systems.append(system_prompt)
         return {}

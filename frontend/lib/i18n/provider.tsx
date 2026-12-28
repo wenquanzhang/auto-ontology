@@ -54,10 +54,15 @@ export const LocaleProvider = ({
 	children: ReactNode;
 }) => {
 	const [locale, setLocaleState] = useState<Locale>(initialLocale);
+	const [seenInitialLocale, setSeenInitialLocale] = useState<Locale>(initialLocale);
 
-	useEffect(() => {
+	// A later server render (e.g. after `router.refresh()`) is the source of truth for the
+	// account's language: reset the local state when `initialLocale` changes. This is the
+	// "adjust state when a prop changes" pattern, which React recommends over an effect.
+	if (initialLocale !== seenInitialLocale) {
+		setSeenInitialLocale(initialLocale);
 		setLocaleState(initialLocale);
-	}, [initialLocale]);
+	}
 
 	useEffect(() => {
 		document.documentElement.lang = HTML_LANG[locale];
