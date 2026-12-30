@@ -106,6 +106,9 @@ class Submission:
     assumptions: str
     db_response: QueryResponse | None
     snapshot: bool = False
+    # T-009: False when the user asked for the SQL only -- it was validated
+    # against the catalog and is returned unexecuted (db_response is None).
+    executed: bool = True
 
 
 @dataclass
@@ -177,6 +180,14 @@ def submit(
         if refusal := cutoff_refusal(ctx) or unread_refusal(ctx):
             return refusal, None
     sql = (sql or "").strip().rstrip(";")
+    if ctx.sql_only and not sql:
+        # T-009: a SQL-only request has no prose answer channel.  Refused here,
+        # before the prose path below could accept an empty sql.
+        return (
+            "SQL-only mode needs a non-empty SQL. Call submit again with the "
+            "SQL; do not answer without one.",
+            None,
+        )
     if not sql:
         if not prompts.prose_answers_offered(
             ctx.information_answers, ctx.conversation_answers
@@ -226,6 +237,29 @@ def submit(
         and (refusal := precision.submit_refusal(ctx, check.statement))
     ):
         return refusal, None
+    if ctx.sql_only:
+        # T-009: everything above is validation; the query was checked against
+        # the catalog and is now returned unrun.  The context fields a normal
+        # submission fills before answering are filled here too, so the agent
+        # can name the target database and the applied evidence conflicts.
+        ctx.evidence_conflicts_applied = evidence_conflict.applied_conflicts(
+            ctx, check.statement
+        )
+        ctx.evidence_conflicts_mixed = evidence_conflict.mixed_conflicts(
+            ctx, check.statement
+        )
+        ctx.submitted_database = getattr(connector, "database_name", None)
+        return (
+            "Accepted (SQL only): the SQL will be returned to the user and is NOT executed.",
+            Submission(
+                sql,
+                (response or "").strip(),
+                assumptions,
+                None,
+                False,
+                executed=False,
+            ),
+        )
     db_response = held_back_result(ctx, connector, check.statement)
     if db_response is None:
         db_response = _last_run_response(ctx, sql, connector)
@@ -708,6 +742,15 @@ def _dispatch(
     bucket = name
     started_ns = time.perf_counter_ns()
     try:
+        if name == ToolName.RUN_SQL and ctx.sql_only:
+            # T-009: a SQL-only episode never executes.  Checked before the
+            # offered list: the tool is not offered, and the model that calls
+            # it anyway should hear why rather than only "unknown tool".
+            bucket = "other"
+            return (
+                "SQL-only mode: do not run queries; submit the SQL without executing it.",
+                None,
+            )
         if name not in offered:
             return f"Unknown tool {name!r}. Use {', '.join(offered)}.", None
         ask_offered = ToolName.ASK_USER in offered
@@ -816,6 +859,7 @@ def run_episode(
         information_answers=ctx.information_answers,
         conversation_answers=ctx.conversation_answers,
         conversation_briefing=briefing,
+        sql_only=ctx.sql_only,
     )
     if custom_prompts:
         system_prompt = f"{system_prompt}\n\n{custom_prompts}"
@@ -874,6 +918,7 @@ def run_episode(
             conversation_briefing=briefing,
             ask_user=asks,
             lookups=_lookups(ctx),
+            sql_only=ctx.sql_only,
         )
         if keep_lookups:
             return [t for t in tools if t["function"]["name"] != ToolName.RUN_SQL]
@@ -894,7 +939,7 @@ def run_episode(
         last_turn = calls >= budget
         if writes_sql and not out_of_queries and not _can_run_queries(ctx):
             out_of_queries = True
-            no_queries_left = prompts.no_queries_left_for()
+            no_queries_left = prompts.no_queries_left_for(sql_only=ctx.sql_only)
             messages.append(HumanMessage(content=no_queries_left))
             trajectory.append({"role": "human", "content": no_queries_left})
         if last_turn:
@@ -903,6 +948,7 @@ def run_episode(
                 calculation_answers=ctx.calculation_answers,
                 information_answers=ctx.information_answers,
                 conversation_answers=ctx.conversation_answers,
+                sql_only=ctx.sql_only,
             )
             messages.append(HumanMessage(content=last_call))
             trajectory.append({"role": "human", "content": last_call})
@@ -950,6 +996,7 @@ def run_episode(
                 calculation_answers=ctx.calculation_answers,
                 information_answers=ctx.information_answers,
                 conversation_answers=ctx.conversation_answers,
+                sql_only=ctx.sql_only,
             )
             messages.append(HumanMessage(content=nudge))
             trajectory.append({"role": "human", "content": nudge})
@@ -971,7 +1018,10 @@ def run_episode(
             if calls >= budget and (not answers or answered_over_budget):
                 # Past the budget a reply gets one answer attempt; each attempt
                 # can run SQL, so further ones in the same reply are refused.
-                observation, answer = (prompts.out_of_calls_for(mode), None)
+                observation, answer = (
+                    prompts.out_of_calls_for(mode, sql_only=ctx.sql_only),
+                    None,
+                )
             elif key in made and not answers and name != ToolName.ASK_USER:
                 # Counted though not run: otherwise a model that repeats one
                 # call never reaches the budget and the episode never ends.

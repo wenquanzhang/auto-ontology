@@ -81,6 +81,7 @@ def _worker_loop(
             stream_agent_response,
         )
         from auto_ontology.retrieval.text_to_sql.follow_up import resolve_follow_up
+        from auto_ontology.retrieval.text_to_sql.sql_only import effective_sql_only
 
         from auto_ontology.connectors import get_connectors
         from auto_ontology.infra import feature_flags
@@ -145,6 +146,7 @@ def _worker_loop(
             evidence,
             user_id,
             locale,
+            sql_only,
             received_at_ns,
         ) = payload
         try:
@@ -186,6 +188,13 @@ def _worker_loop(
                 is_follow_up,
                 processing_question,
             )
+            # T-009: an explicit sql_only wins; otherwise either the original
+            # question or the follow-up-resolved one may carry the request.
+            sql_only = effective_sql_only(
+                question, processing_question, sql_only
+            )
+            if sql_only:
+                logger.info("SQL-only request: the query will not be executed")
             custom_prompts = fetch_custom_prompts()
 
             agent_payload = {
@@ -205,6 +214,8 @@ def _worker_loop(
                 # ``process`` total_ms covers the whole request, not just the
                 # part after the worker picked the question up.
                 "received_at_ns": received_at_ns,
+                # T-009: the SQL is the answer; validated and returned, never run.
+                "sql_only": bool(sql_only),
             }
             if target_db:
                 agent_payload["target_db"] = target_db
@@ -285,6 +296,7 @@ class PrewarmedWorker:
         evidence: str | None = None,
         user_id: str | None = None,
         locale: str | None = None,
+        sql_only: bool | None = None,
         received_at_ns: int | None = None,
     ) -> None:
         """Ask *question*, optionally forcing the prediction/SQL branch.
@@ -301,6 +313,9 @@ class PrewarmedWorker:
         transcripts alone, and not at all without one.
         *locale* is the UI locale ('en' | 'zh') used to pick the language of
         answer fallback messages; unknown values are ignored.
+        *sql_only* mirrors the API parameter: True asks for the SQL only (not
+        executed), False forces a normal executed answer, None detects it from
+        the question wording (T-009).
         *received_at_ns* is the router's monotonic clock reading when the HTTP
         request arrived (T-008 ``process.total_ms`` anchor); None starts the
         total at the agent instead.
@@ -322,6 +337,7 @@ class PrewarmedWorker:
                     evidence,
                     user_id,
                     locale,
+                    sql_only,
                     received_at_ns,
                 ),
             )

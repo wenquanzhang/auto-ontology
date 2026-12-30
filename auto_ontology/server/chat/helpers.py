@@ -70,6 +70,17 @@ class ChatRequest(BaseModel):
         default=None,
         description="UI locale ('en' or 'zh') used to pick fallback message language.",
     )
+    # T-009: "只写SQL，不用查数据".  True forces a SQL-only episode (the query
+    # is validated and returned, never executed); False forces the normal
+    # executed answer even when the wording reads like a SQL-only request;
+    # None lets the wording decide.
+    sql_only: bool | None = Field(
+        default=None,
+        description=(
+            "True: return the SQL only, without executing it. False: execute "
+            "as usual. None (default): detect from the question wording."
+        ),
+    )
 
 
 # Message 2 (the chart, or the raw result table when there's nothing to plot)

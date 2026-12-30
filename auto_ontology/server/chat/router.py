@@ -733,6 +733,7 @@ async def chat_completions(
         evidence=request.evidence,
         user_id=user_id,
         locale=request.locale,
+        sql_only=request.sql_only,
         received_at_ns=received_ns,
     )
     threading.Thread(target=_pump, args=(slot,), daemon=True).start()

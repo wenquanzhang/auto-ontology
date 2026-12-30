@@ -34,6 +34,8 @@ def _run_loop(
     *,
     evidence: str | None = None,
     user_id: str | None = "u1",
+    question: str = "q",
+    sql_only: bool | None = None,
 ) -> dict:
     """Drive one ASK through ``_worker_loop`` and return the agent payload it built.
 
@@ -85,7 +87,18 @@ def _run_loop(
         [
             (
                 worker_module._MSG_ASK,
-                ("q", None, None, None, [], evidence, user_id, None, None),
+                (
+                    question,
+                    None,
+                    None,
+                    None,
+                    [],
+                    evidence,
+                    user_id,
+                    None,
+                    sql_only,
+                    None,
+                ),
             )
         ]
     )
@@ -298,8 +311,9 @@ def test_submit_carries_who_is_asking() -> None:
 
     [(kind, ask)] = worker._in_q.puts
     assert kind == worker_module._MSG_ASK
-    assert ask[-3] == "u1"
-    assert ask[-2] is None  # locale
+    assert ask[-4] == "u1"
+    assert ask[-3] is None  # locale
+    assert ask[-2] is None  # sql_only
     assert ask[-1] is None  # received_at_ns
 
 
@@ -310,8 +324,43 @@ def test_submit_carries_the_ui_locale() -> None:
 
     [(kind, ask)] = worker._in_q.puts
     assert kind == worker_module._MSG_ASK
-    assert ask[-2] == "zh"
+    assert ask[-3] == "zh"
+    assert ask[-2] is None  # sql_only
     assert ask[-1] is None  # received_at_ns
+
+
+def test_worker_marks_a_sql_only_question_and_never_forces_the_flag_off(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    """T-009: the worker detects a SQL-only ask and forwards the request flag.
+
+    ``sql_only`` is a request override: absent (None) leaves the decision to the
+    worker's detector, True asks for SQL-only, False forbids it.
+    """
+    detected = _run_loop(
+        monkeypatch,
+        connector_batches=[["boot-connector"]],
+        question="查一下上月逾期金额，只写SQL，不用查数据",
+    )
+    assert detected["sql_only"] is True
+
+    plain = _run_loop(monkeypatch, connector_batches=[["boot-connector"]])
+    assert plain["sql_only"] is False
+
+    forced = _run_loop(
+        monkeypatch,
+        connector_batches=[["boot-connector"]],
+        sql_only=True,
+    )
+    assert forced["sql_only"] is True
+
+    refused = _run_loop(
+        monkeypatch,
+        connector_batches=[["boot-connector"]],
+        question="查一下上月逾期金额，只写SQL，不用查数据",
+        sql_only=False,
+    )
+    assert refused["sql_only"] is False
 
 
 def test_submit_carries_the_request_received_anchor() -> None:

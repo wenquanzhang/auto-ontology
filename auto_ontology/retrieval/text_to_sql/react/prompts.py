@@ -154,6 +154,45 @@ _GREP_LINE = """\
 which page it saved it as), or read rows past the first ones with offset.
 """
 
+_GREP_LINE_SQL_ONLY = """\
+- grep: search rows of a retrieved result too long to show, or read rows past \
+the first ones with offset.
+"""
+
+#: What a SQL-only request adds to :data:`SYSTEM_PROMPT`: the query is the
+#: answer, so nothing is to be executed. Worded without naming the run tool,
+#: since that tool is not offered.
+SQL_ONLY_INSTRUCTIONS = """\
+SQL-ONLY REQUEST: the user asked for the SQL itself and does NOT want it executed.
+
+- Do not run any query: no query execution, and no COUNT(*) or sample check \
+against the data.
+- You may still use retrieve, grep, read_turn and list_subjects, catalog \
+metadata and sample values, to understand the schema.
+- When the SQL is ready, call submit with your final SQL. It is checked against \
+the schema and returned to the user without being executed.
+- Put the explanation of the SQL (tables, filters, assumptions) in the submit \
+response argument, in the user's language.
+- The conversation ends with a submit whose sql argument is not empty."""
+
+#: :data:`_SUBMIT_LINES` for a SQL-only episode: submit validates, never runs.
+_SQL_ONLY_SUBMIT_LINES = """\
+- submit: give your final query. It is checked against the schema and returned \
+to the user; it is NOT executed.
+"""
+
+SQL_ONLY_LAST_CALL = (
+    "Call submit now with your final SQL. It will be validated but NOT executed; "
+    "do not run any query."
+)
+SQL_ONLY_NUDGE = "Call a tool: retrieve, then submit your final SQL. Do NOT run it."
+SQL_ONLY_OUT_OF_CALLS = (
+    "No tool calls left; call submit with your final SQL (not executed)."
+)
+SQL_ONLY_NO_QUERIES_LEFT = (
+    "No tool calls left; call submit with your final SQL. It will NOT be executed."
+)
+
 #: The tool-list line for :data:`LIST_SUBJECTS_TOOL`, where it is offered.
 #:
 #: Deliberately thinner than the tool's own description: a model choosing
@@ -1135,6 +1174,7 @@ def tools_for(
     conversation_briefing: bool = False,
     ask_user: bool = False,
     lookups: tuple[str, ...] = (),
+    sql_only: bool = False,
 ) -> list[dict]:
     """The tools offered in *mode*; on the last turn, only the ones that answer.
 
@@ -1142,6 +1182,9 @@ def tools_for(
     not offer it. Only a ``sql`` episode offers it: ``predict`` builds its
     input from the question alone, so a reply would not reach the prediction.
     *lookups* adds those views to ``retrieve``'s ``purpose``.
+
+    *sql_only* swaps the tool set for :func:`_sql_only_tools`: retrieval and
+    submit, no query execution and no prose answer channel.
 
     *conversation_briefing* adds :data:`LIST_SUBJECTS_TOOL`,
     :data:`OUTLINE_TOOL` and :data:`NOTES_TOOL`, and only where
@@ -1159,9 +1202,51 @@ def tools_for(
         conversation_answers,
         lookups,
         conversation_briefing,
+        sql_only=sql_only,
     )
-    if ask_user and mode == EpisodeMode.SQL and not last_turn:
+    if ask_user and mode == EpisodeMode.SQL and not last_turn and not sql_only:
         return [*tools, ASK_USER_TOOL]
+    return tools
+
+
+def _sql_only_tools(
+    last_turn: bool,
+    calculation_answers: bool,
+    information_answers: bool,
+    conversation_answers: bool,
+    conversation_briefing: bool,
+    lookups: tuple[str, ...],
+) -> list[dict]:
+    """The tools of a SQL-only episode: retrieval plus a submit that only validates.
+
+    The user asked for the SQL itself, not its result, so the episode keeps
+    everything that helps write a correct query (catalog search, transcript
+    reading, grep) and loses everything that would execute one or answer in
+    prose. The plain ``submit`` schema is used, and offered even when
+    ``submit_tool_enabled()`` is off: the SQL has to be handed over somehow,
+    and the final-run-as-you-go path would run it.
+    """
+    if last_turn:
+        return [SUBMIT_TOOL]
+    purposes = purposes_for(
+        calculation_answers,
+        information_answers,
+        conversation_answers,
+        lookups,
+    )
+    retrieve = (
+        _retrieve_with_purpose_tool(purposes)
+        if len(purposes) > 1 or lookups
+        else RETRIEVE_TOOL
+    )
+    tools: list[dict] = [retrieve]
+    if conversation_answers_offered(conversation_answers):
+        tools.append(READ_TURN_TOOL)
+    if conversation_briefing and conversation_answers_offered(conversation_answers):
+        tools.extend([LIST_SUBJECTS_TOOL, OUTLINE_TOOL, NOTES_TOOL])
+    if config.grep_enabled():
+        tools.append(GREP_TOOL)
+    tools.append(SUBMIT_TOOL)
     return tools
 
 
@@ -1173,7 +1258,17 @@ def _mode_tools(
     conversation_answers: bool,
     lookups: tuple[str, ...] = (),
     conversation_briefing: bool = False,
+    sql_only: bool = False,
 ) -> list[dict]:
+    if sql_only:
+        return _sql_only_tools(
+            last_turn,
+            calculation_answers,
+            information_answers,
+            conversation_answers,
+            conversation_briefing,
+            lookups,
+        )
     if mode == EpisodeMode.PREDICT:
         return [PREDICT_TOOL] if last_turn else [RETRIEVE_TOOL, PREDICT_TOOL]
     # Reading a turn needs transcripts to read, and the same gate that decides
@@ -1330,6 +1425,36 @@ def _opening_for(information_answers: bool, conversation_answers: bool) -> str:
     return f"{lead}\n\n{_CONVERSATION_PARAGRAPH}\n\n{_CONVERSATION_IS_DATA}"
 
 
+def _sql_only_system_prompt(
+    dialect: str | None,
+    *,
+    conversation_briefing: bool = False,
+    conversation_answers: bool = False,
+) -> str:
+    """:data:`SYSTEM_PROMPT` for a SQL-only request: submit, never execute.
+
+    Built from the SQL prompt so the query-writing rules stay exactly those of
+    a normal episode; the run tool's line and the one body sentence that points
+    at it are replaced, since the tool is not offered.
+    """
+    dialect = dialect or "SQL"
+    lines = _SQL_ONLY_SUBMIT_LINES
+    if config.grep_enabled():
+        lines += _GREP_LINE_SQL_ONLY
+    if conversation_briefing and conversation_answers_offered(conversation_answers):
+        lines = _SUBJECTS_LINE + lines
+    prompt = SYSTEM_PROMPT.replace(_SUBMIT_LINES, lines, 1).format(
+        opening=_SQL_OPENING.format(dialect=dialect), dialect=dialect
+    )
+    prompt = prompt.replace(
+        "compare them with run_sql before you choose one",
+        "compare them with their descriptions before you choose one",
+    )
+    if conversation_briefing and conversation_answers_offered(conversation_answers):
+        prompt = f"{prompt}\n\n{_CONVERSATION_READING}"
+    return f"{prompt}\n\n{SQL_ONLY_INSTRUCTIONS}"
+
+
 def system_prompt_for(
     mode: EpisodeMode,
     dialect: str | None,
@@ -1338,7 +1463,16 @@ def system_prompt_for(
     information_answers: bool = False,
     conversation_answers: bool = False,
     conversation_briefing: bool = False,
+    sql_only: bool = False,
 ) -> str:
+    if sql_only:
+        # A SQL-only request is a SQL episode whatever branch was picked
+        # (AUTO, or an override): the answer is the query, not a prediction.
+        return _sql_only_system_prompt(
+            dialect,
+            conversation_briefing=conversation_briefing,
+            conversation_answers=conversation_answers,
+        )
     if mode == EpisodeMode.PREDICT:
         return PREDICT_SYSTEM_PROMPT
     if not calculation_answers:
@@ -1385,7 +1519,10 @@ def last_call_for(
     calculation_answers: bool = True,
     information_answers: bool = False,
     conversation_answers: bool = False,
+    sql_only: bool = False,
 ) -> str:
+    if sql_only:
+        return SQL_ONLY_LAST_CALL
     if mode == EpisodeMode.PREDICT:
         return PREDICT_LAST_CALL
     if not calculation_answers:
@@ -1397,7 +1534,9 @@ def last_call_for(
     return LAST_CALL if config.submit_tool_enabled() else FINAL_RUN_LAST_CALL
 
 
-def no_queries_left_for() -> str:
+def no_queries_left_for(*, sql_only: bool = False) -> str:
+    if sql_only:
+        return SQL_ONLY_NO_QUERIES_LEFT
     return (
         NO_QUERIES_LEFT if config.submit_tool_enabled() else FINAL_RUN_NO_QUERIES_LEFT
     )
@@ -1409,7 +1548,10 @@ def nudge_for(
     calculation_answers: bool = True,
     information_answers: bool = False,
     conversation_answers: bool = False,
+    sql_only: bool = False,
 ) -> str:
+    if sql_only:
+        return SQL_ONLY_NUDGE
     if mode == EpisodeMode.PREDICT:
         return "Call a tool: retrieve, or predict once the tables are in view."
     if not calculation_answers:
@@ -1426,7 +1568,9 @@ def nudge_for(
     return NUDGE if config.submit_tool_enabled() else FINAL_RUN_NUDGE
 
 
-def out_of_calls_for(mode: EpisodeMode) -> str:
+def out_of_calls_for(mode: EpisodeMode, *, sql_only: bool = False) -> str:
+    if sql_only:
+        return SQL_ONLY_OUT_OF_CALLS
     if mode == EpisodeMode.PREDICT:
         return "No tool calls left; predict."
     final = (

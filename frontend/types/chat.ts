@@ -48,6 +48,13 @@ export type ChatRequest = {
 	 * then the deployment's semantic_output_language.
 	 */
 	locale?: 'en' | 'zh';
+	/**
+	 * T-009: "只写SQL，不用查数据". True returns the SQL only, without
+	 * executing it; false forces a normal executed answer; omitted lets the
+	 * backend detect it from the question wording. No UI switch in v1 — the
+	 * API keeps the ability.
+	 */
+	sql_only?: boolean;
 };
 
 /**

@@ -163,6 +163,9 @@ class SiblingLine(NamedTuple):
 
 def sibling_lines(ctx: ToolContext, tables: list[dict]) -> list[SiblingLine]:
     """Build warnings for pairs that have not appeared in an observation."""
+    if getattr(ctx, "sql_only", False):
+        # T-009: a SQL-only episode runs no query, so it has no rows to count.
+        return []
     lines: list[SiblingLine] = []
     pending: set[frozenset[str]] = set()
     ctx.counts_left = config.max_sibling_counts()

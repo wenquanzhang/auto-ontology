@@ -41,6 +41,9 @@ class AgentRequest(TypedDict):
     # the anchor for the T-008 ``process`` total_ms. Internal: never sent by
     # API clients, never part of the public contract.
     received_at_ns: NotRequired[int | None]
+    # T-009: the user asked for the SQL itself, not its result.  The query is
+    # validated and returned without running.
+    sql_only: NotRequired[bool]
     path_state: NotRequired[dict]
     connectors: NotRequired[list[SQLDatabase]]
     target_db: NotRequired[str]
@@ -116,6 +119,8 @@ class AgentState(TypedDict):
     # T-008 per-answer timing trace (``ProcessTrace``), set by
     # ``stream_agent_response``; read by the ReAct loop / submit.
     _process: NotRequired[Any]
+    # T-009: SQL-only episode (see ``sql_only.py``); set by ``_build_state``.
+    sql_only: NotRequired[bool]
 
 
 def get_standalone_question(state: AgentState) -> str:

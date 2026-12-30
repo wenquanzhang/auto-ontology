@@ -143,6 +143,7 @@ export const streamChat = (
 		conversation_id: payload.conversationId ?? undefined,
 		target_db: payload.target_db ?? undefined,
 		locale: payload.locale ?? undefined,
+		sql_only: payload.sql_only ?? undefined,
 	});
 
 	(async () => {

@@ -123,6 +123,7 @@ class ReactSQLAgent(BaseAgent):
             custom_prompts=state.get("custom_prompts") or "",
             incompatible_reviewed_sql=incompatible_reviewed_sql,
             process=state.get("_process"),
+            sql_only=bool(state.get("sql_only")),
         )
         connector = connector_for(ctx)
         dialect = getattr(connector, "dialect", None)
@@ -190,6 +191,27 @@ class ReactSQLAgent(BaseAgent):
                 ctx, None, dialect
             )
             return {"decision": "unconstructable", "path_state": path_state}
+
+        if not getattr(submission, "executed", True):
+            # T-009: the user asked for the SQL itself, not its result.  The
+            # query was validated against the catalog and is returned unrun:
+            # no rows, so no chart and no synthesis over an empty result.
+            answer = (
+                submission.response or "Here is the SQL for this question. It was not run."
+            )
+            path_state["sql_generation_result"] = SQLGenerationModel(
+                thought=submission.assumptions or _NO_ASSUMPTIONS,
+                sql_code=submission.sql,
+                response=answer,
+            )
+            path_state["sql_code"] = submission.sql
+            path_state["target_db"] = ctx.submitted_database
+            path_state["sql_response_from_db"] = None
+            path_state["custom_analyses_used"] = custom_analyses_used(
+                ctx, submission.sql, dialect
+            )
+            path_state["sql_only"] = True
+            return {"decision": "valid_sql", "path_state": path_state}
 
         if submission.db_response is None:
             # Nothing ran on a database the episode only defaulted to, and the

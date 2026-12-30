@@ -127,6 +127,18 @@
             "title": "Question",
             "type": "string"
           },
+          "sql_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True: return the SQL only, without executing it. False: execute as usual. None (default): detect from the question wording.",
+            "title": "Sql Only"
+          },
           "target_db": {
             "anyOf": [
               {

@@ -319,6 +319,9 @@ class ToolContext:
     # T-008 per-answer timing trace, owned by ``stream_agent_response``; the
     # loop / submit record tool and query durations into it.
     process: ProcessTrace | None = None
+    # T-009: the user asked for the SQL itself, not its result.  ``submit``
+    # validates and returns it without running; ``run_sql`` is refused.
+    sql_only: bool = False
 
     @property
     def memory_scope(self) -> str | None:

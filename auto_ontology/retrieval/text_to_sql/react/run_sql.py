@@ -500,6 +500,10 @@ def _clip(text: str, reserve: int = 0) -> str:
 
 def run_sql(ctx: ToolContext, sql: str) -> str:
     """Check *sql* against the catalog and, if it passes, run it."""
+    if getattr(ctx, "sql_only", False):
+        # T-009: the user asked for the SQL only; the tool should not have
+        # been offered, and this is the second line of defence if it was.
+        return "SQL-only mode: do not run queries; submit the SQL without executing it."
     sql = (sql or "").strip().rstrip(";")
     if not sql:
         return "Error: sql is empty."

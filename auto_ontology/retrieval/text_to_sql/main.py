@@ -137,6 +137,10 @@ def _build_state(payload: AgentRequest) -> AgentState:
         "initial_question": submitted_question,
         "evidence": payload.get("evidence") or "",
         "locale": payload.get("locale"),
+        # T-009: only a SQL episode can be SQL-only; with querying off the
+        # request is an ordinary no-SQL one and the wording is not acted on.
+        "sql_only": bool(payload.get("sql_only", False))
+        and sources["calculation"],
         "calculation": sources["calculation"],
         "information": sources["information"],
         "conversation": sources["conversation"],
