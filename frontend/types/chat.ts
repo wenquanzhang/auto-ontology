@@ -23,6 +23,12 @@ export type ChatRequest = {
 	conversationId?: string | null;
 	/** Scope retrieval/SQL to one connected database when multiple are loaded. */
 	target_db?: string | null;
+	/**
+	 * UI locale ('en' | 'zh') used to pick the language of answer fallback
+	 * messages. Omitted or unknown values fall back to the question's language,
+	 * then the deployment's semantic_output_language.
+	 */
+	locale?: 'en' | 'zh';
 };
 
 /**

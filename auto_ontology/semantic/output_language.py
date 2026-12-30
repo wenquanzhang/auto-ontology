@@ -30,6 +30,10 @@ logger = logging.getLogger(__name__)
 
 Language = Literal["en", "zh-CN"]
 
+#: Language of an answer/fallback message shown to the user: the UI locale is
+#: ``en`` or ``zh``, unlike the semantic-generation ``Language`` above.
+AnswerLanguage = Literal["en", "zh"]
+
 LANGUAGE_CONFIG_KEY = "semantic_output_language"
 LANGUAGE_ENV_VAR = "SEMANTIC_OUTPUT_LANGUAGE"
 DEFAULT_LANGUAGE: Language = "en"
@@ -196,6 +200,42 @@ def has_cjk(text: str | None) -> bool:
 def looks_chinese(text: str | None) -> bool:
     """Whether *text* looks Chinese; same predicate as :func:`has_cjk`."""
     return has_cjk(text)
+
+
+def parse_answer_locale(locale: str | None) -> AnswerLanguage | None:
+    """Three-state parse of a UI locale: ``en`` / ``zh`` / ``None``.
+
+    ``None`` means "not given or not recognised" (blank, ``"fr"`` ...), so the
+    caller falls back to the question language and then the deployment
+    configuration. Unknown values are deliberately not coerced to ``en``:
+    unlike :func:`normalize_language` (which serves compiled content and
+    resolves anything unknown to ``en`` with a warning), a UI locale is user
+    input and an unknown value must not override the question's language.
+    """
+    value = (locale or "").strip().lower().replace("_", "-")
+    if value in _EN_VALUE_ALIASES:
+        return "en"
+    if value in _ZH_VALUE_ALIASES:
+        return "zh"
+    return None
+
+
+def answer_language(
+    question: str | None = None, locale: str | None = None
+) -> AnswerLanguage:
+    """Language for an answer/fallback message in one turn.
+
+    Priority: explicit UI locale > the language of the question > the
+    deployment's ``semantic_output_language`` > English. Pure and
+    deterministic; reads the configuration on every call through
+    :func:`output_language`.
+    """
+    explicit = parse_answer_locale(locale)
+    if explicit is not None:
+        return explicit
+    if has_cjk(question or ""):
+        return "zh"
+    return "zh" if is_zh() else "en"
 
 
 def length_hint(task: str = "default") -> str:

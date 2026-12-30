@@ -82,7 +82,12 @@ def _run_loop(
     )
 
     in_q = _FakeQueue(
-        [(worker_module._MSG_ASK, ("q", None, None, None, [], evidence, user_id))]
+        [
+            (
+                worker_module._MSG_ASK,
+                ("q", None, None, None, [], evidence, user_id, None),
+            )
+        ]
     )
     worker_module._worker_loop(in_q, _FakeQueue())
     return captured
@@ -293,7 +298,18 @@ def test_submit_carries_who_is_asking() -> None:
 
     [(kind, ask)] = worker._in_q.puts
     assert kind == worker_module._MSG_ASK
-    assert ask[-1] == "u1"
+    assert ask[-2] == "u1"
+    assert ask[-1] is None
+
+
+def test_submit_carries_the_ui_locale() -> None:
+    worker = _fake_worker(_FakeProc(alive=True))
+
+    worker.submit("q", locale="zh")
+
+    [(kind, ask)] = worker._in_q.puts
+    assert kind == worker_module._MSG_ASK
+    assert ask[-1] == "zh"
 
 
 def test_events_raise_the_startup_error_instead_of_waiting() -> None:

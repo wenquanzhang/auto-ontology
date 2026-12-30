@@ -1140,7 +1140,7 @@ export const zh: Record<string, string> = {
 	'Some edited terms are hidden by the current search or filters and were not saved. Clear them to save those terms.':
 		'部分已编辑的术语被当前搜索或筛选条件隐藏，未能保存。请清除搜索或筛选条件以保存这些术语。',
 	'Something went wrong. Please try again, and if the issue persists, contact our support':
-		'出现错误。请重试；如果问题仍然存在，请联系我们的支持团队。',
+		'出了点问题，请重试；如果问题一直存在，请联系我们的支持。',
 	Sort: '排序',
 	'Sort By': '排序方式',
 	Source: '来源',

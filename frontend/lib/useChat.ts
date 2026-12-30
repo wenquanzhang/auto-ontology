@@ -9,7 +9,7 @@ import { cancelChat, streamChat, watchChat } from '@/api/chat';
 import { conversationsApi, toConversation } from '@/api/conversations';
 import { GENERIC_ANSWER_ERROR, buildSqlAnswerMessage, isResultMessage } from '@/lib/answerMessages';
 import type { ChartsEvent, ChatMessage, GraphStep, ResultEvent, StepEvent } from '@/types/chat';
-import { useT } from '@/lib/i18n/provider';
+import { useLocale, useT } from '@/lib/i18n/provider';
 
 let nextId = 0;
 const uid = () => `msg-${Date.now()}-${nextId++}`;
@@ -55,6 +55,7 @@ const applyStepEvent = (prev: GraphStep[], event: StepEvent): GraphStep[] => {
 
 export const useChat = () => {
 	const t = useT();
+	const locale = useLocale();
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [steps, setSteps] = useState<GraphStep[]>([]);
 	// The validated query the running agent is executing, rendered inside the
@@ -423,7 +424,7 @@ export const useChat = () => {
 			});
 
 			const controller = streamChat(
-				{ question: text, conversationId },
+				{ question: text, conversationId, locale },
 				{
 					onStart() {
 						settle(true);
@@ -509,6 +510,7 @@ export const useChat = () => {
 			appendAssistantMessage,
 			appendSqlAnswerMessage,
 			appendChartsMessage,
+			locale,
 			resumeIfRunning,
 			updateLiveSql,
 		],

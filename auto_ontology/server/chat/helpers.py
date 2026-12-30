@@ -63,6 +63,13 @@ class ChatRequest(BaseModel):
             "Catalog database UUID or database name used to scope retrieval and SQL."
         ),
     )
+    # UI locale ('en' | 'zh') for answer fallback messages. Blank or unknown
+    # values are ignored: the question language and the deployment's
+    # semantic_output_language decide instead.
+    locale: str | None = Field(
+        default=None,
+        description="UI locale ('en' or 'zh') used to pick fallback message language.",
+    )
 
 
 # Message 2 (the chart, or the raw result table when there's nothing to plot)

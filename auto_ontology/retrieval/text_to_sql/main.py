@@ -135,6 +135,7 @@ def _build_state(payload: AgentRequest) -> AgentState:
         "reasoning_llm": reasoning_llm_client,
         "initial_question": submitted_question,
         "evidence": payload.get("evidence") or "",
+        "locale": payload.get("locale"),
         "calculation": sources["calculation"],
         "information": sources["information"],
         "conversation": sources["conversation"],

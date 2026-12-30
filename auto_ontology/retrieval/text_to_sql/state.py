@@ -34,6 +34,9 @@ class AgentRequest(TypedDict):
     question: str
     evidence: NotRequired[str]
     processing_question: NotRequired[str]
+    # UI locale ('en' | 'zh') for answer fallbacks; unknown/blank values are
+    # ignored so the question language and deployment setting decide.
+    locale: NotRequired[str | None]
     path_state: NotRequired[dict]
     connectors: NotRequired[list[SQLDatabase]]
     target_db: NotRequired[str]
@@ -104,6 +107,8 @@ class AgentState(TypedDict):
     sql_examples: NotRequired[list[dict[str, str]]]
     value_anchors: NotRequired[list[dict[str, str]]]
     shorten_answer: NotRequired[bool]
+    # UI locale ('en' | 'zh') for answer fallbacks; see ``answer_language``.
+    locale: NotRequired[str | None]
 
 
 def get_standalone_question(state: AgentState) -> str:

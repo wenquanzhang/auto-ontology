@@ -319,3 +319,75 @@ def test_name_style_hints(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "订单商品" in ol.name_style_hint("bridge")
     assert "\n" not in ol.name_style_hint("bridge")
     assert ol.name_style_hint("unknown-kind") == ol._NAME_STYLE_HINTS["sql_attribute"]
+
+
+# ---------------------------------------------------------------------------
+# T-007: answer/fallback language (UI locale > question > deployment > en)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("zh", "zh"),
+        ("zh-CN", "zh"),
+        ("zh_cn", "zh"),
+        ("ZH-hans", "zh"),
+        ("en", "en"),
+        ("en-US", "en"),
+        ("EN", "en"),
+        ("fr", None),
+        ("", None),
+        ("   ", None),
+        (None, None),
+    ],
+)
+def test_parse_answer_locale_is_three_state(raw: str | None, expected: str | None) -> None:
+    assert ol.parse_answer_locale(raw) == expected
+
+
+def test_answer_language_explicit_locale_wins(monkeypatch: pytest.MonkeyPatch) -> None:
+    _use_language(monkeypatch, "zh-CN")
+    assert ol.answer_language("中文问题", "en") == "en"
+    assert ol.answer_language("english question", "zh") == "zh"
+    assert ol.answer_language("中文问题", "zh-CN") == "zh"
+
+
+def test_answer_language_falls_back_to_question_language(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_language(monkeypatch, "en")
+    assert ol.answer_language("中文问题", None) == "zh"
+    _use_language(monkeypatch, "zh-CN")
+    assert ol.answer_language("english question", None) == "zh"
+
+
+def test_answer_language_unknown_locale_is_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
+    _use_language(monkeypatch, "en")
+    assert ol.answer_language("中文问题", "fr") == "zh"
+    _use_language(monkeypatch, "zh-CN")
+    assert ol.answer_language("english question", "fr") == "zh"
+
+
+def test_answer_language_uses_deployment_setting_last(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use_language(monkeypatch, "zh-CN")
+    assert ol.answer_language("english question", None) == "zh"
+    _use_language(monkeypatch, "en")
+    assert ol.answer_language("english question", None) == "en"
+
+
+def test_fallback_messages_cover_both_languages() -> None:
+    from auto_ontology.retrieval.text_to_sql import fallback_messages as fm
+
+    assert fm.UNANSWERED["en"] == (
+        "I couldn't write a query that answers this question from the data I could "
+        "find. Try rephrasing it, or name the table or measure you mean."
+    )
+    assert "我没能" in fm.UNANSWERED["zh"]
+    assert "次数用完" in fm.BUDGET_EXHAUSTED["zh"]
+    assert fm.unanswered_text("en", "budget_exhausted") != fm.unanswered_text("en")
+    assert fm.unanswered_text("zh", "budget_exhausted") != fm.unanswered_text("zh")
+    assert fm.unanswered_text("zh", "no_submit") == fm.UNANSWERED["zh"]
+    assert fm.unanswered_text("fr") == fm.UNANSWERED["en"]

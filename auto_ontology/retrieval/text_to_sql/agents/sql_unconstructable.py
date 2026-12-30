@@ -14,7 +14,11 @@ from typing import Dict, Any
 from langchain_core.messages import AIMessage
 
 from auto_ontology.retrieval.text_to_sql.base import BaseAgent
-from auto_ontology.retrieval.text_to_sql.state import AgentState
+from auto_ontology.retrieval.text_to_sql.state import (
+    AgentState,
+    get_standalone_question,
+)
+from auto_ontology.semantic.output_language import answer_language
 
 logger = logging.getLogger(__name__)
 
@@ -61,11 +65,10 @@ class SQLUnconstructableAgent(BaseAgent):
         path_state = state.get("path_state", {})
         unconstructable = path_state.get("unconstructable_explanation", "")
 
-        response_text = (
-            unconstructable
-            if unconstructable
-            else "SQL can't be constructed from the data."
-        )
+        fallback = "SQL can't be constructed from the data."
+        if answer_language(get_standalone_question(state), state.get("locale")) == "zh":
+            fallback = "根据现有数据无法构造出可执行的 SQL。可以换个说法，或指明要查的表 / 指标。"
+        response_text = unconstructable if unconstructable else fallback
 
         # Same keys as a successful answer so consumers (persistence, the chart
         # step, the client) can read it without special-casing this path.

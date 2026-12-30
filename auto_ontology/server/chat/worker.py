@@ -144,6 +144,7 @@ def _worker_loop(
             conversation_history,
             evidence,
             user_id,
+            locale,
         ) = payload
         try:
             # Connections are resolved once at worker init. If that
@@ -196,6 +197,9 @@ def _worker_loop(
                 "connectors": ask_connectors,
                 "acronyms": fetch_acronyms(),
                 "custom_prompts": custom_prompts,
+                # UI locale for fallback-message language; unknown is ignored
+                # downstream (question language / deployment config decide).
+                "locale": locale,
             }
             if target_db:
                 agent_payload["target_db"] = target_db
@@ -275,6 +279,7 @@ class PrewarmedWorker:
         conversation_history: list[dict[str, str | None]] | None = None,
         evidence: str | None = None,
         user_id: str | None = None,
+        locale: str | None = None,
     ) -> None:
         """Ask *question*, optionally forcing the prediction/SQL branch.
 
@@ -288,6 +293,8 @@ class PrewarmedWorker:
         the question.
         *user_id* is who is asking: conversation memory is read from their
         transcripts alone, and not at all without one.
+        *locale* is the UI locale ('en' | 'zh') used to pick the language of
+        answer fallback messages; unknown values are ignored.
 
         A worker whose startup failed has no child reading the input pipe, so
         nothing is queued. ``events()`` then reports the startup error.
@@ -305,6 +312,7 @@ class PrewarmedWorker:
                     conversation_history or [],
                     evidence,
                     user_id,
+                    locale,
                 ),
             )
         )

@@ -99,6 +99,18 @@
             "description": "Optional authoritative evidence supplied separately from the question.",
             "title": "Evidence"
           },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UI locale ('en' or 'zh') used to pick fallback message language.",
+            "title": "Locale"
+          },
           "prediction": {
             "anyOf": [
               {

@@ -673,6 +673,7 @@ async def chat_completions(
         conversation_history=conversation_history,
         evidence=request.evidence,
         user_id=user_id,
+        locale=request.locale,
     )
     threading.Thread(target=_pump, args=(slot,), daemon=True).start()
     asyncio.create_task(_watch_disconnect(http_request, slot))

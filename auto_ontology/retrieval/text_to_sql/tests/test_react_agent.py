@@ -459,3 +459,55 @@ def test_the_pipeline_has_only_the_agent_and_its_two_outcomes() -> None:
         "format_and_respond",
         "unconstructable_sql_response",
     }
+
+
+@pytest.mark.parametrize(
+    ("locale", "reason", "expected"),
+    [
+        ("zh", "budget_exhausted", "这次尝试的次数用完了，还没能写出可执行的查询。"),
+        ("zh", "no_submit", "我没能从现有数据里找到能回答这个问题的查询。"),
+        (
+            "en",
+            "budget_exhausted",
+            "I ran out of attempts before I could write a query that answers this question.",
+        ),
+        (
+            "en",
+            "no_submit",
+            "I couldn't write a query that answers this question from the data I could find.",
+        ),
+    ],
+)
+def test_unanswered_fallback_follows_the_ui_locale(
+    monkeypatch: pytest.MonkeyPatch, locale: str, reason: str, expected: str
+) -> None:
+    """T-007: a failed episode's fallback is in the user's language."""
+    monkeypatch.setattr(
+        agent_module, "run_episode", lambda *a, **k: _episode(None, reason)
+    )
+    state = _state()
+    state["locale"] = locale
+
+    result = agent_module.ReactSQLAgent().execute(state)
+
+    assert result["decision"] == "unconstructable"
+    assert result["path_state"]["unconstructable_explanation"].startswith(expected)
+
+
+def test_unanswered_fallback_uses_the_standalone_follow_up_question(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """T-007: language detection reads the rewritten question, not the raw turn."""
+    monkeypatch.setattr(
+        agent_module, "run_episode", lambda *a, **k: _episode(None, "no_submit")
+    )
+    state = _state()
+    state["initial_question"] = "同上，只写SQL"
+    state["path_state"] = {"processing_question": "How many orders were placed?"}
+    state["locale"] = "en"
+
+    result = agent_module.ReactSQLAgent().execute(state)
+
+    assert result["path_state"]["unconstructable_explanation"].startswith(
+        "I couldn't write a query that answers this question"
+    )

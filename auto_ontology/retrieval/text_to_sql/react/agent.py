@@ -18,6 +18,7 @@ from langchain_core.messages import AIMessage
 
 from auto_ontology.dal.sql_attribute_reviews import incompatible_reviewed_sql
 from auto_ontology.retrieval.text_to_sql.base import BaseAgent, record_thought
+from auto_ontology.retrieval.text_to_sql.fallback_messages import unanswered_text
 from auto_ontology.retrieval.text_to_sql.models import (
     SQLGenerationModel,
     is_placeholder_string,
@@ -37,13 +38,9 @@ from auto_ontology.retrieval.text_to_sql.state import (
     resolve_sources,
     get_standalone_question,
 )
+from auto_ontology.semantic.output_language import answer_language
 
 STEP_NAME = "react_sql_agent"
-
-_UNANSWERED = (
-    "I couldn't write a query that answers this question from the data I could "
-    "find. Try rephrasing it, or name the table or measure you mean."
-)
 
 _NO_ASSUMPTIONS = "No assumptions were needed beyond what the question states."
 _SNAPSHOT = (
@@ -183,8 +180,10 @@ class ReactSQLAgent(BaseAgent):
         path_state["sql_is_snapshot"] = bool(submission and submission.snapshot)
         if submission is None:
             self.logger.info("ReAct episode ended without an answer: %s", result.reason)
+            reason = result.reason or path_state.get("react_end_reason")
+            language = answer_language(get_standalone_question(state), state.get("locale"))
             path_state["unconstructable_explanation"] = (
-                ctx.prediction_refusal or _UNANSWERED
+                ctx.prediction_refusal or unanswered_text(language, reason)
             )
             path_state["custom_analyses_used"] = custom_analyses_used(
                 ctx, None, dialect
