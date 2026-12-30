@@ -176,6 +176,14 @@ const TableCard = ({ href, table, owners, blockNavigation = false }: TableCardPr
 					</span>
 				</div>
 			</div>
+			{table.source_comment ? (
+				<p
+					className="line-clamp-1 text-sm text-muted-foreground"
+					title={table.source_comment}
+				>
+					{table.source_comment}
+				</p>
+			) : null}
 			{table.description ? (
 				<p className="py-1 text-sm whitespace-pre-wrap wrap-anywhere text-body">
 					{table.description}

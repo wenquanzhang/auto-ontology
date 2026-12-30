@@ -112,6 +112,7 @@ _COLUMN_SCHEMA = [
     "data_type",
     "is_nullable",
     "ordinal_position",
+    "description",
 ]
 
 _PK_SCHEMA = ["table_schema", "table_name", "column_name", "ordinal_position"]
@@ -170,6 +171,118 @@ def _quoted_identifier(name: str) -> str:
 def _qualified(*parts: str) -> str:
     """Return a backtick-quoted dotted reference, e.g. ``nvdp``.``raw``.``t``."""
     return ".".join(_quoted_identifier(p) for p in parts)
+
+
+def _skip_quoted(sql: str, start: int, quote: str) -> int:
+    """Return the index just past the quoted token beginning at *start*.
+
+    *quote* is a single ``'``, ``"`` or backtick. A doubled quote and a
+    backslash escape both keep the literal open, which is how Hive and Spark
+    emit a quote character inside a COMMENT string.
+    """
+    index = start + 1
+    length = len(sql)
+    while index < length:
+        char = sql[index]
+        if char == "\\" and quote != "`":
+            index += 2
+            continue
+        if char == quote:
+            if index + 1 < length and sql[index + 1] == quote:
+                index += 2
+                continue
+            return index + 1
+        index += 1
+    return length
+
+
+def _unescape_ddl_literal(raw: str, quote: str) -> str:
+    """Turn the body of a Hive/Spark DDL string literal back into text."""
+    out: list[str] = []
+    index = 0
+    length = len(raw)
+    while index < length:
+        char = raw[index]
+        if char == "\\" and quote != "`" and index + 1 < length:
+            out.append(raw[index + 1])
+            index += 2
+            continue
+        if char == quote and index + 1 < length and raw[index + 1] == quote:
+            out.append(quote)
+            index += 2
+            continue
+        out.append(char)
+        index += 1
+    return "".join(out)
+
+
+def _top_level_table_comment(ddl: str) -> str | None:
+    """Extract a table's COMMENT literal from SHOW CREATE TABLE output.
+
+    Hive puts column comments inside the column list (parenthesis depth 1) and
+    the table comment after the closing parenthesis, before an optional
+    PARTITIONED BY clause::
+
+        CREATE TABLE x (a string COMMENT 'col') COMMENT 'table' PARTITIONED BY (dt string)
+
+    A quote-aware, bracket-aware scan is used instead of ``rfind(')')`` because
+    a comment may itself contain parentheses and a naive search would pick up
+    a column comment. Returns ``None`` when no top-level COMMENT literal exists.
+    """
+    if not ddl:
+        return None
+    depth = 0
+    index = 0
+    length = len(ddl)
+    while index < length:
+        char = ddl[index]
+        if char in "'\"`":
+            index = _skip_quoted(ddl, index, char)
+            continue
+        if char == "(":
+            depth += 1
+            index += 1
+            continue
+        if char == ")":
+            depth = max(depth - 1, 0)
+            index += 1
+            continue
+        if depth == 0 and (char.isalpha() or char == "_"):
+            end = index + 1
+            while end < length and (ddl[end].isalnum() or ddl[end] == "_"):
+                end += 1
+            if ddl[index:end].upper() == "COMMENT":
+                cursor = end
+                while cursor < length and ddl[cursor].isspace():
+                    cursor += 1
+                if cursor < length and ddl[cursor] in ("'", '"'):
+                    quote = ddl[cursor]
+                    literal_end = _skip_quoted(ddl, cursor, quote)
+                    raw = ddl[cursor + 1 : literal_end - 1]
+                    comment = _unescape_ddl_literal(raw, quote).strip()
+                    return comment or None
+            index = end
+            continue
+        index += 1
+    return None
+
+
+def _ddl_text(frame: pd.DataFrame | None) -> str:
+    """Flatten SHOW CREATE TABLE output into one DDL string.
+
+    Hive returns one row per line; Spark/Kyuubi returns a single cell with
+    embedded newlines. Both end up as line-joined text.
+    """
+    if frame is None or frame.empty:
+        return ""
+    values: list[str] = []
+    for value in frame.to_numpy().ravel():
+        if value is None or (isinstance(value, float) and pd.isna(value)):
+            continue
+        text = str(value)
+        if text:
+            values.append(text)
+    return "\n".join(values)
 
 
 def _first(query: dict[str, list[str]], key: str) -> str | None:
@@ -891,9 +1004,12 @@ class KyuubiDatabase(SQLDatabase):
                             "table_schema": schema,
                             "table_name": table,
                             "table_type": "VIEW" if table in views else "BASE TABLE",
+                            "description": self._table_description(schema, table),
                         }
                     )
-                    for position, (name, data_type) in enumerate(columns, start=1):
+                    for position, (name, data_type, comment) in enumerate(
+                        columns, start=1
+                    ):
                         column_rows.append(
                             {
                                 "table_schema": schema,
@@ -904,6 +1020,7 @@ class KyuubiDatabase(SQLDatabase):
                                 # Iceberg metadata, not in DESCRIBE.
                                 "is_nullable": "YES",
                                 "ordinal_position": position,
+                                "description": comment,
                             }
                         )
                 views_by_schema[schema] = kept_views
@@ -925,7 +1042,9 @@ class KyuubiDatabase(SQLDatabase):
             tables = (
                 pd.DataFrame(table_rows)
                 if table_rows
-                else pd.DataFrame(columns=["table_schema", "table_name", "table_type"])
+                else pd.DataFrame(
+                    columns=["table_schema", "table_name", "table_type", "description"]
+                )
             )
             columns_frame = (
                 pd.DataFrame(column_rows)
@@ -938,15 +1057,48 @@ class KyuubiDatabase(SQLDatabase):
     def get_tables(self) -> pd.DataFrame:
         return self._introspect()[0].copy()
 
-    def _describe(self, schema: str, table: str) -> list[tuple[str, str]]:
-        """Return ``(column_name, data_type)`` pairs for one table.
+    def _relation_ref(self, schema: str, table: str) -> str:
+        """Return *schema*.*table* quoted in this connector's namespace."""
+        return _qualified(self._catalog, schema, table)
+
+    def _table_description(self, schema: str, table: str) -> str:
+        """Return the table-level comment from SHOW CREATE TABLE, or ``""``.
+
+        Best-effort: a failure to read or parse the DDL degrades to no comment
+        and is logged, never failing the table's introspection.
+        """
+        try:
+            frame = self.execute(
+                f"SHOW CREATE TABLE {self._relation_ref(schema, table)}"
+            )
+        except Exception as exc:  # noqa: BLE001 - one bad table must not stop the sweep
+            reason = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+            logger.warning(
+                "Cannot read table comment for %s.%s: %s",
+                schema,
+                table,
+                reason[:300],
+            )
+            return ""
+        comment = _top_level_table_comment(_ddl_text(frame))
+        if comment is None:
+            logger.warning(
+                "No table-level COMMENT found in SHOW CREATE TABLE for %s.%s",
+                schema,
+                table,
+            )
+            return ""
+        return comment
+
+    def _describe(self, schema: str, table: str) -> list[tuple[str, str, str]]:
+        """Return ``(column_name, data_type, comment)`` triples for one table.
 
         Spark has no queryable ``information_schema``, so each table is described
         individually and the trailing metadata sections are discarded.
         """
         try:
             frame = self.execute(
-                f"DESCRIBE TABLE {_qualified(self._catalog, schema, table)}"
+                f"DESCRIBE TABLE {self._relation_ref(schema, table)}"
             )
         except Exception as exc:  # noqa: BLE001 - one bad table must not stop the sweep
             # Kyuubi wraps the whole Spark/Nessie stack trace in the message, so
@@ -965,14 +1117,17 @@ class KyuubiDatabase(SQLDatabase):
         if frame.empty:
             return []
 
-        columns: list[tuple[str, str]] = []
+        columns: list[tuple[str, str, str]] = []
         for record in frame.itertuples(index=False):
             values = list(record)
             name = str(values[0] or "").strip()
             if name.startswith(_DESCRIBE_TERMINATORS[0]) or not name:
                 break
             data_type = str(values[1] or "").strip() if len(values) > 1 else ""
-            columns.append((name, data_type))
+            comment = ""
+            if len(values) > 2 and not pd.isna(values[2]):
+                comment = str(values[2]).strip()
+            columns.append((name, data_type, comment))
         return columns
 
     def get_columns(self) -> pd.DataFrame:

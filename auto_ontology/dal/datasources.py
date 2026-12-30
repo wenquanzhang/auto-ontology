@@ -287,6 +287,7 @@ def _table_row(row: dict[str, Any]) -> dict[str, Any]:
         "name": row["name"],
         "schema_name": row["schema_name"],
         "description": row["description"],
+        "source_comment": row.get("source_comment"),
         "pk": row["pk"],
     }
 
@@ -297,6 +298,7 @@ def _table_select():
         s.catalog_table.c.name,
         s.catalog_schema.c.name.label("schema_name"),
         s.catalog_table.c.description,
+        s.catalog_table.c.source_comment,
         s.catalog_table.c.pk,
     ).select_from(
         s.catalog_table.join(
@@ -1081,6 +1083,7 @@ def fetch_tables_for_schema(
             s.catalog_database.c.name.label("database_name"),
             s.catalog_schema.c.name.label("schema_name"),
             table_description_expr().label("description"),
+            s.catalog_table.c.source_comment,
             s.catalog_table.c.description_certified,
             s.catalog_table.c.owner_id,
             _count_of(
@@ -1166,6 +1169,7 @@ def fetch_columns_for_table(
         select(
             s.catalog_table.c.name.label("table_name"),
             s.catalog_table.c.table_type,
+            s.catalog_table.c.source_comment,
             s.catalog_schema.c.name.label("schema_name"),
             s.catalog_database.c.name.label("database_name"),
         )
@@ -1183,6 +1187,7 @@ def fetch_columns_for_table(
             s.catalog_column.c.name.label("column_name"),
             s.catalog_column.c.data_type,
             column_description_expr().label("description"),
+            s.catalog_column.c.source_comment,
             s.catalog_column.c.description_certified,
             s.catalog_column.c.sample_values,
         )
@@ -1337,6 +1342,7 @@ def fetch_tables_by_ids(table_ids: list[str]) -> list[dict[str, Any]]:
                 s.catalog_table.c.id,
                 s.catalog_table.c.name,
                 table_description_expr().label("description"),
+                s.catalog_table.c.source_comment.label("table_source_comment"),
                 table_description_certified_expr().label("description_certified"),
                 s.catalog_table.c.pk,
                 s.catalog_table.c.partition_columns,
@@ -1346,6 +1352,7 @@ def fetch_tables_by_ids(table_ids: list[str]) -> list[dict[str, Any]]:
                 s.catalog_column.c.name.label("column_name"),
                 s.catalog_column.c.data_type,
                 s.catalog_column.c.description.label("own_description"),
+                s.catalog_column.c.source_comment.label("column_source_comment"),
                 s.catalog_column.c.description_certified.label("own_certified"),
                 column_attribute_description_expr().label("attribute_description"),
                 column_attribute_certified_expr().label("attribute_certified"),
@@ -1381,6 +1388,7 @@ def fetch_tables_by_ids(table_ids: list[str]) -> list[dict[str, Any]]:
                 "id": row["id"],
                 "name": row["name"] or "",
                 "description": row["description"] or "",
+                "source_comment": row.get("table_source_comment"),
                 "description_certified": bool(row["description_certified"]),
                 "database_name": row["database_name"] or "",
                 "schema_name": row["schema_name"] or "",
@@ -1411,6 +1419,7 @@ def fetch_tables_by_ids(table_ids: list[str]) -> list[dict[str, Any]]:
                     "name": row["column_name"],
                     "data_type": row["data_type"],
                     "description": description,
+                    "source_comment": row.get("column_source_comment"),
                     "description_certified": certified,
                     "own_description": _joined_descriptions(row["own_description"]),
                     "own_description_certified": bool(row["own_certified"]),

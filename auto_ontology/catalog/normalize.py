@@ -30,6 +30,16 @@ def chunks(lst, n):
         yield lst[i : i + n]
 
 
+def _clean_description(value: object) -> str | None:
+    """Trim a source-database comment; an empty or blank one becomes NULL."""
+    if value is None or value is pd.NA:
+        return None
+    if isinstance(value, float) and pd.isna(value):
+        return None
+    text = str(value).strip()
+    return text or None
+
+
 def normalize_tables(df: pd.DataFrame) -> pd.DataFrame:
     """Normalize and type a tables DataFrame.
 
@@ -60,6 +70,12 @@ def normalize_tables(df: pd.DataFrame) -> pd.DataFrame:
 
     df["table_type"] = df["table_type"].fillna(TableTypes.BASE_TABLE)
     df = df.astype(dtype=types)
+    df["description"] = df["description"].map(_clean_description)
+    # Connector frames name the source comment ``description``; frames read
+    # back from the graph already carry it as ``source_comment``. Expose one
+    # column name to Schema/diff so both sides compare like with like.
+    if "source_comment" not in df.columns:
+        df["source_comment"] = df["description"]
 
     if "created" in df:
         df["created"] = pd.to_datetime(df["created"], utc=True, format="mixed")
@@ -139,5 +155,8 @@ def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
     df["ordinal_position"] = pd.to_numeric(df["ordinal_position"])
     df["is_nullable"] = df["is_nullable"].map(coerce_nullable)
     df = df.astype(dtype=types)
+    df["description"] = df["description"].map(_clean_description)
+    if "source_comment" not in df.columns:
+        df["source_comment"] = df["description"]
 
     return df

@@ -347,6 +347,9 @@ class TableSummary(ApiModel):
     database_name: str | None = None
     schema_name: str | None = None
     description: str | None = None
+    #: The table's comment in the source database (read-only, refreshed by
+    #: ingest); distinct from the curated ``description``.
+    source_comment: str | None = None
     description_certified: bool | None = None
     columns_count: int | None = None
     sql_count: int | None = None
@@ -365,6 +368,8 @@ class ColumnSummary(ApiModel):
     column_name: str | None = None
     data_type: str | None = None
     description: str | None = None
+    #: The column's comment in the source database (see TableSummary).
+    source_comment: str | None = None
     description_certified: bool | None = None
     sample_values: list[str] | None = None
     tags: list[TagChip] = Field(default_factory=list)
@@ -381,6 +386,7 @@ class TableColumns(ApiModel):
     table_type: str | None = None
     schema_name: str | None = None
     database_name: str | None = None
+    source_comment: str | None = None
     columns: list[ColumnSummary] = Field(default_factory=list)
     columns_count: int | None = None
 

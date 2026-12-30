@@ -16,6 +16,27 @@ pd.options.mode.chained_assignment = None
 logger = logging.getLogger(__name__)
 
 
+def _source_comment_value(row) -> str | None:
+    """Return the source-database comment for one table/column row.
+
+    Connector frames carry the comment in ``description``; ``normalize_*``
+    copies it to ``source_comment`` so both frames read back from the graph
+    and fresh frames from a connector expose the same column. The curated
+    ``description`` of a graph frame must never leak into ``source_comment``.
+    """
+    value = (
+        row["source_comment"]
+        if "source_comment" in row.index
+        else row["description"]
+    )
+    if value is None or value is pd.NA:
+        return None
+    if isinstance(value, float) and pd.isna(value):
+        return None
+    text = str(value).strip()
+    return text or None
+
+
 class Schema:
     def __init__(
         self,
@@ -111,7 +132,9 @@ class Schema:
                 "name": x["table_name"].strip('"'),
                 "table_type": x["table_type"].lower(),
                 "created": None if pd.isna(x["created"]) else x["created"],
-                "description": None if pd.isna(x["description"]) else x["description"],
+                # Source-database comment only: the curated ``description``
+                # belongs to the UI/LLM and must not be overwritten by ingest.
+                "source_comment": _source_comment_value(x),
                 "id": x.id,
             },
             axis=1,
@@ -141,7 +164,9 @@ class Schema:
                     if pd.isna(x["ordinal_position"])
                     else int(x["ordinal_position"])
                 ),
-                "description": None if pd.isna(x["description"]) else x["description"],
+                # See reset_tables_props: ingest writes the source comment
+                # only; the curated description stays untouched.
+                "source_comment": _source_comment_value(x),
                 "id": x.id,
             },
             axis=1,

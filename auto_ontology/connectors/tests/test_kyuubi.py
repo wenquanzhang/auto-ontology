@@ -370,6 +370,7 @@ def test_introspection_returns_typed_empty_frames() -> None:
         "data_type",
         "is_nullable",
         "ordinal_position",
+        "description",
     ]
     assert list(db.get_pks().columns) == [
         "table_schema",

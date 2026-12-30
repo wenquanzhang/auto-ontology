@@ -112,6 +112,11 @@ export const ZonesRow = ({ zones }: { zones: TermZone[] }) => {
 export type ComposerPageHeader = {
 	/** Rendered as the page title. Every composed page names the entity it shows. */
 	title: string;
+	/**
+	 * Optional read-only line under the title, e.g. a table's source-database
+	 * comment (表中文名). Pages that do not pass it are unchanged.
+	 */
+	subtitle?: string;
 	icon?: IconName;
 	/** Catalog node the default save path patches. Without it the Edit button stays hidden. */
 	entityId?: string;
@@ -1612,6 +1617,7 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 
 		const {
 			title,
+			subtitle,
 			icon: headerIcon,
 			entityId = '',
 			certification: headerCertification,
@@ -2026,9 +2032,19 @@ export const SinglePageComposer = forwardRef<HTMLDivElement, SinglePageComposerP
 				) : (
 					<div className="min-w-0">
 						{catalogStyle ? (
-							<h1 className="truncate py-1 text-xl leading-7 font-semibold text-heading">
-								{title}
-							</h1>
+							<>
+								<h1 className="truncate py-1 text-xl leading-7 font-semibold text-heading">
+									{title}
+								</h1>
+								{subtitle ? (
+									<p
+										className="truncate text-sm leading-5 text-body"
+										title={subtitle}
+									>
+										{subtitle}
+									</p>
+								) : null}
+							</>
 						) : (
 							<Text as="h1" text={title} variant={TextVariant.PageTitle} />
 						)}

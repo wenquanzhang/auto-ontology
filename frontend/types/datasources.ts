@@ -15,6 +15,8 @@ export type Column = {
 	table_name: string;
 	ordinal_position: number;
 	description?: string;
+	/** The column's comment in the source database (read-only). */
+	source_comment?: string | null;
 	sample_values?: string[];
 	description_certified?: boolean;
 	/** Absent until the table's columns have been read. */
@@ -32,6 +34,8 @@ export type Table = {
 	columns: Column[];
 	table_type: TableType | null;
 	description?: string;
+	/** The table's comment in the source database (read-only). */
+	source_comment?: string | null;
 	description_certified?: boolean;
 	/** A user id or a group id. Null when the table is unassigned. */
 	owner_id?: string | null;

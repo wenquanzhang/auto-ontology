@@ -21,6 +21,8 @@ export const zh: Record<string, string> = {
 	'Add Supplement': '添加补充说明',
 	'View in Exploration': '在探索中查看',
 	'View {name} in Exploration': '在探索中查看 {name}',
+	// T-010: source-database comment shown in the columns list and as subtitle
+	'Field description': '字段描述',
 	// ODBC connection form
 	'Data Source Name (DSN)': '数据源名称（DSN）',
 	'File DSN': '文件 DSN',

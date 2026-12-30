@@ -304,6 +304,13 @@ export function buildTreeFocusPageFormat(
 						type: ComposerColumnType.DATA_TYPE,
 					},
 					{ key: 'name', label: t('Name') },
+					// Read-only comment from the source database, between Name and
+					// Certification (confirmed layout, 2026-12-29 m10384).
+					{
+						key: 'source_comment',
+						label: t('Field description'),
+						truncate: true,
+					},
 					{
 						key: 'certification',
 						label: t('Certification'),
@@ -315,6 +322,9 @@ export function buildTreeFocusPageFormat(
 					id: column.id,
 					name: column.column_name,
 					data_type: column.data_type?.trim() ? column.data_type : '—',
+					source_comment: column.source_comment?.trim()
+						? column.source_comment
+						: '—',
 					certification: fieldStatus(column.description_certified === true),
 					tags: (column.tags ?? []).map((tag) => tag.name),
 				})),
@@ -324,6 +334,7 @@ export function buildTreeFocusPageFormat(
 				header: {
 					header: {
 						title: table.name,
+						subtitle: table.source_comment ?? undefined,
 						icon: tableInfo.icon,
 						entityId: table.id,
 						status: fieldStatus(table.description_certified === true),
@@ -397,6 +408,7 @@ export function buildTreeFocusPageFormat(
 				header: {
 					header: {
 						title: column.column_name,
+						subtitle: column.source_comment ?? undefined,
 						icon: catalogNodeInfo[DataModels.COLUMN].icon,
 						entityId: column.id,
 						status: fieldStatus(column.description_certified === true),

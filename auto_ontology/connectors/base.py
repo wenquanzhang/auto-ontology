@@ -207,6 +207,10 @@ class SQLDatabase(ABC):
         :class:`auto_ontology.catalog.constants.TableTypes` (``view``,
         ``materialized view``, ``base table``). Connectors that do not
         provide it default to ``base table`` during ingestion.
+
+        Optional column: ``description`` — the table's comment in the source
+        database. Stored as ``catalog_table.source_comment``; it is never
+        written into the curated ``description`` field.
         """
 
     @abstractmethod
@@ -215,6 +219,10 @@ class SQLDatabase(ABC):
 
         Expected columns: ``table_schema``, ``table_name``,
         ``column_name``, ``data_type``, ``is_nullable``.
+
+        Optional column: ``description`` — the column's comment in the source
+        database. Stored as ``catalog_column.source_comment``; it is never
+        written into the curated ``description`` field.
 
         ``is_nullable`` must be a **boolean**, not the ``'YES'``/``'NO'``
         text that ``information_schema`` reports — convert at the query

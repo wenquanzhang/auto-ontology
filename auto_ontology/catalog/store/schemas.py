@@ -73,6 +73,7 @@ def get_schema_columns(database_name, schema_name):
             s.catalog_column.c.id.label("id"),
             s.catalog_column.c.data_type,
             s.catalog_column.c.is_nullable,
+            s.catalog_column.c.source_comment,
         )
         .select_from(_catalog_join())
         .where(
@@ -93,6 +94,7 @@ def get_schema_tables(database_name, schema_name):
             s.catalog_table.c.name.label("table_name"),
             s.catalog_table.c.id.label("id"),
             s.catalog_table.c.description,
+            s.catalog_table.c.source_comment,
             s.catalog_table.c.table_type,
         )
         .select_from(
@@ -324,8 +326,14 @@ def merge_schema_nodes(nodes, created, pending: PendingRows):
 #: survive a re-ingest, which is the same rule `update_properties_in_graph_batch`
 #: enforces with its coalesce.
 _SOURCE_OWNED = {
-    Labels.TABLE: ("table_type", "pk"),
-    Labels.COLUMN: ("data_type", "is_nullable", "ordinal_position", "sample_values"),
+    Labels.TABLE: ("table_type", "pk", "source_comment"),
+    Labels.COLUMN: (
+        "data_type",
+        "is_nullable",
+        "ordinal_position",
+        "sample_values",
+        "source_comment",
+    ),
 }
 
 

@@ -10149,6 +10149,17 @@
             ],
             "title": "Sample Values"
           },
+          "source_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Comment"
+          },
           "tags": {
             "items": {
               "$ref": "#/components/schemas/TagChip"
@@ -14265,6 +14276,17 @@
             ],
             "title": "Schema Name"
           },
+          "source_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Comment"
+          },
           "table_name": {
             "anyOf": [
               {
@@ -14647,6 +14669,17 @@
               }
             ],
             "title": "Schema Name"
+          },
+          "source_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Comment"
           },
           "sql_count": {
             "anyOf": [

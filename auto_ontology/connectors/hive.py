@@ -106,6 +106,10 @@ class HiveDatabase(KyuubiDatabase):
             raise ValueError(f"Hive requires a schema to qualify {table!r}")
         return _qualified(schema, table)
 
+    def _relation_ref(self, schema: str, table: str) -> str:
+        """Hive names are two-level: ``schema.table`` (no catalog prefix)."""
+        return _qualified(schema, table)
+
     def get_schemas(self) -> list[str]:
         frame = self.execute("SHOW DATABASES")
         return [] if frame.empty else [str(n) for n in frame.iloc[:, 0].tolist()]
@@ -131,11 +135,11 @@ class HiveDatabase(KyuubiDatabase):
             return set()
         return set() if frame.empty else {str(n) for n in frame.iloc[:, 0].tolist()}
 
-    def _describe(self, schema: str, table: str) -> list[tuple[str, str]]:
+    def _describe(self, schema: str, table: str) -> list[tuple[str, str, str]]:
         try:
             # Hive's grammar is DESCRIBE [FORMATTED] db.table; "DESCRIBE
             # TABLE ..." is Spark SQL and raises a ParseException on HS2.
-            frame = self.execute(f"DESCRIBE {_qualified(schema, table)}")
+            frame = self.execute(f"DESCRIBE {self._relation_ref(schema, table)}")
         except Exception as exc:
             reason = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
             logger.warning(
@@ -147,7 +151,7 @@ class HiveDatabase(KyuubiDatabase):
             return []
         if frame.empty:
             return []
-        columns: list[tuple[str, str]] = []
+        columns: list[tuple[str, str, str]] = []
         for record in frame.itertuples(index=False):
             values = list(record)
             name = str(values[0] or "").strip()
@@ -155,7 +159,10 @@ class HiveDatabase(KyuubiDatabase):
             if name.startswith(_DESCRIBE_TERMINATORS[0]) or not name:
                 break
             data_type = str(values[1] or "").strip() if len(values) > 1 else ""
-            columns.append((name, data_type))
+            comment = ""
+            if len(values) > 2 and not pd.isna(values[2]):
+                comment = str(values[2]).strip()
+            columns.append((name, data_type, comment))
         return columns
 
     def get_views(self) -> pd.DataFrame:

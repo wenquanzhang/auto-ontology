@@ -138,7 +138,7 @@ def update_diff_from_existing_schema(new_schema, latest_timestamp):
             new_props = new_schema.get_table_node_props(table_name)
             changed = {
                 key: new_props.get(key)
-                for key in ("table_type", "pk")
+                for key in ("table_type", "pk", "source_comment")
                 if key in new_props and new_props.get(key) != existing_props.get(key)
             }
             if changed:
@@ -208,7 +208,10 @@ def update_diff_from_existing_schema(new_schema, latest_timestamp):
             suffixes=("_graph", "_files"),
         )
 
-        list_of_props = ["data_type", "is_nullable"]
+        # ``source_comment`` is the source-database comment (see
+        # Schema.reset_*_props); it is refreshed on re-ingest like any other
+        # source-owned fact, unlike the curated ``description``.
+        list_of_props = ["data_type", "is_nullable", "source_comment"]
         if len(list_of_props) > 0:
             column_diffs = []
             for prop in list_of_props:
