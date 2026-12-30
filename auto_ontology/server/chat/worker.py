@@ -145,6 +145,7 @@ def _worker_loop(
             evidence,
             user_id,
             locale,
+            received_at_ns,
         ) = payload
         try:
             # Connections are resolved once at worker init. If that
@@ -200,6 +201,10 @@ def _worker_loop(
                 # UI locale for fallback-message language; unknown is ignored
                 # downstream (question language / deployment config decide).
                 "locale": locale,
+                # T-008: monotonic ns when the HTTP request arrived, so the
+                # ``process`` total_ms covers the whole request, not just the
+                # part after the worker picked the question up.
+                "received_at_ns": received_at_ns,
             }
             if target_db:
                 agent_payload["target_db"] = target_db
@@ -280,6 +285,7 @@ class PrewarmedWorker:
         evidence: str | None = None,
         user_id: str | None = None,
         locale: str | None = None,
+        received_at_ns: int | None = None,
     ) -> None:
         """Ask *question*, optionally forcing the prediction/SQL branch.
 
@@ -295,6 +301,9 @@ class PrewarmedWorker:
         transcripts alone, and not at all without one.
         *locale* is the UI locale ('en' | 'zh') used to pick the language of
         answer fallback messages; unknown values are ignored.
+        *received_at_ns* is the router's monotonic clock reading when the HTTP
+        request arrived (T-008 ``process.total_ms`` anchor); None starts the
+        total at the agent instead.
 
         A worker whose startup failed has no child reading the input pipe, so
         nothing is queued. ``events()`` then reports the startup error.
@@ -313,6 +322,7 @@ class PrewarmedWorker:
                     evidence,
                     user_id,
                     locale,
+                    received_at_ns,
                 ),
             )
         )

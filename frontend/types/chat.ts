@@ -2,6 +2,24 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+/** One stage of a finished answer's process, in pipeline order. */
+export type ProcessStage = {
+	key: string;
+	label: string;
+	duration_ms: number;
+};
+
+/**
+ * Stages and wall-clock timings for one finished answer. Not a snapshot in
+ * time: the `result` event carries the process up to the result, and the
+ * `charts` event carries it again with `visualize` appended and `total_ms`
+ * recomputed. Old messages (and errored runs) simply have none.
+ */
+export type ProcessInfo = {
+	total_ms: number;
+	stages: ProcessStage[];
+};
+
 export type ChatMessage = {
 	id: string;
 	role: 'user' | 'assistant';
@@ -9,6 +27,7 @@ export type ChatMessage = {
 	sql?: string;
 	sqlResponse?: string;
 	thoughts?: string;
+	process?: ProcessInfo;
 	timestamp: number;
 };
 
@@ -45,6 +64,8 @@ export type StepEvent = {
 	label: string;
 	phase?: 'start' | 'end';
 	thought?: string | null;
+	/** Only on `end` events: how long the node took. */
+	duration_ms?: number;
 };
 
 /**
@@ -73,11 +94,14 @@ export type ResultEvent = {
 	};
 	/** Catalog database the run was scoped to, or null when it had none. */
 	target_db?: string | null;
+	/** Process up to the result; no `visualize` yet — the charts event has it. */
+	process?: ProcessInfo;
 };
 
 export type ErrorEvent = {
 	type: 'error';
 	message: string;
+	process?: ProcessInfo;
 };
 
 /**
@@ -91,6 +115,8 @@ export type ChartsEvent = {
 	type: 'charts';
 	content: string;
 	sql_response?: string | null;
+	/** Process with `visualize` appended and `total_ms` recomputed. */
+	process?: ProcessInfo;
 };
 
 export type ChatStreamEvent = StepEvent | SqlEvent | ResultEvent | ErrorEvent | ChartsEvent;

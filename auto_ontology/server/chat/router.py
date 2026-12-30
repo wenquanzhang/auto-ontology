@@ -87,6 +87,7 @@ from fastapi.responses import StreamingResponse
 from auto_ontology.dal import datasources as datasources_dal
 from auto_ontology.dal.terms import semantic_layer_calculated
 from auto_ontology.infra.feature_flags import is_flag_enabled
+from auto_ontology.retrieval.text_to_sql.process import _ms, with_visualize
 from auto_ontology.retrieval.text_to_sql.visualization import analyze_and_visualize
 from auto_ontology.server.chat.helpers import (
     NODE_LABELS,
@@ -100,6 +101,7 @@ from auto_ontology.server.chat.conversation_dal import (
     persist_assistant_result,
     persist_result_message,
     prepare_conversation,
+    update_message_process,
 )
 from auto_ontology.server.chat.worker import PrewarmedWorker, get_pool
 from auto_ontology.server.identity import resolve_internal_user
@@ -225,6 +227,13 @@ class _Slot:
     # watching a run that started before the reload.
     buffer: list[dict] = field(default_factory=list)
     buffer_lock: threading.Lock = field(default_factory=threading.Lock)
+    # T-008 timing anchors: monotonic ns when the HTTP request arrived (taken
+    # at the top of ``chat_completions``), when ``_pump`` saw the ``result``
+    # event, and the answer message id whose ``process`` the charts stage
+    # updates once it is actually produced.
+    received_ns: int | None = None
+    result_seen_ns: int | None = None
+    answer_message_id: str | None = None
     # Set once the worker's event generator ends (naturally or via error),
     # i.e. once ``buffer`` is complete and no more events will ever be
     # appended.
@@ -328,7 +337,11 @@ async def _watch_disconnect(http_request: Request, slot: _Slot) -> None:
         await asyncio.sleep(_DISCONNECT_POLL_S)
 
 
-def _build_charts_event(slot: _Slot, answer: dict[str, Any]) -> dict[str, Any] | None:
+def _build_charts_event(
+    slot: _Slot,
+    answer: dict[str, Any],
+    process: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
     """Compute and persist Message 2 (chart, or the raw result table) for ``answer``.
 
     Runs unconditionally from ``_pump`` — the same guarantee the SQL answer
@@ -383,7 +396,32 @@ def _build_charts_event(slot: _Slot, answer: dict[str, Any]) -> dict[str, Any] |
     except Exception:  # noqa: BLE001 — persistence must not break SSE
         logger.exception("Failed to persist chart/result message")
 
-    return {"type": "charts", "content": content, "sql_response": sql_response}
+    # T-008: the visualization stage is timed from the result event to the
+    # moment the charts payload is ready, and only exists when a charts event
+    # is actually emitted.  Its total_ms is recomputed from the request anchor.
+    charts_process: dict[str, Any] | None = None
+    if process is not None and slot.result_seen_ns is not None:
+        now_ns = time.monotonic_ns()
+        received_ns = slot.received_ns if slot.received_ns is not None else now_ns
+        charts_process = with_visualize(
+            process,
+            _ms(now_ns - slot.result_seen_ns),
+            _ms(now_ns - received_ns),
+        )
+        if charts_process is not None and slot.answer_message_id is not None:
+            try:
+                update_message_process(slot.answer_message_id, charts_process)
+            except Exception:  # noqa: BLE001 — persistence must not break SSE
+                logger.exception("Failed to persist answer process")
+
+    event: dict[str, Any] = {
+        "type": "charts",
+        "content": content,
+        "sql_response": sql_response,
+    }
+    if charts_process is not None:
+        event["process"] = charts_process
+    return event
 
 
 def _pump(slot: _Slot) -> None:
@@ -399,12 +437,13 @@ def _pump(slot: _Slot) -> None:
 
     persisted = False
 
-    def persist_event(event: dict) -> None:
+    def persist_event(event: dict) -> str | None:
         nonlocal persisted
         if persisted or slot.user_id is None or slot.analytics_id is None:
-            return
+            return None
 
         event_type = event.get("type")
+        process: dict | None = None
         if event_type == "result":
             answer = event.get("answer") or {}
             response = str(answer.get("response") or "")
@@ -414,24 +453,27 @@ def _pump(slot: _Slot) -> None:
             # in history, matching what the user watched live.
             sql_code = answer.get("sql_code") or slot.last_sql
             target_db = event.get("target_db") or None
+            raw_process = event.get("process")
+            process = raw_process if isinstance(raw_process, dict) else None
         elif event_type == "error":
             response = str(event.get("message") or "")
             sql_code = slot.last_sql
             target_db = None
         else:
-            return
+            return None
         if not response and not sql_code:
-            return
+            return None
 
         try:
             if slot.conversation_id is not None:
-                persist_assistant_result(
+                message_id = persist_assistant_result(
                     conversation_id=slot.conversation_id,
                     user_id=slot.user_id,
                     analytics_id=slot.analytics_id,
                     response=response,
                     sql_code=sql_code,
                     target_db=target_db,
+                    process=process,
                 )
             else:
                 persist_analytics_result(
@@ -441,9 +483,12 @@ def _pump(slot: _Slot) -> None:
                     sql_code=sql_code,
                     target_db=target_db,
                 )
+                message_id = None
             persisted = True
+            return message_id
         except Exception:  # noqa: BLE001 — persistence must not break SSE
             logger.exception("Failed to persist assistant conversation turn")
+            return None
 
     try:
         for item in slot.worker.events():
@@ -460,12 +505,22 @@ def _pump(slot: _Slot) -> None:
                 # Streamed straight through for the live view; remembered so
                 # the failure paths above have something to persist.
                 slot.last_sql = str(event.get("sql") or "") or None
-            persist_event(event)
+            if event.get("type") == "result":
+                # T-008: the visualize clock starts when the result is seen.
+                slot.result_seen_ns = time.monotonic_ns()
+            message_id = persist_event(event)
+            if message_id is not None:
+                slot.answer_message_id = message_id
             with slot.buffer_lock:
                 slot.buffer.append(event)
             if event.get("type") == "result" and not slot.cancelled.is_set():
                 try:
-                    charts_event = _build_charts_event(slot, event.get("answer") or {})
+                    raw_process = event.get("process")
+                    charts_event = _build_charts_event(
+                        slot,
+                        event.get("answer") or {},
+                        raw_process if isinstance(raw_process, dict) else None,
+                    )
                 except Exception:  # noqa: BLE001 — the chart step must not break the run
                     logger.exception("Chart step failed")
                     charts_event = None
@@ -572,6 +627,9 @@ async def chat_completions(
     runs the question statelessly: no history, no persisted turn, and no chart
     step (``_build_charts_event`` needs a conversation to save into).
     """
+    # T-008: the request-received anchor for process.total_ms.  First line of
+    # the handler, before any validation or await, so queueing counts.
+    received_ns = time.monotonic_ns()
     logger.info("Chat completions request: %s", request.model_dump())
 
     # Block chat when the semantic layer hasn't been built — no connectors/graph
@@ -606,6 +664,7 @@ async def chat_completions(
         client_alive=threading.Event(),
         cancelled=threading.Event(),
         released=threading.Event(),
+        received_ns=received_ns,
     )
     slot.client_alive.set()
 
@@ -674,6 +733,7 @@ async def chat_completions(
         evidence=request.evidence,
         user_id=user_id,
         locale=request.locale,
+        received_at_ns=received_ns,
     )
     threading.Thread(target=_pump, args=(slot,), daemon=True).start()
     asyncio.create_task(_watch_disconnect(http_request, slot))

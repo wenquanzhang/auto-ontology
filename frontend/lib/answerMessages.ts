@@ -16,6 +16,7 @@
 // regardless of whether any browser tab stuck around to watch.
 
 import { stringifySqlResponse } from '@/lib/sqlResponse';
+import type { ProcessInfo } from '@/types/chat';
 
 export const GENERIC_ANSWER_ERROR =
 	'Something went wrong. Please try again, and if the issue persists, contact our support';
@@ -33,6 +34,7 @@ export type AnswerMessage = {
 	sql?: string;
 	sqlResponse?: string;
 	thoughts?: string;
+	process?: ProcessInfo;
 };
 
 const hasChartFence = (content: string): boolean =>
@@ -61,18 +63,24 @@ export const isResultMessage = (message: {
 export const buildSqlAnswerMessage = (
 	answer: AgentAnswer,
 	errorText: string = GENERIC_ANSWER_ERROR,
+	process?: ProcessInfo | null,
 ): AnswerMessage | null => {
 	const { response, sql_code: sqlCode, thoughts } = answer;
 	const prose = stripChartFences(response ?? '');
 
 	if (prose || sqlCode) {
-		return { content: prose, sql: sqlCode ?? undefined, thoughts: thoughts ?? undefined };
+		return {
+			content: prose,
+			sql: sqlCode ?? undefined,
+			thoughts: thoughts ?? undefined,
+			process: process ?? undefined,
+		};
 	}
 
 	// Nothing to say and no executed result for Message 2 to fall back on —
 	// surface something rather than leaving the user without a reply.
 	if (stringifySqlResponse(answer.sql_response_from_db) === undefined) {
-		return { content: errorText };
+		return { content: errorText, process: process ?? undefined };
 	}
 	return null;
 };

@@ -15,6 +15,7 @@ import { SqlBlock } from '@/common/SqlBlock';
 import { downloadCsvText, tableToCsv } from '@/components/ResultChart';
 import { DynamicTable } from './DynamicTable';
 import { FormattedContent } from './FormattedContent';
+import { ProcessDetails } from './ProcessDetails';
 import { Icon, IconName } from '@/common/icons';
 import { useT } from '@/lib/i18n/provider';
 
@@ -146,6 +147,8 @@ export const MessageBubble = ({ message }: MessageBubbleProps) => {
 						className={showText || showSql ? 'mt-3' : undefined}
 					/>
 				)}
+
+				{!isUser && message.process && <ProcessDetails process={message.process} />}
 
 				<time className="mt-1.5 block text-right text-xs opacity-50">
 					{formatDate(message.timestamp, 'HH:mm')}

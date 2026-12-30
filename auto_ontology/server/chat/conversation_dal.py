@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from dataclasses import dataclass
@@ -165,15 +166,21 @@ def persist_assistant_result(
     response: str,
     sql_code: str | None,
     target_db: str | None = None,
-) -> None:
+    process: dict | None = None,
+) -> str:
     """Persist one final assistant turn and complete its analytics row.
 
     *target_db* is the catalog database the answer was produced against. It is
     left ``None`` for a run that failed, so a stored database means the turn
     holds an answer rather than an error message.
+    *process* is the T-008 timing trace (``{"total_ms": .., "stages": [..]}``)
+    when the run produced one; it is stored on the answer message and the new
+    message id is returned so the router can later add the chart stage with
+    ``update_message_process``.
     """
 
     conversation_str = str(conversation_id)
+    message_id = str(uuid.uuid4())
     with psycopg.connect(get_postgres_connection_string(), connect_timeout=3) as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -185,11 +192,20 @@ def persist_assistant_result(
             cur.execute(
                 f"""
                 INSERT INTO {FRONTEND_SCHEMA}.messages
-                    (id, conversation_id, role, content, sql_code, target_db, created_at)
-                VALUES (%s, %s, 'assistant', %s, %s, %s, NOW())
+                    (id, conversation_id, role, content, sql_code, target_db, process, created_at)
+                VALUES (%s, %s, 'assistant', %s, %s, %s, %s::jsonb, NOW())
+                RETURNING id
                 """,
-                (str(uuid.uuid4()), conversation_str, response, sql_code, target_db),
+                (
+                    message_id,
+                    conversation_str,
+                    response,
+                    sql_code,
+                    target_db,
+                    json.dumps(process) if process is not None else None,
+                ),
             )
+            cur.fetchone()
             cur.execute(
                 f"""
                 UPDATE {FRONTEND_SCHEMA}.conversation_analytics
@@ -201,6 +217,21 @@ def persist_assistant_result(
             cur.execute(
                 f"UPDATE {FRONTEND_SCHEMA}.conversations SET updated_at = NOW() WHERE id = %s",
                 (conversation_str,),
+            )
+    return message_id
+
+
+def update_message_process(message_id: str, process: dict) -> None:
+    """Store the final T-008 trace on an assistant message (charts stage added).
+
+    Called once by the router when a ``charts`` event is actually produced;
+    without charts the process written at insert time (result stage) stays.
+    """
+    with psycopg.connect(get_postgres_connection_string(), connect_timeout=3) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"UPDATE {FRONTEND_SCHEMA}.messages SET process = %s::jsonb WHERE id = %s",
+                (json.dumps(process), message_id),
             )
 
 

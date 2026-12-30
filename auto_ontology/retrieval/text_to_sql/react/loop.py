@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -254,7 +255,20 @@ def submit(
                     "Accepted without running it: no budget left for a query.",
                     submission,
                 )
-            db_response = _run_sql(sql, connector)
+            # T-008: the only query submit() itself runs is the "execute" part
+            # of the submission; the rest of submit() (checking, grading) is
+            # the "validate" part (submit_ns - submit_execute_ns).
+            _trace = ctx.process
+            if _trace is not None:
+                _execute_started_ns = time.perf_counter_ns()
+                try:
+                    db_response = _run_sql(sql, connector)
+                finally:
+                    _trace.submit_execute_ns += max(
+                        0, time.perf_counter_ns() - _execute_started_ns
+                    )
+            else:
+                db_response = _run_sql(sql, connector)
         if db_response.error:
             return (
                 f"Not accepted. The database returned an error: {db_response.error}",
@@ -687,13 +701,23 @@ def _dispatch(
         ),
         ToolName.ASK_USER: lambda question: _ask_user(ctx, question),
     }
+    # T-008: time every tool call, including the submit / final-run_sql paths
+    # that do not go through ``handlers``.  ``record_tool`` maps buckets it
+    # does not know (grep, predict, ...) into ``other_tool_ns``.
+    trace = ctx.process
+    bucket = name
+    started_ns = time.perf_counter_ns()
     try:
         if name not in offered:
             return f"Unknown tool {name!r}. Use {', '.join(offered)}.", None
         ask_offered = ToolName.ASK_USER in offered
         if name == ToolName.SUBMIT:
+            # T-008: a prose (information / conversation) answer is submitted
+            # with no SQL -- that is not a SQL validation stage.
+            bucket = "submit" if str(args.get("sql") or "").strip() else "other"
             return _graded(ctx, *submit(ctx, **args), ask_offered)
         if name == ToolName.RUN_SQL and prompts.is_answer(name, args):
+            bucket = "submit"
             final_args = {k: v for k, v in args.items() if k != "final"}
             return _graded(
                 ctx,
@@ -702,6 +726,16 @@ def _dispatch(
             )
         if name == ToolName.RUN_SQL and not config.submit_tool_enabled():
             args = {k: v for k, v in args.items() if k == "sql"}
+        if name == ToolName.RUN_SQL:
+            # T-008: only a call that reached execution counts as "execute";
+            # one refused before running (empty SQL, unknown table, no budget,
+            # ...) is tool overhead, not a query.
+            runs_before = ctx.sql_runs
+            observation = handlers[name](**args)
+            bucket = "run_sql" if ctx.sql_runs > runs_before else "other"
+            return observation, None
+        if name == ToolName.RETRIEVE:
+            bucket = "retrieve"
         if name == ToolName.PREDICT:
             return predict(ctx, **args)
         return handlers[name](**args), None
@@ -710,6 +744,9 @@ def _dispatch(
     except Exception as error:  # noqa: BLE001 — a failing tool must not end the question
         logger.warning("ReAct tool %s raised", name, exc_info=True)
         return f"{name} failed: {error}", None
+    finally:
+        if trace is not None:
+            trace.record_tool(bucket, time.perf_counter_ns() - started_ns)
 
 
 def run_episode(

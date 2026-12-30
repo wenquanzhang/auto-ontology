@@ -24,7 +24,12 @@ import type {
 	conversationSelect,
 	messageSelect,
 } from './apiSelects';
-import type { acronymSchema, conversationSchema, messageSchema } from './openapiSchemas';
+import type {
+	acronymSchema,
+	conversationSchema,
+	messageSchema,
+	processSchema,
+} from './openapiSchemas';
 
 /**
  * What a row looks like once `NextResponse.json` has been through it: Prisma
@@ -48,8 +53,16 @@ const conversationMatches: Exact<
 	z.infer<typeof conversationSchema>
 > = true;
 
+/**
+ * `Message.process` is a jsonb column, so Prisma types it as a generic
+ * `JsonValue` rather than the concrete stage shape the chat router writes.
+ * Compare every other column exactly; for `process` check that the published
+ * schema is the shape it declares (the column accepts it as JSON by
+ * construction).
+ */
+type MessagePayload = Serialized<Prisma.MessageGetPayload<{ select: typeof messageSelect }>>;
 const messageMatches: Exact<
-	Serialized<Prisma.MessageGetPayload<{ select: typeof messageSelect }>>,
+	Omit<MessagePayload, 'process'> & { process: z.infer<typeof processSchema> | null },
 	z.infer<typeof messageSchema>
 > = true;
 

@@ -1394,5 +1394,14 @@ export const zh: Record<string, string> = {
 		'{total} 条结果中有 {untaggable} 条无法打标签（数据库、Schema 和分析不能打标签），规则会跳过它们。',
 	"{untaggable} of the {total} results can't carry tags (Databases, Schemas and analyses can't), so the rule skips them.":
 		'{total} 条结果中有 {untaggable} 条无法打标签（数据库、Schema 和分析不能打标签），规则会跳过它们。',
+	'Process · {seconds}s': '处理过程 · 共 {seconds} 秒',
+	'Understanding the question': '理解问题',
+	'Retrieving semantics and catalog': '检索语义层与数据目录',
+	'Analyzing and writing SQL': '分析并生成 SQL',
+	'Validating the SQL': '校验 SQL',
+	'Running the query': '执行查询',
+	'Composing the answer': '生成回答',
+	'{seconds} s': '{seconds} 秒',
+	'{ms} ms': '{ms} 毫秒',
 	'—': '—',
 };

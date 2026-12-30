@@ -18,6 +18,7 @@ from auto_ontology.retrieval.text_to_sql.connector_routing import (
     resolve_target_database_name,
 )
 from auto_ontology.retrieval.text_to_sql.node_labels import NODE_LABELS
+from auto_ontology.retrieval.text_to_sql.process import ProcessTrace, _ms
 from auto_ontology.retrieval.text_to_sql.react.agent import STEP_NAME as REACT_STEP
 from auto_ontology.retrieval.text_to_sql.react.config import submit_tool_enabled
 from auto_ontology.retrieval.text_to_sql.react.prompts import custom_prompts_section
@@ -238,18 +239,27 @@ def stream_agent_response(
     along the way) and the database the run was scoped to, or ``None`` when none
     was. On error yields ``{"type": "error", "message": ...}``."""
     t0 = time.perf_counter()
+    # T-008: anchor total_ms at the HTTP request when the caller recorded one;
+    # otherwise the clock starts here. ``_process`` is shared by reference with
+    # every ``run_steps`` copy of the state, so the loop and submit() can
+    # record into the same trace.
+    trace = ProcessTrace(received_ns=payload.get("received_at_ns"))
+    trace.pipeline_start_ns = time.monotonic_ns()
 
     logger.info("Text-to-SQL agent started for question: %s", payload["question"])
 
     state = _build_state(payload)
+    state["_process"] = trace
     final_state = dict(state)
     last_step: str | None = None
+    step_started_ns: int | None = None
     try:
         for phase, step_name, step_output in run_steps(dict(state), steps):
             # A node that raises never reaches "end", so the start is what
             # names the node that failed.
             last_step = step_name
             if phase == "start":
+                step_started_ns = time.monotonic_ns()
                 yield {
                     "type": "step",
                     "phase": "start",
@@ -271,11 +281,19 @@ def stream_agent_response(
             if thoughts_log and thoughts_log[-1].get("node") == step_name:
                 thought = thoughts_log[-1].get("text")
 
+            step_duration_ns = max(
+                0,
+                time.monotonic_ns()
+                - (step_started_ns if step_started_ns is not None else time.monotonic_ns()),
+            )
+            step_started_ns = None
+            trace.record_step(step_name, step_duration_ns)
             yield {
                 "type": "step",
                 "phase": "end",
                 "node": step_name,
                 "thought": thought,
+                "duration_ms": _ms(step_duration_ns),
             }
 
             step_sql = _submitted_sql(step_name, step_output, step_path_state)
@@ -304,6 +322,7 @@ def stream_agent_response(
             "target_db": (final_path_state.get("target_db") or None)
             if answered
             else None,
+            "process": trace.to_dict(now_ns=time.monotonic_ns()),
         }
 
     except Exception as exc:

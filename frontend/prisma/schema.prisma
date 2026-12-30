@@ -41,6 +41,9 @@ model Message {
   // Catalog database an assistant answer ran against; null on user turns,
   // chart bubbles and failed runs.
   target_db       String?      @map("target_db")
+  // Stages and timings of a finished answer; null on user turns, chart
+  // bubbles, failed runs and messages stored before T-008.
+  process         Json?
   created_at      DateTime     @default(now()) @map("created_at") @db.Timestamptz
   conversation    Conversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
 

@@ -3134,6 +3134,47 @@
                             ],
                             "description": "Serialised result table / chart payload for the bubble."
                           },
+                          "process": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "total_ms": {
+                                    "type": "number"
+                                  },
+                                  "stages": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "key": {
+                                          "type": "string"
+                                        },
+                                        "label": {
+                                          "type": "string"
+                                        },
+                                        "duration_ms": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "key",
+                                        "label",
+                                        "duration_ms"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": ["total_ms", "stages"],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Stages and timings of a finished answer; null when there are none."
+                          },
                           "created_at": {
                             "type": "string",
                             "format": "date-time"
@@ -3146,6 +3187,7 @@
                           "content",
                           "sql_code",
                           "sql_response",
+                          "process",
                           "created_at"
                         ],
                         "additionalProperties": false
@@ -3411,6 +3453,43 @@
                       ],
                       "description": "Serialised result table / chart payload for the bubble."
                     },
+                    "process": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "total_ms": {
+                              "type": "number"
+                            },
+                            "stages": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "duration_ms": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": ["key", "label", "duration_ms"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["total_ms", "stages"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Stages and timings of a finished answer; null when there are none."
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time"
@@ -3423,6 +3502,7 @@
                     "content",
                     "sql_code",
                     "sql_response",
+                    "process",
                     "created_at"
                   ],
                   "additionalProperties": false

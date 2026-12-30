@@ -8,7 +8,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { cancelChat, streamChat, watchChat } from '@/api/chat';
 import { conversationsApi, toConversation } from '@/api/conversations';
 import { GENERIC_ANSWER_ERROR, buildSqlAnswerMessage, isResultMessage } from '@/lib/answerMessages';
-import type { ChartsEvent, ChatMessage, GraphStep, ResultEvent, StepEvent } from '@/types/chat';
+import type {
+	ChartsEvent,
+	ChatMessage,
+	GraphStep,
+	ProcessInfo,
+	ResultEvent,
+	StepEvent,
+} from '@/types/chat';
 import { useLocale, useT } from '@/lib/i18n/provider';
 
 let nextId = 0;
@@ -74,6 +81,10 @@ export const useChat = () => {
 	// `charts` event landing after the user stopped/started a new turn can
 	// tell it's stale and skip mutating state.
 	const requestIdRef = useRef(0);
+	// The answer bubble (Message 1) the current run appended, so the later
+	// `charts` event can attach its recomputed process (with `visualize`) to
+	// that bubble instead of the chart bubble.
+	const answerMessageIdRef = useRef<string | null>(null);
 	// Tracks a `resumeIfRunning` watch, separately from `controllerRef` (the
 	// user's own in-flight send) so switching conversations or sending a new
 	// message never gets tangled up with a background resume attempt.
@@ -104,17 +115,28 @@ export const useChat = () => {
 	// stays correct even if this component unmounts mid-stream), so there is
 	// no DB write to do here.
 	const appendAssistantMessage = useCallback(
-		(content: string, extras?: { sql?: string; sqlResponse?: string; thoughts?: string }) => {
+		(
+			content: string,
+			extras?: {
+				sql?: string;
+				sqlResponse?: string;
+				thoughts?: string;
+				process?: ProcessInfo;
+			},
+		) => {
+			const id = uid();
 			const assistantMsg: ChatMessage = {
-				id: uid(),
+				id,
 				role: 'assistant',
 				content,
 				sql: extras?.sql,
 				sqlResponse: extras?.sqlResponse,
 				thoughts: extras?.thoughts,
+				process: extras?.process,
 				timestamp: Date.now(),
 			};
 			setMessages((prev) => [...prev, assistantMsg]);
+			return id;
 		},
 		[],
 	);
@@ -123,9 +145,16 @@ export const useChat = () => {
 	// FastAPI persists the same response + SQL fields, so a reloaded
 	// conversation matches what the user watched arrive.
 	const appendSqlAnswerMessage = useCallback(
-		(answer: ResultEvent['answer']) => {
-			const msg = buildSqlAnswerMessage(answer, t(GENERIC_ANSWER_ERROR));
-			if (msg) appendAssistantMessage(msg.content, { sql: msg.sql, thoughts: msg.thoughts });
+		(answer: ResultEvent['answer'], process?: ResultEvent['process']) => {
+			const msg = buildSqlAnswerMessage(answer, t(GENERIC_ANSWER_ERROR), process);
+			if (msg) {
+				return appendAssistantMessage(msg.content, {
+					sql: msg.sql,
+					thoughts: msg.thoughts,
+					process: msg.process,
+				});
+			}
+			return null;
 		},
 		[appendAssistantMessage],
 	);
@@ -141,6 +170,14 @@ export const useChat = () => {
 	const appendChartsMessage = useCallback(
 		(event: ChartsEvent, requestId: number) => {
 			if (requestId !== requestIdRef.current) return;
+			const answerMessageId = answerMessageIdRef.current;
+			if (answerMessageId && event.process) {
+				setMessages((prev) =>
+					prev.map((m) =>
+						m.id === answerMessageId ? { ...m, process: event.process } : m,
+					),
+				);
+			}
 			appendAssistantMessage(event.content, { sqlResponse: event.sql_response ?? undefined });
 		},
 		[appendAssistantMessage],
@@ -192,6 +229,7 @@ export const useChat = () => {
 	// would leave the next question rejected with 409.
 	const stopGeneration = useCallback((cancel = true) => {
 		requestIdRef.current += 1;
+		answerMessageIdRef.current = null;
 		controllerRef.current?.abort();
 		controllerRef.current = null;
 		resumeControllerRef.current?.abort();
@@ -231,6 +269,7 @@ export const useChat = () => {
 			// Supersedes any charts event still pending from this tab's own
 			// previous send, so its bubble can't land on top of this run.
 			const requestId = (requestIdRef.current += 1);
+			answerMessageIdRef.current = null;
 			let sawActivity = false;
 
 			const controller = watchChat(conversationId, {
@@ -269,7 +308,7 @@ export const useChat = () => {
 						while (cut > 0 && prev[cut - 1].role === 'assistant') cut -= 1;
 						return cut === prev.length ? prev : prev.slice(0, cut);
 					});
-					appendSqlAnswerMessage(event.answer);
+					answerMessageIdRef.current = appendSqlAnswerMessage(event.answer, event.process);
 					// The answer bubble carries the SQL from here on; leaving the
 					// live copy up would show it twice through the chart step.
 					updateLiveSql(null);
@@ -410,6 +449,7 @@ export const useChat = () => {
 				setIsLoading(false);
 				activeRunConvIdRef.current = null;
 				controllerRef.current = null;
+				answerMessageIdRef.current = null;
 			};
 
 			// Wait out a Stop's cancel so we don't POST into a slot that's still
@@ -439,7 +479,10 @@ export const useChat = () => {
 					},
 
 					onResult(event) {
-						appendSqlAnswerMessage(event.answer);
+						answerMessageIdRef.current = appendSqlAnswerMessage(
+							event.answer,
+							event.process,
+						);
 						// The answer bubble owns the SQL from here on.
 						updateLiveSql(null);
 

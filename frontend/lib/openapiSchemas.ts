@@ -34,6 +34,17 @@ export const conversationSchema = z.object({
 	updated_at: timestamp(),
 });
 
+export const processSchema = z.object({
+	total_ms: z.number(),
+	stages: z.array(
+		z.object({
+			key: z.string(),
+			label: z.string(),
+			duration_ms: z.number(),
+		}),
+	),
+});
+
 export const messageSchema = z.object({
 	id: uuid(),
 	conversation_id: uuid(),
@@ -44,6 +55,9 @@ export const messageSchema = z.object({
 		.string()
 		.nullable()
 		.describe('Serialised result table / chart payload for the bubble.'),
+	process: processSchema
+		.nullable()
+		.describe('Stages and timings of a finished answer; null when there are none.'),
 	created_at: timestamp(),
 });
 

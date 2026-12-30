@@ -37,6 +37,10 @@ class AgentRequest(TypedDict):
     # UI locale ('en' | 'zh') for answer fallbacks; unknown/blank values are
     # ignored so the question language and deployment setting decide.
     locale: NotRequired[str | None]
+    # Monotonic ns when the HTTP chat request arrived (router entry), used as
+    # the anchor for the T-008 ``process`` total_ms. Internal: never sent by
+    # API clients, never part of the public contract.
+    received_at_ns: NotRequired[int | None]
     path_state: NotRequired[dict]
     connectors: NotRequired[list[SQLDatabase]]
     target_db: NotRequired[str]
@@ -109,6 +113,9 @@ class AgentState(TypedDict):
     shorten_answer: NotRequired[bool]
     # UI locale ('en' | 'zh') for answer fallbacks; see ``answer_language``.
     locale: NotRequired[str | None]
+    # T-008 per-answer timing trace (``ProcessTrace``), set by
+    # ``stream_agent_response``; read by the ReAct loop / submit.
+    _process: NotRequired[Any]
 
 
 def get_standalone_question(state: AgentState) -> str:

@@ -21,6 +21,7 @@ from auto_ontology.retrieval.conversation.cutoff import RecordedCutoff
 from auto_ontology.retrieval.evidence import Citations, Reference
 
 if TYPE_CHECKING:
+    from auto_ontology.retrieval.text_to_sql.process import ProcessTrace
     from auto_ontology.retrieval.text_to_sql.react.loop import Submission
 
 
@@ -315,6 +316,9 @@ class ToolContext:
     cutoff_admits_nothing: str = ""
     cutoff_refused: tuple[str, ...] = ()
     note_within_cutoff: bool = False
+    # T-008 per-answer timing trace, owned by ``stream_agent_response``; the
+    # loop / submit record tool and query durations into it.
+    process: ProcessTrace | None = None
 
     @property
     def memory_scope(self) -> str | None:

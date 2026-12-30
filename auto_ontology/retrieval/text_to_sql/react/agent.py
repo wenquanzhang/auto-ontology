@@ -122,6 +122,7 @@ class ReactSQLAgent(BaseAgent):
             prediction_llm=state.get("llm"),
             custom_prompts=state.get("custom_prompts") or "",
             incompatible_reviewed_sql=incompatible_reviewed_sql,
+            process=state.get("_process"),
         )
         connector = connector_for(ctx)
         dialect = getattr(connector, "dialect", None)
