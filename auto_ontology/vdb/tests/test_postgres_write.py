@@ -29,6 +29,7 @@ from auto_ontology.vdb.postgres import (
     _metadata_json,
     _UPSERT_SQL,
 )
+from auto_ontology.vdb.records import write_embedded_rows
 
 
 def _record(
@@ -51,7 +52,7 @@ def _unexpected(*args: Any, **kwargs: Any) -> Any:
 def copy_target(
     monkeypatch: pytest.MonkeyPatch,
 ) -> tuple[PostgresVDB, list[tuple[Any, ...]]]:
-    vdb = PostgresVDB(connection_string="postgresql://unused")
+    vdb = PostgresVDB(connection_string="postgresql://unused", vector_size=1)
     copied: list[tuple[Any, ...]] = []
     monkeypatch.setattr(vdb, "_get_store", lambda: object())
     monkeypatch.setattr(
@@ -125,7 +126,7 @@ def test_empty_input_returns_zero_without_touching_database(
     monkeypatch: pytest.MonkeyPatch,
     upsert: bool,
 ) -> None:
-    vdb = PostgresVDB(connection_string="postgresql://unused")
+    vdb = PostgresVDB(connection_string="postgresql://unused", vector_size=1)
     monkeypatch.setattr(vdb, "_get_store", _unexpected)
     monkeypatch.setattr(vdb, "_direct_copy", _unexpected)
     monkeypatch.setattr(vdb, "_upsert_copy", _unexpected)
@@ -140,7 +141,7 @@ def test_invalid_batch_size_fails_before_building_rows(
     batch_size: int,
     upsert: bool,
 ) -> None:
-    vdb = PostgresVDB(connection_string="postgresql://unused")
+    vdb = PostgresVDB(connection_string="postgresql://unused", vector_size=1)
     monkeypatch.setattr(postgres, "_build_copy_rows", _unexpected)
     monkeypatch.setattr(vdb, "_get_store", _unexpected)
 
@@ -191,17 +192,66 @@ def test_non_finite_embedding_fails_before_copy(
     monkeypatch: pytest.MonkeyPatch,
     value: float,
 ) -> None:
-    vdb = PostgresVDB(connection_string="postgresql://unused")
+    vdb = PostgresVDB(connection_string="postgresql://unused", vector_size=1)
     monkeypatch.setattr(vdb, "_get_store", _unexpected)
 
     with pytest.raises(ValueError, match="non-finite embedding"):
         vdb.write_to_index([_record("bad", embedding=[1.0, value])])
 
 
-def test_overlong_promoted_metadata_fails_before_copy(
+def test_embedding_dimension_mismatch_fails_before_copy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    vdb = PostgresVDB(
+        connection_string="postgresql://unused",
+        collection_name="semantic_layer",
+        schema_name="probe",
+        vector_size=4,
+    )
+    monkeypatch.setattr(vdb, "_get_store", lambda: object())
+    monkeypatch.setattr(vdb, "_direct_copy", _unexpected)
+    monkeypatch.setattr(vdb, "_upsert_copy", _unexpected)
+
+    with pytest.raises(
+        ValueError,
+        match=r"embedding dimension mismatch: 1 of 1 row\(s\) have width \[2\].*"
+        r"probe\.semantic_layer expects 4",
+    ):
+        vdb.write_to_index([_record("bad", embedding=[1.0, 2.0])])
+
+
+def test_embedding_dimension_check_uses_existing_column_width(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     vdb = PostgresVDB(connection_string="postgresql://unused")
+    monkeypatch.setattr(vdb, "_get_store", lambda: object())
+    monkeypatch.setattr(vdb, "_table_width", lambda: 4)
+    monkeypatch.setattr(vdb, "_direct_copy", _unexpected)
+    monkeypatch.setattr(vdb, "_upsert_copy", _unexpected)
+
+    with pytest.raises(ValueError, match="embedding dimension mismatch"):
+        vdb.write_to_index([_record("bad", embedding=[1.0, 2.0])])
+
+
+@pytest.mark.parametrize("upsert", [False, True])
+def test_write_embedded_rows_forwards_upsert(upsert: bool) -> None:
+    vdb = MagicMock()
+    vdb.run.return_value = 1
+
+    written = write_embedded_rows(
+        vdb,
+        [{"text": "row", "metadata": {"id": "r1", "embedding": [1.0]}}],
+        upsert=upsert,
+    )
+
+    assert written == 1
+    assert vdb.run.call_args.kwargs == {"upsert": upsert}
+
+
+def test_overlong_promoted_metadata_fails_before_copy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    vdb = PostgresVDB(connection_string="postgresql://unused", vector_size=1)
     monkeypatch.setattr(vdb, "_get_store", _unexpected)
     record = _record("bad")
     record["metadata"]["database_name"] = "x" * 101
@@ -213,7 +263,7 @@ def test_overlong_promoted_metadata_fails_before_copy(
 def test_non_finite_metadata_fails_before_copy(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    vdb = PostgresVDB(connection_string="postgresql://unused")
+    vdb = PostgresVDB(connection_string="postgresql://unused", vector_size=1)
     monkeypatch.setattr(vdb, "_get_store", _unexpected)
     record = _record("bad")
     record["metadata"]["score"] = math.nan
@@ -225,7 +275,7 @@ def test_non_finite_metadata_fails_before_copy(
 def test_nul_in_text_fails_before_copy(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    vdb = PostgresVDB(connection_string="postgresql://unused")
+    vdb = PostgresVDB(connection_string="postgresql://unused", vector_size=1)
     monkeypatch.setattr(vdb, "_get_store", _unexpected)
 
     with pytest.raises(ValueError, match="NUL in text"):
@@ -235,7 +285,7 @@ def test_nul_in_text_fails_before_copy(
 def test_nul_in_metadata_fails_before_copy(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    vdb = PostgresVDB(connection_string="postgresql://unused")
+    vdb = PostgresVDB(connection_string="postgresql://unused", vector_size=1)
     monkeypatch.setattr(vdb, "_get_store", _unexpected)
     record = _record("bad")
     record["metadata"]["description"] = "bad\x00value"

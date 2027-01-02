@@ -157,6 +157,29 @@ _UPSERT_SQL = sql.SQL(
 _CopyRow = tuple[str, str, Iterable[float], Any, Any, str]
 
 
+def _check_embedding_dimensions(
+    rows: list[_CopyRow], expected: int, *, schema: str, collection: str
+) -> None:
+    """Refuse to write rows whose embedding width differs from *expected*.
+
+    pgvector reports a width mismatch only at COPY time, deep inside the
+    driver, and the message names neither the setting nor the table. Checking
+    here turns a failed write into one actionable error before any row is
+    copied.
+    """
+    mismatched = [(row[0], len(row[2])) for row in rows if len(row[2]) != expected]
+    if not mismatched:
+        return
+    widths = sorted({width for _, width in mismatched})
+    raise ValueError(
+        f"embedding dimension mismatch: {len(mismatched)} of {len(rows)} "
+        f"row(s) have width {widths}, but {schema}.{collection} expects "
+        f"{expected} (from EMBED_DIMENSIONS / the vector column width). Align "
+        "the embedding model's output dimensions with the table before "
+        f"writing; first mismatched record id: {mismatched[0][0]!r}"
+    )
+
+
 def _build_copy_rows(
     records: Iterable, *, upsert: bool, by_placement: bool = False
 ) -> tuple[list[_CopyRow], int, int]:
@@ -872,6 +895,20 @@ class PostgresVDB:
             raise RuntimeError(
                 "PostgresVDB.write_to_index requires vector_size to create "
                 "the collection"
+            )
+
+        # _get_store has verified the table's column width against vector_size
+        # when one is configured; fall back to the actual column width only for
+        # a reader/writer constructed without one.
+        expected_width = (
+            self.vector_size if self.vector_size is not None else self._table_width()
+        )
+        if expected_width is not None:
+            _check_embedding_dimensions(
+                rows,
+                expected_width,
+                schema=self.schema_name,
+                collection=self.collection_name,
             )
 
         started = time.perf_counter()

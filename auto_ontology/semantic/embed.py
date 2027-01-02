@@ -10,8 +10,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from auto_ontology.utils.embedding import EmbedParams, batch_embed
-from auto_ontology.utils.model_config import resolve
+from auto_ontology.utils.embedding import EmbedParams, batch_embed, get_embed_params
 from auto_ontology.utils.sample_values import stringify_sample_values
 from auto_ontology.vdb import get_semantic_vdb
 from auto_ontology.vdb.postgres import PostgresVDB
@@ -106,19 +105,18 @@ def build_semantic_embedder(
     database_name: str,
 ) -> SemanticEmbedder | None:
     """Construct an embedder bound to the semantic VDB, or None when disabled."""
-    api_key = resolve("EMBED", "API_KEY")
-    if not api_key:
+    # Use the same resolved parameters as every other embedding call site
+    # (backfill, term edits, refresh). Resolving the three fields by hand here
+    # used to drop DashScope's explicit ``dimensions``, so inline rows were
+    # embedded narrower than the semantic VDB's column and every write failed.
+    embed_params = get_embed_params()
+    if not embed_params.api_key:
         logger.warning(
             "EMBED_API_KEY / DEFAULT_MODELS_API_KEY not set — "
             "semantic VDB embedding disabled"
         )
         return None
 
-    embed_params = EmbedParams(
-        embed_invoke_url=resolve("EMBED", "ENDPOINT"),
-        model_name=resolve("EMBED", "MODEL"),
-        api_key=api_key,
-    )
     vdb = get_semantic_vdb()
     return SemanticEmbedder(
         database_name=database_name,
@@ -130,17 +128,20 @@ def build_semantic_embedder(
 def embed_all_semantic_nodes(
     embedder: SemanticEmbedder,
 ) -> int:
-    """Embed every Term + ColumnAttribute currently in the store in a single batch.
+    """Embed a database's Terms + ColumnAttributes in a single batch.
 
-    Fetches all semantic nodes, builds one combined DataFrame, makes a single
-    HTTP call to the embed endpoint, and writes all results to the VDB in one
-    pass.  Returns the total number of rows written.
+    Fetches the semantic nodes for ``embedder.database_name`` only, builds one
+    combined DataFrame, makes a single HTTP call to the embed endpoint, and
+    upserts all results to the VDB in one pass.  Upserting by metadata id
+    makes the backfill idempotent: existing rows are rewritten in place
+    instead of blocking on a duplicate primary key.  Returns the number of
+    rows written.
     """
     from collections import defaultdict
 
     from auto_ontology.dal.terms import fetch_all_terms_and_attributes
 
-    terms, attrs = fetch_all_terms_and_attributes()
+    terms, attrs = fetch_all_terms_and_attributes(database_name=embedder.database_name)
     if not terms and not attrs:
         logger.info("embed_all_semantic_nodes: nothing to embed")
         return 0
@@ -190,9 +191,16 @@ def embed_all_semantic_nodes(
         )
         return 0
 
-    write_embedded_rows(embedder.vdb, with_embeddings)
-    logger.info("embed_all_semantic_nodes: %d VDB row(s) written", len(with_embeddings))
-    return len(with_embeddings)
+    if len(with_embeddings) < len(all_rows):
+        logger.warning(
+            "embed_all_semantic_nodes: only %d/%d rows had embeddings",
+            len(with_embeddings),
+            len(all_rows),
+        )
+
+    written = write_embedded_rows(embedder.vdb, with_embeddings, upsert=True)
+    logger.info("embed_all_semantic_nodes: %d VDB row(s) written", written)
+    return written
 
 
 def _format_sample_values(raw: Any, data_type: str | None = None) -> str:

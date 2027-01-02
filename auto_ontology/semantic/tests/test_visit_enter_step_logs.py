@@ -75,8 +75,8 @@ def _stubbed(monkeypatch: MonkeyPatch) -> None:
     )
 
 
-def _run(embedder: Any = None) -> None:
-    visit_enter.process_table(
+def _run(embedder: Any = None) -> Any:
+    return visit_enter.process_table(
         TABLE,
         CTX,
         domain_summary=None,
@@ -150,13 +150,58 @@ def test_unreadable_pii_tags_skip_the_inline_embed(
     ctx = {"columns": [{"id": "c1", "name": "status"}], "fks": []}
 
     with caplog.at_level(logging.INFO, logger="auto_ontology.semantic.visit_enter"):
-        visit_enter.process_table(
+        result = visit_enter.process_table(
             TABLE, ctx, domain_summary=None, embedder=embedder, database_name="mydb"
         )
 
     assert embedded == []
+    assert result.embed_skipped is True
+    assert result.embed_failed is False
     messages = [record.getMessage() for record in caplog.records]
     assert "[orders] Skipping inline embed — could not read PII tags" in messages
+
+
+def test_inline_embed_errors_are_reported_on_the_table_result(
+    _stubbed: None, caplog: LogCaptureFixture
+) -> None:
+    def _boom(*_args: Any) -> None:
+        raise ValueError("expected 2048 dimensions, got 1024")
+
+    embedder = SimpleNamespace(embed_term=_boom)
+
+    with caplog.at_level(logging.ERROR, logger="auto_ontology.semantic.visit_enter"):
+        result = _run(embedder)
+
+    assert result.embed_failed is True
+    assert result.embed_error
+    assert result.embed_skipped is False
+    errors = [
+        r.getMessage()
+        for r in caplog.records
+        if r.name == "auto_ontology.semantic.visit_enter" and r.levelno == logging.ERROR
+    ]
+    assert "[orders] inline embed failed" in errors
+
+
+def test_unreadable_persisted_terms_mark_embedding_failed(
+    _stubbed: None, monkeypatch: MonkeyPatch, caplog: LogCaptureFixture
+) -> None:
+    def _unreadable(_table_id: str) -> Any:
+        raise RuntimeError("store down")
+
+    monkeypatch.setattr(
+        visit_enter, "fetch_terms_and_attributes_for_table", _unreadable
+    )
+    embedded: list[Any] = []
+    embedder = SimpleNamespace(embed_term=lambda *a: embedded.append(a))
+
+    with caplog.at_level(logging.ERROR, logger="auto_ontology.semantic.visit_enter"):
+        result = _run(embedder)
+
+    assert embedded == []
+    assert result.embed_failed is True
+    assert "persisted terms" in result.embed_error
+    assert "inline embed failed — could not read persisted terms" in caplog.text
 
 
 def test_sampling_skip_is_logged_without_connector(

@@ -206,8 +206,12 @@ def _snapshot(vdb: Any) -> list[tuple[str, str, str]]:
 
 
 @pytest.mark.parametrize("upsert", [False, True])
-def test_a_failed_copy_chunk_rolls_back_the_whole_write(vdb: Any, upsert: bool) -> None:
+def test_a_failed_copy_chunk_rolls_back_the_whole_write(
+    vdb: Any, upsert: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A later failing chunk must undo earlier chunks in the same write."""
+    from auto_ontology.vdb import postgres as postgres_mod
+
     vdb.create_index()
     if upsert:
         vdb.run(to_vdb_records([_turn("existing", "c1", 0)]), upsert=True)
@@ -215,9 +219,19 @@ def test_a_failed_copy_chunk_rolls_back_the_whole_write(vdb: Any, upsert: bool) 
 
     good = _turn("existing" if upsert else "new", "c1", 1)
     bad = _turn("bad", "c1", 0)
-    bad["metadata"]["embedding"] = [1.0]
 
-    # The first chunk is valid. The second fails while COPY is writing it.
+    # The first chunk is copied into the open transaction. The real COPY helper
+    # is then replaced so the second chunk fails the way a server-side COPY
+    # error would, after the first chunk has already been written.
+    original_copy = postgres_mod._copy_rows
+    chunks: list[int] = []
+
+    def failing_copy(cur: Any, table: Any, rows: list, batch_size: int) -> None:
+        chunks.append(len(rows))
+        original_copy(cur, table, rows[:batch_size], batch_size)
+        raise psycopg.OperationalError("simulated failure on the second chunk")
+
+    monkeypatch.setattr(postgres_mod, "_copy_rows", failing_copy)
     with pytest.raises(psycopg.Error):
         vdb.write_to_index(
             to_vdb_records([good, bad]),
@@ -225,6 +239,7 @@ def test_a_failed_copy_chunk_rolls_back_the_whole_write(vdb: Any, upsert: bool) 
             upsert=upsert,
         )
 
+    assert chunks == [2]
     assert _snapshot(vdb) == before
 
 

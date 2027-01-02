@@ -15,6 +15,7 @@ import pytest
 
 from auto_ontology.semantic.models import ProcessTableResult
 from auto_ontology.semantic.pipeline import (
+    EmbeddingError,
     TableCompilationError,
     compile_semantic_layer,
 )
@@ -243,6 +244,86 @@ def test_skipped_tables_are_not_failures(
     mock_process.return_value = ProcessTableResult()
 
     assert compile_semantic_layer("dbx") == 1
+
+
+@patch("auto_ontology.semantic.pipeline.process_table")
+@patch("auto_ontology.semantic.pipeline.fetch_table_context")
+@patch("auto_ontology.semantic.pipeline.load_domain_summary", return_value=None)
+@patch("auto_ontology.semantic.pipeline.fetch_all_tables_without_term")
+def test_embedding_failure_fails_the_run_and_names_the_table(
+    mock_fetch_tables: MagicMock,
+    _mock_summary: MagicMock,
+    mock_fetch_ctx: MagicMock,
+    mock_process: MagicMock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Terms written without vectors must not leave the pass green."""
+    mock_fetch_tables.return_value = [
+        {"id": "t1", "name": "orders", "schema_name": "sales"},
+        {"id": "t2", "name": "customers", "schema_name": "sales"},
+    ]
+    mock_fetch_ctx.return_value = {"columns": [{"name": "x"}], "fks": []}
+    mock_process.side_effect = lambda table, _ctx, **_k: (
+        ProcessTableResult(
+            term_names=["Order"],
+            embed_failed=True,
+            embed_error="expected 2048 dimensions, got 1024",
+        )
+        if table["id"] == "t1"
+        else ProcessTableResult(term_names=["Customer"])
+    )
+
+    with caplog.at_level(logging.INFO, logger="auto_ontology.semantic.pipeline"):
+        with pytest.raises(EmbeddingError) as excinfo:
+            compile_semantic_layer("dbx")
+
+    error = excinfo.value
+    assert isinstance(error, TableCompilationError)
+    assert error.failed_tables == ["sales.orders"]
+    assert error.compiled == 2
+    assert error.total == 2
+    assert error.details == {"sales.orders": "expected 2048 dimensions, got 1024"}
+    assert "1 of 2 table(s) failed to embed: sales.orders" in str(error)
+    assert "Compilation complete — " not in caplog.text
+    assert "sales.orders (expected 2048 dimensions, got 1024)" in caplog.text
+
+
+@patch("auto_ontology.semantic.pipeline.process_table")
+@patch("auto_ontology.semantic.pipeline.fetch_table_context")
+@patch("auto_ontology.semantic.pipeline.load_domain_summary", return_value=None)
+@patch("auto_ontology.semantic.pipeline.fetch_all_tables_without_term")
+def test_unreadable_pii_tags_skip_inline_embedding_without_failing(
+    mock_fetch_tables: MagicMock,
+    _mock_summary: MagicMock,
+    mock_fetch_ctx: MagicMock,
+    mock_process: MagicMock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A skipped embed is a warning; the table still compiled."""
+    mock_fetch_tables.return_value = [
+        {"id": "t1", "name": "orders", "schema_name": "sales"},
+        {"id": "t2", "name": "customers", "schema_name": "sales"},
+    ]
+    mock_fetch_ctx.return_value = {"columns": [{"name": "x"}], "fks": []}
+    mock_process.side_effect = lambda table, _ctx, **_k: (
+        ProcessTableResult(term_names=["Order"], embed_skipped=True)
+        if table["id"] == "t1"
+        else ProcessTableResult(term_names=["Customer"])
+    )
+
+    with caplog.at_level(logging.WARNING, logger="auto_ontology.semantic.pipeline"):
+        count = compile_semantic_layer("dbx")
+
+    assert count == 2
+    warnings = [
+        r.getMessage()
+        for r in caplog.records
+        if r.name == "auto_ontology.semantic.pipeline" and r.levelno == logging.WARNING
+    ]
+    assert len(warnings) == 1
+    assert "Inline embedding skipped for 1 table(s)" in warnings[0]
+    assert "sales.orders" in warnings[0]
+    assert "PII tags" in warnings[0]
 
 
 @patch("auto_ontology.semantic.pipeline.process_table")

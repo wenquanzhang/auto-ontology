@@ -1962,6 +1962,9 @@ def process_table(
     result_attr_names: list[str] = []
     terms: list = []
     attrs_by_term: dict[str, list[dict]] = defaultdict(list)
+    embed_failed = False
+    embed_error = ""
+    embed_skipped = False
 
     commit_context = commit_slot if commit_slot is not None else term_commit_lock
     with commit_context:
@@ -1990,12 +1993,21 @@ def process_table(
             for attr in attrs:
                 if attr.get("term_name"):
                     attrs_by_term[attr["term_name"]].append(attr)
-        except Exception:
+        except Exception as exc:
             logger.warning("[%s] failed to fetch persisted terms", table_name)
+            if embedder is not None and result_term_names:
+                embed_failed = True
+                embed_error = f"could not read persisted terms: {exc}"
+                logger.error(
+                    "[%s] inline embed failed — could not read persisted terms",
+                    table_name,
+                    exc_info=True,
+                )
 
         # The embedding reads sample_values from the catalog; without the PII
         # tags it is not built at all.
         if pii_columns is None and embedder is not None and terms:
+            embed_skipped = True
             logger.warning(
                 "[%s] Skipping inline embed — could not read PII tags", table_name
             )
@@ -2004,8 +2016,10 @@ def process_table(
                 with _step(table_name, f"Embedding {len(terms)} term(s)"):
                     for term in terms:
                         embedder.embed_term(term, attrs_by_term.get(term["name"], []))
-            except Exception:
-                logger.warning("[%s] inline embed failed", table_name)
+            except Exception as exc:
+                embed_failed = True
+                embed_error = str(exc) or exc.__class__.__name__
+                logger.error("[%s] inline embed failed", table_name, exc_info=True)
 
     # The Term writes it serializes are complete, and
     # this is one LLM call per Term.
@@ -2042,6 +2056,9 @@ def process_table(
         attr_names=result_attr_names,
         sql_attr_names=result_sql_attr_names,
         sql_attr_failed_terms=sql_attr_failed_terms,
+        embed_failed=embed_failed,
+        embed_error=embed_error,
+        embed_skipped=embed_skipped,
     )
 
 

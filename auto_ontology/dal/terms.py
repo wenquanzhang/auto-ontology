@@ -920,16 +920,74 @@ def count_terms(
     return int(rows[0]["total"]) if rows else 0
 
 
+def _fetch_terms_for_database(
+    database_name: str,
+    zone_ids: list[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Terms represented by at least one table in *database_name*.
+
+    The same visibility rules as :func:`_semantic_terms` apply; the database
+    join only narrows them to the tables in that database. ``schema_names`` is
+    limited to the schemas in this database so one database's embedding text
+    never advertises another database's schema.
+    """
+    conditions = _semantic_terms(zone_ids)
+    statement = (
+        select(
+            s.term.c.name,
+            s.term.c.description,
+            s.term.c.synonyms,
+            s.term.c.id,
+            func.array_agg(func.distinct(s.catalog_schema.c.name)).label(
+                "schema_names"
+            ),
+        )
+        .select_from(
+            s.term.join(s.table__term, s.table__term.c.term_id == s.term.c.id)
+            .join(
+                s.catalog_table,
+                s.catalog_table.c.id == s.table__term.c.table_id,
+            )
+            .join(
+                s.catalog_schema,
+                s.catalog_schema.c.id == s.catalog_table.c.schema_id,
+            )
+            .join(
+                s.catalog_database,
+                s.catalog_database.c.id == s.catalog_schema.c.database_id,
+            )
+        )
+        .where(*conditions, s.catalog_database.c.name == database_name)
+        .group_by(s.term.c.id)
+        .order_by(s.term.c.name)
+    )
+    rows = store().query_read(statement)
+    return [
+        {
+            **dict(row),
+            "schema_names": row["schema_names"] or [],
+        }
+        for row in rows
+    ]
+
+
 def fetch_all_terms_and_attributes(
     zone_ids: list[str] | None = None,
+    *,
+    database_name: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Every Term and every ColumnAttribute, for a one-shot bulk re-embed.
 
     Only ``embed_all_semantic_nodes`` wants this. The second scan is global and
     expensive; callers that need Term rows alone — the ``/terms`` list, the
     Exploration graph — should call :func:`fetch_all_terms` and skip it.
+    ``database_name`` narrows both scans to one database (tables in that
+    database for Terms and ColumnAttributes).
     """
-    terms = fetch_all_terms(zone_ids=zone_ids)
+    if database_name is not None:
+        terms = _fetch_terms_for_database(database_name, zone_ids=zone_ids)
+    else:
+        terms = fetch_all_terms(zone_ids=zone_ids)
 
     statement = (
         select(
@@ -961,9 +1019,15 @@ def fetch_all_terms_and_attributes(
             .join(
                 s.catalog_schema, s.catalog_schema.c.id == s.catalog_table.c.schema_id
             )
+            .join(
+                s.catalog_database,
+                s.catalog_database.c.id == s.catalog_schema.c.database_id,
+            )
         )
         .where(s.column_attribute.c.source == SEMANTIC_SOURCE)
     )
+    if database_name is not None:
+        statement = statement.where(s.catalog_database.c.name == database_name)
     table_ids = _scope_table_ids(zone_ids)
     if table_ids is not None:
         statement = statement.where(s.catalog_table.c.id.in_(table_ids))

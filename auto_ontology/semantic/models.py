@@ -19,6 +19,13 @@ class ProcessTableResult:
     attr_names: list[str] = field(default_factory=list)
     sql_attr_names: list[str] = field(default_factory=list)
     sql_attr_failed_terms: list[str] = field(default_factory=list)
+    # Inline embedding is part of the pass: saying a table "succeeded" while
+    # its vectors were never written hid a broken embedder behind a green run.
+    embed_failed: bool = False
+    embed_error: str = ""
+    # PII tags could not be read, so embedding was skipped without attempting
+    # it. Reported as a warning, not a failure (the table still compiled).
+    embed_skipped: bool = False
 
 
 class TermColumnRef(BaseModel):

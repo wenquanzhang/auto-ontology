@@ -71,6 +71,37 @@ class TableCompilationError(RuntimeError):
         )
 
 
+class EmbeddingError(TableCompilationError):
+    """Tables compiled but their semantic vectors could not be written.
+
+    Inherits :class:`TableCompilationError` so the run's stage choreography
+    and the scheduler's failed-status handling treat both the same: the pass
+    finished with failures and must be recorded as failed, not green.
+    """
+
+    def __init__(
+        self,
+        failed_tables: list[str],
+        compiled: int,
+        total: int,
+        *,
+        details: dict[str, str] | None = None,
+        failed_table_ids: frozenset[str] = frozenset(),
+    ) -> None:
+        super().__init__(
+            failed_tables,
+            compiled,
+            total,
+            failed_table_ids=failed_table_ids,
+        )
+        self.details = dict(details or {})
+        # Replace the compile-oriented message while keeping the attributes.
+        self.args = (
+            f"{len(failed_tables)} of {total} table(s) failed to embed: "
+            f"{_summarize_table_names(failed_tables)}",
+        )
+
+
 def _qualified_name(table: dict) -> str:
     schema = table.get("schema_name")
     return f"{schema}.{table['name']}" if schema else table["name"]
@@ -309,6 +340,8 @@ def compile_semantic_layer(
     count = 0
     failed_tables: dict[str, str] = {}
     sql_attr_failures: dict[str, list[str]] = {}
+    embed_failures: dict[str, str] = {}
+    embed_skips: list[str] = []
 
     if embedder is not None:
         embedder.vdb.create_index()
@@ -325,14 +358,22 @@ def compile_semantic_layer(
                 failed_tables[failed_table["id"]] = _qualified_name(failed_table)
             elif result is not None:
                 count += 1
+                qualified = _qualified_name(futures[future])
                 logger.debug(
                     "  terms=%s attrs=%s sql_attrs=%s",
                     result.term_names,
                     result.attr_names,
                     result.sql_attr_names,
                 )
+                # ``is True``: test doubles (and older result objects) may
+                # expose arbitrary truthy attributes here.
+                if getattr(result, "embed_failed", False) is True:
+                    embed_failures[qualified] = (
+                        getattr(result, "embed_error", "") or "unknown embedding error"
+                    )
+                elif getattr(result, "embed_skipped", False) is True:
+                    embed_skips.append(qualified)
                 if result.sql_attr_failed_terms:
-                    qualified = _qualified_name(futures[future])
                     sql_attr_failures[qualified] = result.sql_attr_failed_terms
 
     if sql_attr_failures:
@@ -343,6 +384,24 @@ def compile_semantic_layer(
             "; ".join(
                 f"{table} ({', '.join(terms)})"
                 for table, terms in sorted(sql_attr_failures.items())
+            ),
+        )
+
+    if embed_skips:
+        logger.warning(
+            "Inline embedding skipped for %d table(s) because PII tags could "
+            "not be read: %s. Their Terms were written without vectors; "
+            "recompile after PII tags are readable.",
+            len(embed_skips),
+            _summarize_table_names(embed_skips),
+        )
+    if embed_failures:
+        logger.error(
+            "Inline embedding failed for %d table(s): %s. Terms were written "
+            "but their semantic vectors are missing; the pass is marked failed.",
+            len(embed_failures),
+            "; ".join(
+                f"{table} ({error})" for table, error in sorted(embed_failures.items())
             ),
         )
 
@@ -363,9 +422,18 @@ def compile_semantic_layer(
             count,
             len(tables),
         )
-    elif not failed_tables:
+    elif not failed_tables and not embed_failures:
         logger.info("Compilation complete — %d table(s) processed", count)
 
+    if embed_failures:
+        all_failed = sorted(set(failed_table_names) | set(embed_failures))
+        raise EmbeddingError(
+            all_failed,
+            count,
+            len(tables),
+            details=embed_failures,
+            failed_table_ids=frozenset(failed_tables),
+        )
     if failed_tables:
         # This pass must not be recorded as a success with tables missing.
         raise TableCompilationError(

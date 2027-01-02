@@ -1169,3 +1169,65 @@ def test_filters_narrow_the_list_and_the_total_agrees(world) -> None:
     assert t.count_terms(search=world.prefix, filters=both) == 0
 
     assert len(_listed(world, filters={})) == 2
+
+
+def test_embedding_scan_is_scoped_to_one_database(world) -> None:
+    """The bulk re-embed reads the terms and attributes of one database only."""
+    world.table("orders", ("id", "total"))
+    world.term("Order", represents=("orders",))
+    world.column_attribute("order_total", "Order", table="orders", column="total")
+
+    other_db = _add(s.catalog_database, name=f"{world.prefix}-other")
+    other_schema = _add(s.catalog_schema, database_id=other_db, name="public")
+    other_table = _add(s.catalog_table, schema_id=other_schema, name="people")
+    other_column = _add(
+        s.catalog_column,
+        table_id=other_table,
+        name="id",
+        ordinal_position=1,
+    )
+    other_term = _add(
+        s.term,
+        name=f"{world.prefix}-Person",
+        source=SEMANTIC_SOURCE,
+    )
+    _link(s.table__term, table_id=other_table, term_id=other_term)
+    other_attr = _add(
+        s.column_attribute,
+        name=f"{world.prefix}-person_id",
+        source_column="id",
+        term_name=f"{world.prefix}-Person",
+        table_id=other_table,
+    )
+    _link(s.column_attribute__term, attribute_id=other_attr, term_id=other_term)
+    _link(
+        s.column__has_attribute,
+        column_id=other_column,
+        attribute_id=other_attr,
+    )
+
+    try:
+        terms, attrs = t.fetch_all_terms_and_attributes(database_name=world.prefix)
+        assert {row["name"] for row in terms} == {f"{world.prefix}-Order"}
+        assert {row["name"] for row in attrs} == {f"{world.prefix}-order_total"}
+        assert attrs[0]["table_name"] == "orders"
+
+        other_terms, other_attrs = t.fetch_all_terms_and_attributes(
+            database_name=f"{world.prefix}-other"
+        )
+        assert {row["name"] for row in other_terms} == {f"{world.prefix}-Person"}
+        assert {row["name"] for row in other_attrs} == {f"{world.prefix}-person_id"}
+        assert other_attrs[0]["table_name"] == "people"
+
+        # With no database scope the old all-databases behaviour is intact.
+        all_terms, all_attrs = t.fetch_all_terms_and_attributes()
+        assert {f"{world.prefix}-Order", f"{world.prefix}-Person"} <= {
+            row["name"] for row in all_terms
+        }
+        assert {f"{world.prefix}-order_total", f"{world.prefix}-person_id"} <= {
+            row["name"] for row in all_attrs
+        }
+    finally:
+        store().query_write(
+            s.catalog_database.delete().where(s.catalog_database.c.id == other_db)
+        )

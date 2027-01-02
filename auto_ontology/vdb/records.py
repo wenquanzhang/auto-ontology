@@ -102,8 +102,16 @@ def to_vdb_records(
 
 
 def write_embedded_rows(
-    vdb: "PostgresVDB", rows: "Iterable[dict[str, Any]] | pd.DataFrame"
+    vdb: "PostgresVDB",
+    rows: "Iterable[dict[str, Any]] | pd.DataFrame",
+    *,
+    upsert: bool = False,
 ) -> int:
-    """Write the embedded *rows* to *vdb*; returns the number of rows written."""
+    """Write the embedded *rows* to *vdb*; returns the number of rows written.
+
+    With *upsert*, records replace an existing row carrying the same metadata
+    id instead of failing on the duplicate primary key. Off by default so
+    callers that never overwrite an existing row keep insert-only semantics.
+    """
     records = to_vdb_records(rows)
-    return vdb.run(records) if records else 0
+    return vdb.run(records, upsert=upsert) if records else 0
